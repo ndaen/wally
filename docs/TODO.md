@@ -5,6 +5,139 @@ Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoien
 **Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
 preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
 
+La v1 est livrée (voir « Fait »). Le plan en cours est juste en dessous ; le plan de la v1 suit.
+
+## Plan en cours — Linky dans Wally (validé le 1er déc. 2026)
+
+### Objectif
+
+Publier un fichier HTML ou un dossier sur Linky depuis Wally : clic droit dans la colonne Fichiers
+(et ⌘K, puis les liens `.html` du chat et les onglets), modal de réglages, URL copiée. Si le
+chemin est déjà publié, « Mettre à jour » (`linky push`). Linky reste **facultatif** : sans la CLI,
+rien n'apparaît (Wally est public, MIT).
+
+### Contexte
+
+**Décisions de Noah** : périmètre « publier + mettre à jour » (pas de gestion des pages dans
+Wally) ; Wally lit une sortie `--json` ajoutée à la CLI `linky` ; la tâche 1 (CLI, repo
+`~/app-idea/linky`) tourne en sous-agent **en parallèle** de la tâche 2 (Wally).
+
+**Décisions de Claude**
+- Mot de passe : **généré seulement** (`--lock` sans valeur). Un mot de passe choisi passerait en
+  argument, visible dans `ps` : la règle de Linky l'interdit. Le mot de passe généré revient dans le JSON.
+- Avec `--json`, la CLI ne touche pas au presse-papier ; Wally copie l'URL lui-même après la publication.
+- Menu contextuel **natif** (`Menu.popup`), via un canal IPC générique `popupMenu` ; les e2e
+  remplacent ce canal par `app.evaluate(({ ipcMain }) => …)`, comme `dialog.showOpenDialog` aujourd'hui.
+- Publiable : un dossier, ou un fichier `.html` / `.htm`. Rien d'autre.
+- Durée par défaut : 7 j (règle du skill Linky pour une démo).
+
+**Contrat `--json` de la CLI** (tâche 1, lu par Wally en tâches 2-4). En mode `--json` : stdout ne
+contient que le JSON (une ligne) en succès ; en échec, stdout est vide, le message (français) est sur
+stderr et le code de sortie est non nul. `--json` est accepté à n'importe quelle position.
+- `linky <cible> [--for d] [--lock] [--folder] [--spa] [--on domaine] --json` →
+  `{"key","url","domain","target","files","expiresAt":<epoch s>|null,"password":<str>|null,"warnings":[<str>]}`
+  (l'avertissement « fichiers voisins non publiés » passe dans `warnings`).
+- `linky push <clé> --json` → `{"key","url","sent","removed","unchanged"}`.
+- `linky ls --json` → `[{"key","url","domain","target","protected","expiresAt"|null,"views","online"}]`
+  (mêmes effets de ménage que `ls` en texte ; `online:false` si l'API du domaine ne répond pas).
+- `linky domain ls --json` → `[{"domain","default"}]` (local, sans réseau).
+- Corrige au passage `push` : aujourd'hui `echo "$(api push …)"` rend 0 quand l'API échoue.
+
+**Pièges relevés à l'exploration**
+- Repo linky : travail en cours **non commité** dans `worker/` et `docs/TODO.md` (autre chantier). On ne
+  touche que `linky`, `hosted.py` si besoin, `Tests/test_cli_hosted.py`, `README.md` ; on ne commit que
+  ceux-là. Les tests CLI lancent le `worker/` local (avec ce travail en cours) : un échec venant de
+  `worker/` se signale, il ne se corrige pas.
+- Bash 3.2, `set -euo pipefail`, JSON par `python3` (LESSONS de linky) ; app lancée du Dock = PATH
+  minimal → `/usr/bin/python3` 3.9 : HTTPS jamais essayé avec, à prouver en réel (tâche 2).
+- `linky ls` n'est pas en lecture seule (oublie les pages disparues, supprime les échues) et peut
+  durer (60 s d'attente par domaine injoignable) : la modal ne l'attend pas pour publier.
+- Wally : `run()` (`src/main/files/exec.ts`) jette stderr → ajouter la capture en option.
+  Aucun menu contextuel dans l'app aujourd'hui.
+
+**À réutiliser (Wally)**
+- Trouver un binaire facultatif : `findGit` / `isExecutable` (`src/main/files/git.ts:27-53`).
+- Lancer : `run()` (`src/main/files/exec.ts`), arrêt dans `will-quit` (`src/main/index.ts:260`).
+- IPC : `WallyInvokeApi` + `INVOKE` (`src/shared/ipc.ts`), preload (`src/preload/index.ts`),
+  `handlers` + validateurs `absolutePathArg` (`src/main/files/paths.ts:14`), `stringArg`,
+  `booleanArg` (`src/main/index.ts:91-129`) ; erreurs `new Error('…')` + `ipcErrorMessage`.
+- Modal : motif `<dialog>` de `SettingsDialog.tsx` ; `Row` (interrupteur), `ActionButton`,
+  `CardInput` (`composer/parts.tsx`), `CopyButton` (`chat/ui.tsx:120`), `showFlash` (`App.tsx:72`).
+- Fichiers : `TreeItem` (`FilesPanel.tsx:304-365`), résultats (`:438`), changements (`:516`).
+- ⌘K : `paletteActions` (`App.tsx:316-383`), `root`, `activePath`.
+- Chat / onglets : `FileLink` (`chat/ui.tsx:27-56`), `ChatActions` (`chat/context.tsx:19-29`),
+  `actions` de `FileTabView` + `ToolbarButton` (`viewer/FileViewer.tsx:452`), `ChatPane.tsx:143-155`.
+- Tests : vrais binaires dans des dossiers temporaires (`src/main/files/testing.ts`), aucun `vi.mock` ;
+  e2e isolés (`tests/e2e/isolated.ts`), crochet d'environnement sur le modèle de `WALLY_CLAUDE_CLI`.
+
+**Vérification (Wally)** : `export PATH=/opt/homebrew/bin:$PATH` puis `npm test`,
+`npm run typecheck`, `./node_modules/.bin/biome check .`, `npm run test:e2e`.
+**Vérification (linky)** : `bash -n linky`, `python3 -m unittest discover -s Tests`.
+
+### Tâches
+
+- [x] **1. CLI `linky --json`** (repo `~/app-idea/linky`, sous-agent, en parallèle de la tâche 2)
+  - `linky` (+ `hosted.py` si `push` doit rendre ses compteurs) : `--json` sur publier, `push`, `ls`,
+    `domain ls` selon le contrat ; pas de `pbcopy` en `--json` ; code de sortie de `push` corrigé.
+  - `Tests/test_cli_hosted.py` : un cas par commande en `--json` (JSON valide, champs, rien d'autre
+    sur stdout), échec de `push` → code non nul ; `README.md` : l'option.
+  - Vérif : `bash -n linky`, `python3 -m unittest discover -s Tests`, et `domain ls --json` sous
+    `env -i HOME=$HOME PATH=/usr/bin:/bin:/usr/sbin:/sbin`.
+  - Commit (repo linky, fichiers de la tâche seulement) : `feat: add json output to the cli`.
+  - *Fait le 1er déc. 2026.* En plus du contrat : `--json` refusé (stderr, code 1) par les commandes qui
+    ne le gèrent pas ; erreurs d'usage sur stderr en `--json` ; échéance calculée une seule fois (le JSON
+    était faux d'une seconde dans ~30 % des publications). `CLAUDE.md` de linky mentionne `--json`.
+    Ouvert (rare) : un chemin avec tabulation casse `ls --json` ; `domains.json` illisible → trace Python.
+
+- [x] **2. Service Linky dans le main** (Wally)
+  - `src/shared/linky.ts` : types (`LinkyInfo`, `LinkyPage`, `LinkyPublishRequest` {path, duration
+    `'1h'|'24h'|'7d'|'never'`, lock, folder, spa, domain}, `LinkyPublished`, `LinkyPushed`).
+  - `src/main/files/exec.ts` : option de capture de stderr (rétrocompatible pour `git.ts`).
+  - `src/main/linky.ts` (pur Node) : `linkyCandidates` (`WALLY_LINKY_CLI`, `~/.local/bin/linky`,
+    `/opt/homebrew/bin/linky`, `/usr/local/bin/linky`), `findLinky()` → `null` si absent ;
+    `LinkyService` : `info()` (domain ls), `pagesFor(path)` (ls, filtré sur le `realpath` du chemin,
+    NFC), `publish(req)`, `push(key)` ; env `LINKY_NO_COPY=1` ; délais (10 s / 3 min / 10 min) ;
+    erreurs = dernière ligne de stderr ; `stop()` branché dans `will-quit`.
+  - IPC : `getLinky`, `linkyPagesFor`, `linkyPublish`, `linkyPush` ; validation dans le main
+    (chemin absolu publiable, durée connue, domaine connu, clé `^[0-9a-f]{8}$`).
+  - Tests : `src/main/linky.test.ts` avec un faux `linky` (script bash dans un dossier temporaire qui
+    note ses arguments et rend un JSON) : arguments construits, JSON lu, erreur stderr → message,
+    délai dépassé, CLI absente → `null`. Test réel sauté sans linky : `domain ls --json` et
+    `ls --json` sous PATH minimal (preuve de `/usr/bin/python3` en HTTPS).
+  - Commit : `feat: add linky service in the main process`.
+  - *Fait le 1er déc. 2026.* Écarts et décisions : le domaine est vérifié par sa forme dans le main (la
+    CLI refuse un domaine non branché) ; `run()` a une option `group` : `linky` (bash qui lance
+    `python3`) tourne dans son propre groupe de processus, tué d'un bloc (délai, `will-quit`). Preuve
+    réelle sous le PATH du Dock : 6 pages lues, toutes en ligne (`/usr/bin/python3` 3.9 en HTTPS).
+    **Pour la tâche 3** : `WALLY_LINKY_CLI` vide = pas de Linky ; le poser par défaut dans
+    `tests/e2e/isolated.ts`, sinon les e2e verraient le Linky de Noah (palette, menus).
+    Ouvert : l'e2e `palette.spec.ts` échoue parfois (`ENOTEMPTY` au `rmSync` de l'`afterEach`), antérieur.
+
+- [ ] **3. Publier depuis la colonne Fichiers et ⌘K** (Wally)
+  - IPC `popupMenu(items) → id | null` (`Menu.popup`, attention à l'ordre clic / fermeture).
+  - `FilesPanel.tsx` : clic droit sur une ligne de l'arbre (racine comprise), un résultat de
+    recherche, un changement Git (pas un fichier supprimé) → « Publier avec Linky… » si publiable.
+  - ⌘K : « Publier le fichier avec Linky » (onglet actif publiable), « Publier le projet avec Linky ».
+  - `components/LinkyDialog.tsx` : cible ; pages déjà en ligne pour ce chemin (URL, vues, échéance,
+    cadenas, « Mettre à jour ») chargées sans bloquer ; durée (1 h / 24 h / 7 j / Jamais), mot de
+    passe généré, domaine (si plusieurs), SPA (dossier), « Publier tout le dossier de la page »
+    (fichier) ; résultat : URL copiée, Copier, Ouvrir, mot de passe affiché une fois, avertissements ;
+    erreurs en pied. Logique pure dans `src/renderer/src/lib/linky.ts` (+ test).
+  - e2e `tests/e2e/linky.spec.ts` : faux CLI (`WALLY_LINKY_CLI`), `popupMenu` remplacé ; publier
+    puis mettre à jour ; sans CLI, ni menu ni action ⌘K. Captures dans `.claude/screenshots/playwright/`.
+  - Preuve réelle dans l'app : page jetable publiée (`1 h`, mot de passe), ouverte, mise à jour, puis
+    `linky rm <clé>`.
+  - Commit : `feat: publish files with linky from the files column`.
+
+- [ ] **4. Liens `.html` du chat et onglets, docs** (Wally)
+  - `FileLink` : clic droit → même menu via `ChatActions` (chemin résolu comme `App.openPath`).
+  - Onglet d'un fichier publiable : bouton « Publier » dans la barre d'outils (`actions`).
+  - e2e étendu (clic droit sur un lien du chat) ; vérif réelle dans l'app.
+  - Docs : README (anglais, intégration facultative), spec (« après la v1 »), Review du plan.
+  - Commit : `feat: publish html files with linky from chat and tabs`.
+
+---
+
 ## Architecture en une page (fil rouge de toutes les phases)
 
 ```

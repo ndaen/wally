@@ -5,6 +5,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, Notification, shell } from '
 import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
 import { absolutePathArg } from './files/paths'
 import { FilesService } from './files/service'
+import { findLinky, LinkyService, linkyKeyArg, linkyPublishArg } from './linky'
 import { buildAppMenu } from './menu'
 import { Notifier } from './notify'
 import { handleFileScheme, registerFileSchemePrivileges } from './protocol'
@@ -52,6 +53,8 @@ const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH })
 const files = new FilesService({ cliPath: CLAUDE_CLI_PATH, homeDir: homedir() })
 /** Les sessions pilotées depuis la barre de prompt (une `query()` du SDK par session). Pur Node. */
 const runner = new RunnerService({ sessions, cliPath: CLAUDE_CLI_PATH, homeDir: homedir(), loadSdk })
+/** Linky (facultatif) : publier un dossier ou une page HTML. Pur Node. */
+const linky = new LinkyService({ cli: findLinky() })
 
 /** Réglages (`<userData>/settings.json`). Hors paquet (tests, dev), le démarrage de session reste en mémoire. */
 const settings = new SettingsStore(
@@ -165,6 +168,10 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   },
   getAppSettings: async () => settings.get(),
   setAppSettings: (patch) => settings.set(appSettingsPatchArg(patch)),
+  getLinky: () => linky.info(),
+  linkyPagesFor: (path) => linky.pagesFor(absolutePathArg(path)),
+  linkyPublish: (request) => linky.publish(linkyPublishArg(request)),
+  linkyPush: (key) => linky.push(linkyKeyArg(key)),
 }
 
 function registerIpc(): void {
@@ -256,10 +263,11 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()
 })
 
-// Aucun watcher, minuteur, ripgrep, git ni CLI de Claude ne doit survivre à l'app.
+// Aucun watcher, minuteur, ripgrep, git, CLI de Claude ni Linky ne doit survivre à l'app.
 app.on('will-quit', () => {
   notifier.dispose()
   runner.closeAll()
   sessions.stop()
   files.stop()
+  linky.stop()
 })

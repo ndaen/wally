@@ -7,11 +7,11 @@
  * - Les chemins renvoyés sont logiques (calculés depuis le dossier demandé et `--show-cdup`), pas
  *   ceux résolus par git : `/tmp/x` reste `/tmp/x` et ne devient pas `/private/tmp/x`.
  */
-import { accessSync, constants, readlinkSync } from 'node:fs'
+import { readlinkSync } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import type { GitChange, GitChangeStatus, GitStatus } from '@shared/files'
-import { type RunOptions, type RunResult, run } from './exec'
+import { isExecutable, type RunOptions, type RunResult, run } from './exec'
 import { nfc } from './paths'
 
 // ─── Binaire et environnement ───────────────────────────────────────────────
@@ -37,15 +37,6 @@ export function gitCandidates(): string[] {
     '/Applications/Xcode.app/Contents/Developer/usr/bin/git',
   )
   return list
-}
-
-function isExecutable(path: string): boolean {
-  try {
-    accessSync(path, constants.X_OK)
-    return true
-  } catch {
-    return false
-  }
 }
 
 let foundGit: string | null | undefined

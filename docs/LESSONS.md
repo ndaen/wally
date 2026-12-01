@@ -349,3 +349,16 @@ plus ancienne (de plus de 500 ms) que la dernière entrée de travail de l'agent
   (décompte des `it(`), et faire coller dans le rapport la sortie réelle.
 
 *1er déc. 2026*
+
+## Linky (1er déc. 2026)
+
+### Tuer un script ne tue pas ce qu'il a lancé
+**Symptôme** (trouvé en review) : le délai et `stop()` du service Linky ne coupaient rien ; quitter l'app
+pendant une publication laissait `python3` envoyer la page sans que `linky` (bash, tué) l'enregistre.
+**Cause** : `child.kill()` ne vise que le bash ; ses enfants (`$(api …)` → `python3`) gardent les tubes
+ouverts, donc `close` n'arrive qu'à leur fin. Le faux CLI des tests faisait `exec sleep`, ce qui cachait
+le défaut. **Règle** : un script se lance avec `run(…, { group: true })` (groupe de processus tué d'un
+bloc) ; son double de test reproduit la vraie séquence (un petit-enfant dans une substitution `$(…)`),
+et le test vérifie que ce petit-enfant est mort.
+
+*1er déc. 2026*

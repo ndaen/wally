@@ -13,6 +13,7 @@ import type {
   GitStatusUpdate,
   ProjectChange,
 } from './files'
+import type { LinkyInfo, LinkyPage, LinkyPublished, LinkyPublishRequest, LinkyPushed } from './linky'
 import type { Conversation, SearchHit, SessionSummary, SessionsUpdate } from './model'
 import type { ComposerCatalog, RequestAnswer, RunSettings, RunState, SendRequest } from './runner'
 
@@ -91,6 +92,17 @@ export interface WallyInvokeApi {
   setAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>
   /** Session choisie par un clic sur une notification pendant que la fenêtre n'était pas chargée ; vidée à la lecture. */
   takePendingSelection(): Promise<string | null>
+
+  // ─── Linky (facultatif, src/shared/linky.ts) ───
+
+  /** `null` : Linky absent, sans domaine ou en panne ; la fenêtre n'en montre alors rien. */
+  getLinky(): Promise<LinkyInfo | null>
+  /** Les pages en ligne publiées depuis ce chemin. Lent (réseau) et fait le ménage de Linky. */
+  linkyPagesFor(path: string): Promise<LinkyPage[]>
+  /** Lève si le chemin n'est ni un dossier ni une page HTML. */
+  linkyPublish(request: LinkyPublishRequest): Promise<LinkyPublished>
+  /** Renvoie les fichiers modifiés d'une page publiée ; l'URL ne change pas. */
+  linkyPush(key: string): Promise<LinkyPushed>
 }
 
 export interface WallyApi extends WallyInvokeApi {
@@ -152,6 +164,10 @@ export const INVOKE = {
   getAppSettings: 'wally:get-app-settings',
   setAppSettings: 'wally:set-app-settings',
   takePendingSelection: 'wally:take-pending-selection',
+  getLinky: 'wally:get-linky',
+  linkyPagesFor: 'wally:linky-pages-for',
+  linkyPublish: 'wally:linky-publish',
+  linkyPush: 'wally:linky-push',
 } as const satisfies Record<keyof WallyInvokeApi, string>
 
 export const EVENTS = {

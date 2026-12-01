@@ -3,6 +3,20 @@
  * plafond de sortie et une annulation : aucun processus ne survit à l'app. Pur Node.
  */
 import { spawn } from 'node:child_process'
+import { accessSync, constants } from 'node:fs'
+
+/** Vrai si `path` existe et peut être exécuté. */
+export function isExecutable(path: string): boolean {
+  try {
+    accessSync(path, constants.X_OK)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Ce qu'on garde au plus de la sortie d'erreur : la fin, où sont les messages. */
+const STDERR_TAIL_BYTES = 64 * 1024
 
 export interface RunOptions {
   env?: NodeJS.ProcessEnv
@@ -14,32 +28,66 @@ export interface RunOptions {
   maxBytes?: number
   /** Annulation (arrêt de l'app) : le processus est tué. */
   signal?: AbortSignal
+  /** Lit aussi la sortie d'erreur (sa fin) ; sinon elle est jetée. */
+  stderr?: boolean
+  /**
+   * Le programme et tout ce qu'il lance forment un groupe, tué d'un bloc. Pour un script : tuer le
+   * seul shell laisserait ses enfants travailler (et tenir les tubes, donc la promesse) jusqu'au bout.
+   */
+  group?: boolean
 }
 
 export interface RunResult {
   /** `null` si le processus a été tué. */
   code: number | null
   stdout: Buffer
+  /** Fin de la sortie d'erreur si `stderr` est demandé ; vide sinon. */
+  stderr: Buffer
   overflow: boolean
   timedOut: boolean
 }
 
 /** Lance `file` avec `args` et lit sa sortie. Rejette seulement si le programme ne démarre pas. */
 export function run(file: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
-  const { env, input, timeoutMs, maxBytes = Number.POSITIVE_INFINITY, signal } = options
+  const {
+    env,
+    input,
+    timeoutMs,
+    maxBytes = Number.POSITIVE_INFINITY,
+    signal,
+    stderr = false,
+    group = false,
+  } = options
   return new Promise((resolve, reject) => {
     if (signal?.aborted)
-      return resolve({ code: null, stdout: Buffer.alloc(0), overflow: false, timedOut: false })
+      return resolve({
+        code: null,
+        stdout: Buffer.alloc(0),
+        stderr: Buffer.alloc(0),
+        overflow: false,
+        timedOut: false,
+      })
     const child = spawn(file, args, {
       env,
-      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', 'ignore'],
+      // `detached` : un nouveau groupe de processus, dont le programme est le chef (pgid = pid).
+      detached: group,
+      stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', stderr ? 'pipe' : 'ignore'],
     })
     const chunks: Buffer[] = []
+    const errChunks: Buffer[] = []
+    let errBytes = 0
     let bytes = 0
     let overflow = false
     let timedOut = false
     const kill = () => {
-      if (child.exitCode === null && child.signalCode === null) child.kill()
+      if (group && child.pid !== undefined) {
+        // Tout le groupe, même si le chef est déjà fini : un enfant peut encore tenir les tubes.
+        try {
+          process.kill(-child.pid, 'SIGTERM')
+        } catch {
+          // ESRCH : le groupe a déjà fini
+        }
+      } else if (child.exitCode === null && child.signalCode === null) child.kill()
     }
     const timer =
       timeoutMs === undefined
@@ -63,6 +111,11 @@ export function run(file: string, args: string[], options: RunOptions = {}): Pro
       }
       chunks.push(chunk)
     })
+    child.stderr?.on('data', (chunk: Buffer) => {
+      errChunks.push(chunk)
+      errBytes += chunk.length
+      while (errBytes > STDERR_TAIL_BYTES && errChunks.length > 1) errBytes -= errChunks.shift()?.length ?? 0
+    })
     if (input !== undefined && child.stdin) {
       // Le programme peut se terminer sans tout lire (dossier hors dépôt) : EPIPE n'est pas une erreur.
       child.stdin.on('error', () => {})
@@ -74,7 +127,7 @@ export function run(file: string, args: string[], options: RunOptions = {}): Pro
     })
     child.on('close', (code) => {
       cleanup()
-      resolve({ code, stdout: Buffer.concat(chunks), overflow, timedOut })
+      resolve({ code, stdout: Buffer.concat(chunks), stderr: Buffer.concat(errChunks), overflow, timedOut })
     })
   })
 }
