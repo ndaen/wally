@@ -1,0 +1,30 @@
+{
+  "label": "E3-avant",
+  "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+  "exists": true,
+  "size": 509256,
+  "lines": 85,
+  "sha": "387d9ca3fd09551c",
+  "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/E3-avant--1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+  "project": {
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl": {
+      "size": 479883,
+      "lines": 55,
+      "sha": "a8c376375326783c"
+    },
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl": {
+      "size": 509256,
+      "lines": 85,
+      "sha": "387d9ca3fd09551c"
+    },
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl": {
+      "size": 445436,
+      "lines": 89,
+      "sha": "765a5d6bfe01e0fb"
+    },
+    "memory/": {
+      "dir": true,
+      "entries": []
+    }
+  }
+}

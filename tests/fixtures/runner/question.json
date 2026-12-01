@@ -1,0 +1,1751 @@
+{
+  "scenario": "question",
+  "note": "Séquence réelle enregistrée par spikes/p4-runner/record.mjs (CLI 2.1.333, SDK 0.3.332, haiku), nettoyée par reduce.mjs.",
+  "sessionId": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+  "cwd": "/tmp/wally-projet",
+  "options": {
+    "settingSources": ["user", "project", "local"],
+    "thinking": { "type": "adaptive", "display": "summarized" },
+    "includePartialMessages": true,
+    "forwardSubagentText": true,
+    "perTaskStopAffordance": true,
+    "model": "haiku",
+    "cwd": "/tmp/wally-projet",
+    "sessionId": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+    "permissionMode": "default"
+  },
+  "steps": [
+    {
+      "t": "input",
+      "uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+      "text": "Utilise l'outil AskUserQuestion pour me demander ma couleur préférée, avec les options Rouge et Bleu. Ensuite réponds avec la couleur choisie, seule.",
+      "images": 0
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "hook_started",
+        "hook_id": "9659f3f3-f453-4c34-beb1-82db1b1cb774",
+        "hook_name": "SessionStart:startup",
+        "hook_event": "SessionStart",
+        "uuid": "c033f0e1-2e19-4fef-83a2-fe641a12c04a",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:04.141Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "hook_response",
+        "hook_id": "9659f3f3-f453-4c34-beb1-82db1b1cb774",
+        "hook_name": "SessionStart:startup",
+        "hook_event": "SessionStart",
+        "output": "",
+        "stdout": "",
+        "stderr": "",
+        "exit_code": 0,
+        "outcome": "success",
+        "uuid": "4ca94f28-3c6d-4e58-8294-8a2ac6b7b68e",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:04.153Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "running",
+        "uuid": "76a4c96a-b76f-4ada-9b7c-f23a29f71671",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:04.177Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "command_lifecycle",
+        "command_uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+        "state": "queued",
+        "uuid": "a592059b-48e1-4c16-9889-480ab910b92b",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:04.177Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "command_lifecycle",
+        "command_uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+        "state": "started",
+        "uuid": "a3021d38-75af-450d-8508-e09bc7bb051a",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:04.178Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/tmp/wally-projet",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "tools": [
+          "Task",
+          "AskUserQuestion",
+          "Bash",
+          "CronCreate",
+          "CronDelete",
+          "CronList",
+          "DesignSync",
+          "Edit",
+          "EnterPlanMode",
+          "EnterWorktree",
+          "ExitPlanMode",
+          "ExitWorktree",
+          "ListAgents",
+          "Monitor",
+          "NotebookEdit",
+          "PushNotification",
+          "Read",
+          "RemoteTrigger",
+          "ReportFindings",
+          "ScheduleWakeup",
+          "SendMessage",
+          "SendToProject",
+          "SendToProjectContext",
+          "Skill",
+          "TaskStop",
+          "ToolSearch",
+          "WebFetch",
+          "WebSearch",
+          "Workflow",
+          "Write"
+        ],
+        "model": "claude-haiku-5-5",
+        "permissionMode": "default",
+        "claude_code_version": "2.1.333",
+        "uuid": "9963119e-72e4-4bd3-b8ac-b4acc6194206"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "d937cdff-5fda-4afe-9270-1505306edcc6",
+        "user_message_uuids": ["a399976e-7e4a-43ae-8294-2a58c779e1be"],
+        "written_at": "2026-12-01T12:43:04.274Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "message_start",
+          "message": {
+            "model": "claude-haiku-5-5",
+            "id": "msg_011Chb2Qx76awYZdPMV6sano",
+            "type": "message",
+            "role": "assistant",
+            "content": [],
+            "container": null,
+            "stop_reason": null,
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 2,
+              "cache_creation_input_tokens": 4187,
+              "cache_read_input_tokens": 13015,
+              "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 4187 },
+              "output_tokens": 25,
+              "service_tier": "standard",
+              "inference_geo": "global",
+              "speed": "standard"
+            },
+            "input_transformations": [],
+            "diagnostics": null,
+            "context_management": null
+          }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "add46cb4-a546-42af-9c60-a1859f437706",
+        "ttft_ms": 1003,
+        "thinking_display": "summarized",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano",
+        "user_message_uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+        "user_message_uuids": ["a399976e-7e4a-43ae-8294-2a58c779e1be"],
+        "owed_rows": []
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "tool_use",
+            "id": "toolu_01WygAwqgjbyLRRrUVX7UfEF",
+            "name": "AskUserQuestion",
+            "input": {},
+            "caller": { "type": "direct" }
+          }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "7079db81-85cd-4c33-b0bf-623bbd02da67",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "65b836eb-34bd-4286-b4d0-54423abf13c4",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "{\"questions\": [{\"question\": \"Qu" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "58e67e58-a26f-4443-9f14-e1a919d58337",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "elle est ta couleur" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "d6e81531-db82-499a-9106-eddb6592c67d",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": " préférée ?\", \"header" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "e0e31f85-1522-422f-bd0a-1a469ca08b25",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "\": \"Couleur\", \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "5c837e08-da73-4eb3-8770-4d828e7e5100",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "options\": [{\"label\": \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "2f937779-c3b5-46bd-a6d6-e795fd8d8f10",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "Rouge\", \"description\":" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "55755f55-37e6-41cd-a60a-b2e08b40ff3a",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": " \"La" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "6c7c5225-c0b6-419a-ab3d-4b4b8754851f",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": " couleur rouge\"}" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "10ee3ee5-a5a9-432d-9f7a-66cd5dabb2c6",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": ", {\"label\": \"B" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "edbebc5d-31a7-4a52-bac7-f5c45e301389",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "leu\", \"description\": \"La" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "1e086557-7a70-49e3-998b-53cd6ea4aa8b",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": " couleur bleue" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "67848176-e4fc-494b-852e-15a2d2c7fa5a",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "\"}], \"multiSel" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "abd70deb-f5d4-4e4b-8deb-11407c8f360a",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "ect\": false}]" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "31bde318-69d9-45be-9901-55b85e457ecd",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "}" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "338c6d0a-c6a3-45d2-a8c8-bd396c670f05",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "assistant",
+        "message": {
+          "model": "claude-haiku-5-5",
+          "id": "msg_011Chb2Qx76awYZdPMV6sano",
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_01WygAwqgjbyLRRrUVX7UfEF",
+              "name": "AskUserQuestion",
+              "input": {
+                "questions": [
+                  {
+                    "question": "Quelle est ta couleur préférée ?",
+                    "header": "Couleur",
+                    "options": [
+                      { "label": "Rouge", "description": "La couleur rouge" },
+                      { "label": "Bleu", "description": "La couleur bleue" }
+                    ],
+                    "multiSelect": false
+                  }
+                ]
+              },
+              "caller": { "type": "direct" }
+            }
+          ],
+          "container": null,
+          "stop_reason": null,
+          "stop_sequence": null,
+          "stop_details": null,
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 4187,
+            "cache_read_input_tokens": 13015,
+            "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 4187 },
+            "output_tokens": 25,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard"
+          },
+          "input_transformations": [],
+          "diagnostics": null,
+          "context_management": null
+        },
+        "parent_tool_use_id": null,
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "2829b49f-471f-4520-8b54-8613cef32039",
+        "timestamp": "2026-12-01T12:43:05.635Z",
+        "request_id": "req_011Chb2QwvBaVcfs8B58rUhs",
+        "wire_tool_inputs": {
+          "toolu_01WygAwqgjbyLRRrUVX7UfEF": {
+            "questions": [
+              {
+                "question": "Quelle est ta couleur préférée ?",
+                "header": "Couleur",
+                "options": [
+                  { "label": "Rouge", "description": "La couleur rouge" },
+                  { "label": "Bleu", "description": "La couleur bleue" }
+                ],
+                "multiSelect": false
+              }
+            ]
+          }
+        },
+        "user_message_uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+        "user_message_uuids": ["a399976e-7e4a-43ae-8294-2a58c779e1be"]
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "requires_action",
+        "uuid": "83ecedbe-319d-41d4-8cf0-b88c647af2f5",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:05.663Z"
+      }
+    },
+    {
+      "t": "permission",
+      "toolName": "AskUserQuestion",
+      "input": {
+        "questions": [
+          {
+            "question": "Quelle est ta couleur préférée ?",
+            "header": "Couleur",
+            "options": [
+              { "label": "Rouge", "description": "La couleur rouge" },
+              { "label": "Bleu", "description": "La couleur bleue" }
+            ],
+            "multiSelect": false
+          }
+        ]
+      },
+      "options": {
+        "displayName": "AskUserQuestion",
+        "toolUseID": "toolu_01WygAwqgjbyLRRrUVX7UfEF",
+        "requestId": "ddc241ad-e784-4d63-8f5d-eaefcc65d675",
+        "requiresUserInteraction": true
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": { "type": "content_block_stop", "index": 0 },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "57cedd61-33d8-4a8b-a42b-03889289258c",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "tool_use",
+            "stop_sequence": null,
+            "stop_details": null,
+            "container": null
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 4187,
+            "cache_read_input_tokens": 13015,
+            "output_tokens": 145,
+            "output_tokens_details": { "thinking_tokens": 0 },
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 145,
+                "cache_read_input_tokens": 13015,
+                "cache_creation_input_tokens": 4187,
+                "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 4187 },
+                "type": "message"
+              }
+            ]
+          },
+          "context_management": { "applied_edits": [] }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "36cb604d-25cf-40fc-9d12-69af14cf8c5b",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": { "type": "message_stop" },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "c9efb546-1825-4c46-8cbd-25443b4a754d",
+        "api_message_id": "msg_011Chb2Qx76awYZdPMV6sano"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "rate_limit_event",
+        "rate_limit_info": {
+          "status": "allowed",
+          "resetsAt": 1796695200,
+          "rateLimitType": "seven_day",
+          "overageStatus": "rejected",
+          "overageDisabledReason": "org_level_disabled",
+          "isUsingOverage": false,
+          "unifiedWindows": {
+            "seven_day": { "utilization": 0.07, "resetsAt": 1796695200, "status": "allowed" }
+          }
+        },
+        "uuid": "50772d6a-473e-46c3-bfc2-74b9e27ebaaf",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:05.666Z"
+      }
+    },
+    {
+      "t": "answer",
+      "toolUseID": "toolu_01WygAwqgjbyLRRrUVX7UfEF",
+      "answer": {
+        "behavior": "allow",
+        "updatedInput": {
+          "questions": [
+            {
+              "question": "Quelle est ta couleur préférée ?",
+              "header": "Couleur",
+              "options": [
+                { "label": "Rouge", "description": "La couleur rouge" },
+                { "label": "Bleu", "description": "La couleur bleue" }
+              ],
+              "multiSelect": false
+            }
+          ],
+          "answers": { "Quelle est ta couleur préférée ?": "Bleu" }
+        }
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "running",
+        "uuid": "674d4347-fa00-4ef7-81b9-a2341b56ece4",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:06.073Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "user",
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "content": "Your questions have been answered: \"Quelle est ta couleur préférée ?\"=\"Bleu\". You can now continue with these answers in mind.",
+              "tool_use_id": "toolu_01WygAwqgjbyLRRrUVX7UfEF"
+            }
+          ]
+        },
+        "parent_tool_use_id": null,
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "0408c22f-8c11-4031-b153-c8d0afed16cd",
+        "timestamp": "2026-12-01T12:43:06.084Z",
+        "tool_use_result": {
+          "questions": [
+            {
+              "question": "Quelle est ta couleur préférée ?",
+              "header": "Couleur",
+              "options": [
+                { "label": "Rouge", "description": "La couleur rouge" },
+                { "label": "Bleu", "description": "La couleur bleue" }
+              ],
+              "multiSelect": false
+            }
+          ],
+          "answers": { "Quelle est ta couleur préférée ?": "Bleu" }
+        },
+        "tool_result_meta": [
+          {
+            "id": "toolu_01WygAwqgjbyLRRrUVX7UfEF",
+            "permission_decision": { "decision": "accept", "source": "user_temporary" }
+          }
+        ]
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "c15cac88-fff7-41ea-be22-89bd6312c0d5",
+        "user_message_uuids": ["a399976e-7e4a-43ae-8294-2a58c779e1be"],
+        "written_at": "2026-12-01T12:43:06.101Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "message_start",
+          "message": {
+            "model": "claude-haiku-5-5",
+            "id": "msg_011Chb2R5kERQhWeLuUWGrJJ",
+            "type": "message",
+            "role": "assistant",
+            "content": [],
+            "container": null,
+            "stop_reason": null,
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 2,
+              "cache_creation_input_tokens": 236,
+              "cache_read_input_tokens": 17202,
+              "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 236 },
+              "output_tokens": 6,
+              "service_tier": "standard",
+              "inference_geo": "global",
+              "speed": "standard"
+            },
+            "input_transformations": [],
+            "diagnostics": null,
+            "context_management": null
+          }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "c2240a93-a5f0-468a-ae9a-e31b7cea2813",
+        "ttft_ms": 972,
+        "thinking_display": "summarized",
+        "api_message_id": "msg_011Chb2R5kERQhWeLuUWGrJJ"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": { "type": "text", "text": "" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "d8611424-3cdf-4468-b728-a3e44f6f8675",
+        "api_message_id": "msg_011Chb2R5kERQhWeLuUWGrJJ"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "text_delta", "text": "Bleu" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "d2dce5ac-8ae4-43ea-acef-5faa81a7cb69",
+        "api_message_id": "msg_011Chb2R5kERQhWeLuUWGrJJ"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "assistant",
+        "message": {
+          "model": "claude-haiku-5-5",
+          "id": "msg_011Chb2R5kERQhWeLuUWGrJJ",
+          "type": "message",
+          "role": "assistant",
+          "content": [{ "type": "text", "text": "Bleu" }],
+          "container": null,
+          "stop_reason": null,
+          "stop_sequence": null,
+          "stop_details": null,
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 236,
+            "cache_read_input_tokens": 17202,
+            "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 236 },
+            "output_tokens": 6,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard"
+          },
+          "input_transformations": [],
+          "diagnostics": null,
+          "context_management": null
+        },
+        "parent_tool_use_id": null,
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "3549bce0-6f9c-451f-9600-3c8268a71731",
+        "timestamp": "2026-12-01T12:43:07.086Z",
+        "request_id": "req_011Chb2R5aJfpnhJrvo8NweV"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": { "type": "content_block_stop", "index": 0 },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "4919be96-4313-47f9-9c07-df78985fad0a",
+        "api_message_id": "msg_011Chb2R5kERQhWeLuUWGrJJ"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "end_turn",
+            "stop_sequence": null,
+            "stop_details": null,
+            "container": null
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 236,
+            "cache_read_input_tokens": 17202,
+            "output_tokens": 6,
+            "output_tokens_details": { "thinking_tokens": 0 },
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 6,
+                "cache_read_input_tokens": 17202,
+                "cache_creation_input_tokens": 236,
+                "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 236 },
+                "type": "message"
+              }
+            ]
+          },
+          "context_management": { "applied_edits": [] }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "e8c3bca0-fdb2-4c15-a306-9a00273cb28b",
+        "api_message_id": "msg_011Chb2R5kERQhWeLuUWGrJJ"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": { "type": "message_stop" },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "dd086cdb-2dd6-49ff-a259-cd2afd30f75c",
+        "api_message_id": "msg_011Chb2R5kERQhWeLuUWGrJJ"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "duration_api_ms": 3991,
+        "stop_reason": "end_turn",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "total_cost_usd": 0.00150307,
+        "usage": {
+          "input_tokens": 4,
+          "cache_creation_input_tokens": 4423,
+          "cache_read_input_tokens": 30217,
+          "output_tokens": 151,
+          "output_tokens_details": { "thinking_tokens": 0 },
+          "server_tool_use": { "web_search_requests": 0, "web_fetch_requests": 0 },
+          "service_tier": "standard",
+          "cache_creation": { "ephemeral_1h_input_tokens": 4423, "ephemeral_5m_input_tokens": 0 },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 6,
+              "cache_read_input_tokens": 17202,
+              "cache_creation_input_tokens": 236,
+              "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 236 },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "permission_denials": [],
+        "terminal_reason": "completed",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": { "background": 0, "foreground": 0, "unset": 0 },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": { "parent": 0, "user": 0, "system": 0 },
+          "refused": { "depth_limit": 0, "concurrency_limit": 0, "budget": 0 },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": false,
+        "num_turns": 2,
+        "subtype": "success",
+        "api_error_status": null,
+        "result": "Bleu",
+        "ttft_ms": 1458,
+        "type": "result",
+        "duration_ms": 2927,
+        "uuid": "06fef4f5-068b-4ac5-af7c-73366014be7d",
+        "begun_message_ids": ["msg_011Chb2Qx76awYZdPMV6sano", "msg_011Chb2R5kERQhWeLuUWGrJJ"],
+        "ttft_stream_ms": 1117,
+        "time_to_request_ms": 110,
+        "first_content_frame_ms": 1120,
+        "user_message_uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+        "user_message_uuids": ["a399976e-7e4a-43ae-8294-2a58c779e1be"],
+        "request_sent_wall_ms": 1796128984290,
+        "first_request_input_tokens": 17204,
+        "first_request_cache_read_input_tokens": 13015,
+        "queued_turn_count": 0,
+        "result_index": 0,
+        "model_usage_since_last_result": {
+          "claude-haiku-5-5": {
+            "inputTokens": 1233,
+            "outputTokens": 386,
+            "cacheReadInputTokens": 30217,
+            "cacheCreationInputTokens": 4423,
+            "webSearchRequests": 0,
+            "costUSD": 0.00150307,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 210,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 4423,
+            "canonicalModel": "claude-haiku-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "written_at": "2026-12-01T12:43:07.109Z"
+      }
+    },
+    {
+      "t": "input",
+      "uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+      "text": "Utilise l'outil AskUserQuestion pour me demander ma saison préférée (Été ou Hiver), puis réponds avec la saison choisie.",
+      "images": 0
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "command_lifecycle",
+        "command_uuid": "a399976e-7e4a-43ae-8294-2a58c779e1be",
+        "state": "completed",
+        "uuid": "a63b6689-1144-4e02-8f78-4147831e186b",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:07.113Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "idle",
+        "uuid": "98f22102-2738-4a0a-bc2d-d08636dae283",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:07.114Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "running",
+        "uuid": "3de81cbc-bbaa-45e7-83bb-aa675e018e31",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:07.117Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "command_lifecycle",
+        "command_uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+        "state": "queued",
+        "uuid": "a2a2a19e-70f3-43d6-93b5-9e9ebc58f19b",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:07.117Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "command_lifecycle",
+        "command_uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+        "state": "started",
+        "uuid": "51ee153b-d026-41a7-af34-d1d2551d4804",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:07.119Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "init",
+        "cwd": "/tmp/wally-projet",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "tools": [
+          "Task",
+          "AskUserQuestion",
+          "Bash",
+          "CronCreate",
+          "CronDelete",
+          "CronList",
+          "DesignSync",
+          "Edit",
+          "EnterPlanMode",
+          "EnterWorktree",
+          "ExitPlanMode",
+          "ExitWorktree",
+          "ListAgents",
+          "Monitor",
+          "NotebookEdit",
+          "PushNotification",
+          "Read",
+          "RemoteTrigger",
+          "ReportFindings",
+          "ScheduleWakeup",
+          "SendMessage",
+          "SendToProject",
+          "SendToProjectContext",
+          "Skill",
+          "TaskStop",
+          "ToolSearch",
+          "WebFetch",
+          "WebSearch",
+          "Workflow",
+          "Write"
+        ],
+        "model": "claude-haiku-5-5",
+        "permissionMode": "default",
+        "claude_code_version": "2.1.333",
+        "uuid": "32ba3c22-29a5-44e5-bc0a-160bc9cc1b33"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "status",
+        "status": "requesting",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "747af416-2645-4c90-ad27-794a8cc94bdc",
+        "user_message_uuids": ["09e119b7-44fb-4678-89a2-09b8c3165e19"],
+        "written_at": "2026-12-01T12:43:07.134Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "message_start",
+          "message": {
+            "model": "claude-haiku-5-5",
+            "id": "msg_011Chb2RA7AkJG1QNJxkprjN",
+            "type": "message",
+            "role": "assistant",
+            "content": [],
+            "container": null,
+            "stop_reason": null,
+            "stop_sequence": null,
+            "stop_details": null,
+            "usage": {
+              "input_tokens": 2,
+              "cache_creation_input_tokens": 85,
+              "cache_read_input_tokens": 17438,
+              "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 85 },
+              "output_tokens": 24,
+              "service_tier": "standard",
+              "inference_geo": "global",
+              "speed": "standard"
+            },
+            "input_transformations": [],
+            "diagnostics": null,
+            "context_management": null
+          }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "caa0e6a5-5940-4ea3-b82f-65a512f9ff1e",
+        "ttft_ms": 829,
+        "thinking_display": "summarized",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN",
+        "user_message_uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+        "user_message_uuids": ["09e119b7-44fb-4678-89a2-09b8c3165e19"],
+        "owed_rows": []
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_start",
+          "index": 0,
+          "content_block": {
+            "type": "tool_use",
+            "id": "toolu_012vqrqYnNVUzFS51QodTWmH",
+            "name": "AskUserQuestion",
+            "input": {},
+            "caller": { "type": "direct" }
+          }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "b868ab97-5f9c-4f97-b301-dd10f3e93597",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "49787e93-496e-42ba-93a8-572366167fb3",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "{\"questions\": [{\"question\": \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "b9ccf054-098e-49de-91d7-89278a45955e",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "Quelle est ta saison" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "27d4c063-f0f7-4ff5-a9e0-ee796a9b47da",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": " pr\\u00e9f" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "ceae07ea-2db9-4145-8b90-498a61b7940d",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "\\u00e9r\\u" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "5c658a6a-8f30-4629-9d77-e8a0a4bed73f",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "00e9e ?\", \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "b6e7ddb6-1f44-4235-a784-4262699dd77b",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "header\": \"Saison\", \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "e9f8800f-6bc8-4754-bb1d-d332dd391d0a",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "options\": [{\"label\": \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "338f8641-0a77-4567-88e5-9609b06329ee",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "\\u00c9t\\u" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "8a1ef8c9-1156-4ef5-9293-82a62cf523ac",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "00e9\", \"description\": \"" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "a618e1fe-c1c6-4699-bd07-463aa7186bba",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "La saison est" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "6f17b55c-f6ba-4a78-a298-4d318164b0c4",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "iv" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "41104460-b4da-4fae-b270-13151653e23e",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "ale\"}, {\"label\":" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "7ea669a5-589e-4d7c-852a-253ddcf067c2",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": " \"Hiver\", \"description" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "73016a3a-f6a1-4c9c-b9dd-288471098ea3",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "\": \"La saison hivern" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "9e1ef446-356d-48e4-a741-d0ad20174432",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "ale\"}], \"multiS" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "5dc89cfb-23fb-4ff5-91bc-5ffa99967140",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "elect\": false}]" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "a1553660-dabc-48ab-ba60-bd2a62ef207e",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "content_block_delta",
+          "index": 0,
+          "delta": { "type": "input_json_delta", "partial_json": "}" }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "e18bc175-2a48-4117-ba43-8ce97e3f3e8b",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "assistant",
+        "message": {
+          "model": "claude-haiku-5-5",
+          "id": "msg_011Chb2RA7AkJG1QNJxkprjN",
+          "type": "message",
+          "role": "assistant",
+          "content": [
+            {
+              "type": "tool_use",
+              "id": "toolu_012vqrqYnNVUzFS51QodTWmH",
+              "name": "AskUserQuestion",
+              "input": {
+                "questions": [
+                  {
+                    "question": "Quelle est ta saison préférée ?",
+                    "header": "Saison",
+                    "options": [
+                      { "label": "Été", "description": "La saison estivale" },
+                      { "label": "Hiver", "description": "La saison hivernale" }
+                    ],
+                    "multiSelect": false
+                  }
+                ]
+              },
+              "caller": { "type": "direct" }
+            }
+          ],
+          "container": null,
+          "stop_reason": null,
+          "stop_sequence": null,
+          "stop_details": null,
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 85,
+            "cache_read_input_tokens": 17438,
+            "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 85 },
+            "output_tokens": 24,
+            "service_tier": "standard",
+            "inference_geo": "global",
+            "speed": "standard"
+          },
+          "input_transformations": [],
+          "diagnostics": null,
+          "context_management": null
+        },
+        "parent_tool_use_id": null,
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "ea0a5fc4-2605-4ef7-83cc-bb7647573ddd",
+        "timestamp": "2026-12-01T12:43:08.434Z",
+        "request_id": "req_011Chb2R9wjqamefUtYbN1Vb",
+        "wire_tool_inputs": {
+          "toolu_012vqrqYnNVUzFS51QodTWmH": {
+            "questions": [
+              {
+                "question": "Quelle est ta saison préférée ?",
+                "header": "Saison",
+                "options": [
+                  { "label": "Été", "description": "La saison estivale" },
+                  { "label": "Hiver", "description": "La saison hivernale" }
+                ],
+                "multiSelect": false
+              }
+            ]
+          }
+        },
+        "user_message_uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+        "user_message_uuids": ["09e119b7-44fb-4678-89a2-09b8c3165e19"]
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "requires_action",
+        "uuid": "04156085-bdeb-4ea3-9e58-e3038edd5225",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:08.443Z"
+      }
+    },
+    {
+      "t": "permission",
+      "toolName": "AskUserQuestion",
+      "input": {
+        "questions": [
+          {
+            "question": "Quelle est ta saison préférée ?",
+            "header": "Saison",
+            "options": [
+              { "label": "Été", "description": "La saison estivale" },
+              { "label": "Hiver", "description": "La saison hivernale" }
+            ],
+            "multiSelect": false
+          }
+        ]
+      },
+      "options": {
+        "displayName": "AskUserQuestion",
+        "toolUseID": "toolu_012vqrqYnNVUzFS51QodTWmH",
+        "requestId": "206d19a5-25b4-4f55-a29f-b0c431886c92",
+        "requiresUserInteraction": true
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": { "type": "content_block_stop", "index": 0 },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "aa802739-700c-4605-8960-264713757474",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": {
+          "type": "message_delta",
+          "delta": {
+            "stop_reason": "tool_use",
+            "stop_sequence": null,
+            "stop_details": null,
+            "container": null
+          },
+          "usage": {
+            "input_tokens": 2,
+            "cache_creation_input_tokens": 85,
+            "cache_read_input_tokens": 17438,
+            "output_tokens": 166,
+            "output_tokens_details": { "thinking_tokens": 0 },
+            "iterations": [
+              {
+                "input_tokens": 2,
+                "output_tokens": 166,
+                "cache_read_input_tokens": 17438,
+                "cache_creation_input_tokens": 85,
+                "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 85 },
+                "type": "message"
+              }
+            ]
+          },
+          "context_management": { "applied_edits": [] }
+        },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "cf3c79fa-e2a6-484f-8c70-1fa65bf6cca9",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "stream_event",
+        "event": { "type": "message_stop" },
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "parent_tool_use_id": null,
+        "uuid": "2ceb1239-890c-4b54-be6e-9dd25487d585",
+        "api_message_id": "msg_011Chb2RA7AkJG1QNJxkprjN"
+      }
+    },
+    {
+      "t": "answer",
+      "toolUseID": "toolu_012vqrqYnNVUzFS51QodTWmH",
+      "answer": {
+        "behavior": "deny",
+        "message": "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.",
+        "interrupt": true
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "running",
+        "uuid": "6556eb92-8f1d-459b-a5e9-8e2373ff03fb",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:08.859Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "user",
+        "message": {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "content": "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed.",
+              "is_error": true,
+              "tool_use_id": "toolu_012vqrqYnNVUzFS51QodTWmH"
+            }
+          ]
+        },
+        "parent_tool_use_id": null,
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "3db41e07-8990-408d-8ed9-439e2536b58b",
+        "timestamp": "2026-12-01T12:43:08.860Z",
+        "tool_use_result": "User rejected tool use",
+        "tool_result_meta": [
+          { "id": "toolu_012vqrqYnNVUzFS51QodTWmH", "non_execution_kind": "user-rejected" }
+        ]
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "user",
+        "message": {
+          "role": "user",
+          "content": [{ "type": "text", "text": "[Request interrupted by user for tool use]" }]
+        },
+        "parent_tool_use_id": null,
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "uuid": "28dd7c31-7a56-439b-8b9c-050fb6f11deb",
+        "timestamp": "2026-12-01T12:43:08.862Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "duration_api_ms": 5299,
+        "stop_reason": "tool_use",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "total_cost_usd": 0.00177765,
+        "usage": {
+          "input_tokens": 2,
+          "cache_creation_input_tokens": 85,
+          "cache_read_input_tokens": 17438,
+          "output_tokens": 166,
+          "output_tokens_details": { "thinking_tokens": 0 },
+          "server_tool_use": { "web_search_requests": 0, "web_fetch_requests": 0 },
+          "service_tier": "standard",
+          "cache_creation": { "ephemeral_1h_input_tokens": 85, "ephemeral_5m_input_tokens": 0 },
+          "inference_geo": "global",
+          "iterations": [
+            {
+              "input_tokens": 2,
+              "output_tokens": 166,
+              "cache_read_input_tokens": 17438,
+              "cache_creation_input_tokens": 85,
+              "cache_creation": { "ephemeral_5m_input_tokens": 0, "ephemeral_1h_input_tokens": 85 },
+              "type": "message"
+            }
+          ],
+          "speed": "standard",
+          "fallback_credit": null
+        },
+        "permission_denials": [
+          {
+            "tool_name": "AskUserQuestion",
+            "tool_use_id": "toolu_012vqrqYnNVUzFS51QodTWmH",
+            "tool_input": {
+              "questions": [
+                {
+                  "question": "Quelle est ta saison préférée ?",
+                  "header": "Saison",
+                  "options": [
+                    { "label": "Été", "description": "La saison estivale" },
+                    { "label": "Hiver", "description": "La saison hivernale" }
+                  ],
+                  "multiSelect": false
+                }
+              ]
+            }
+          }
+        ],
+        "terminal_reason": "aborted_tools",
+        "fast_mode_state": "off",
+        "fast_mode_disabled_reason": "sdk_opt_in_required",
+        "subagent_stats": {
+          "spawned": 0,
+          "requested": { "background": 0, "foreground": 0, "unset": 0 },
+          "started_in_background": 0,
+          "max_depth": 0,
+          "spawned_by_subagents": 0,
+          "completed": 0,
+          "failed": 0,
+          "killed": { "parent": 0, "user": 0, "system": 0 },
+          "refused": { "depth_limit": 0, "concurrency_limit": 0, "budget": 0 },
+          "by_type": {}
+        },
+        "safety_stops": 0,
+        "is_error": true,
+        "num_turns": 3,
+        "subtype": "error_during_execution",
+        "errors": ["[ede_diagnostic] result_type=user last_content_type=n/a stop_reason=tool_use"],
+        "user_message_uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+        "type": "result",
+        "duration_ms": 1742,
+        "uuid": "a796b263-a8ba-410b-83a8-a4b908cdaf5d",
+        "begun_message_ids": ["msg_011Chb2RA7AkJG1QNJxkprjN"],
+        "user_message_uuids": ["09e119b7-44fb-4678-89a2-09b8c3165e19"],
+        "queued_turn_count": 0,
+        "result_index": 1,
+        "model_usage_since_last_result": {
+          "claude-haiku-5-5": {
+            "inputTokens": 2,
+            "outputTokens": 166,
+            "cacheReadInputTokens": 17438,
+            "cacheCreationInputTokens": 85,
+            "webSearchRequests": 0,
+            "costUSD": 0.00027457999999999996,
+            "contextWindow": 1000000,
+            "maxOutputTokens": 128000,
+            "thinkingTokens": 0,
+            "cacheCreationEphemeral5mInputTokens": 0,
+            "cacheCreationEphemeral1hInputTokens": 85,
+            "canonicalModel": "claude-haiku-5-5",
+            "provider": "firstParty",
+            "costBasis": "list"
+          }
+        },
+        "written_at": "2026-12-01T12:43:08.864Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "command_lifecycle",
+        "command_uuid": "09e119b7-44fb-4678-89a2-09b8c3165e19",
+        "state": "cancelled",
+        "uuid": "5e779caa-647c-4257-9adc-f097b37bec05",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:08.864Z"
+      }
+    },
+    {
+      "t": "msg",
+      "m": {
+        "type": "system",
+        "subtype": "session_state_changed",
+        "state": "idle",
+        "uuid": "cb941aad-82ff-485c-b487-a36a4b96b399",
+        "session_id": "b3207fe5-c659-4d58-b6b5-0256d99712c4",
+        "written_at": "2026-12-01T12:43:08.864Z"
+      }
+    },
+    { "t": "call", "name": "close", "args": [] },
+    { "t": "end" }
+  ]
+}

@@ -1,0 +1,285 @@
+import type { PendingRequest, RequestAnswer } from '@shared/runner'
+import { ShieldExclamationPoint, ShieldQuestionMark, TriangleExclamationPoint } from 'lucide-react'
+import { type ReactNode, useMemo, useRef, useState } from 'react'
+import { useChatActions } from '../../chat/context'
+import { diffLines, splitLines } from '../../chat/lib/diff'
+import { plural } from '../../chat/lib/format'
+import { shortenPath } from '../../chat/lib/paths'
+import { parseEdits, str } from '../../chat/lib/tools'
+import { DiffView, NumberedCode } from '../../chat/tools/cards'
+import { FileLink } from '../../chat/ui'
+import { useCardKeys } from '../hooks'
+import { ActionButton, CardInput } from '../parts'
+import { type RequestPosition, RequestShell } from './shell'
+
+type PermissionRequest = Extract<PendingRequest, { kind: 'permission' }>
+
+/** Raisons connues du CLI (en anglais), dites en français ; les autres restent telles quelles. */
+function reasonText(reason: string): string {
+  if (/outside (of )?(the )?allowed working director/i.test(reason)) {
+    return 'Le chemin est en dehors des dossiers autorisés pour cette session.'
+  }
+  return reason
+}
+
+/** L'action porte hors du projet : chemin bloqué, ou raison qui le dit. */
+export function isOutsideProject(request: PermissionRequest): boolean {
+  return request.blockedPath !== undefined || /outside/i.test(request.decisionReason ?? '')
+}
+
+/**
+ * Demande de permission (27) : ce que Claude veut faire, aperçu de l'entrée de l'outil, Autoriser /
+ * Toujours autoriser / Refuser avec une consigne. `defaultToNo` : le focus va sur Refuser, et
+ * aucune touche seule n'accepte.
+ */
+export function PermissionCard({
+  request,
+  position,
+  onAnswer,
+}: {
+  request: PermissionRequest
+  position: RequestPosition
+  onAnswer: (answer: RequestAnswer) => void
+}) {
+  const card = useRef<HTMLElement>(null)
+  const [message, setMessage] = useState('')
+  const [sent, setSent] = useState(false)
+  const careful = request.defaultToNo
+  const always = request.canAlwaysAllow
+
+  const answer = (decision: 'allow' | 'allow-always' | 'deny') => {
+    if (sent) return
+    setSent(true)
+    const text = message.trim()
+    onAnswer(
+      decision === 'deny' && text
+        ? { kind: 'permission', decision, message: text }
+        : { kind: 'permission', decision },
+    )
+  }
+
+  useCardKeys(card, {
+    '1': careful ? undefined : () => answer('allow'),
+    '2': careful || !always ? undefined : () => answer('allow-always'),
+    '3': () => answer('deny'),
+  })
+
+  const outside = isOutsideProject(request)
+  // Le chemin du fichier est déjà dans l'aperçu : on ne le répète pas dans la description ni l'alerte.
+  const { cwd } = useChatActions()
+  const target = str(request.input.file_path) ?? str(request.input.notebook_path)
+  const repeats = (text: string | undefined) =>
+    text !== undefined && target !== undefined && (text === target || text === shortenPath(target, cwd))
+  const description =
+    request.description && request.description !== request.title && !repeats(request.description)
+      ? request.description
+      : null
+  const Icon = outside ? ShieldExclamationPoint : ShieldQuestionMark
+
+  return (
+    <RequestShell
+      cardRef={card}
+      label="Demande de permission"
+      icon={<Icon size={15} strokeWidth={1.75} aria-hidden />}
+      tone={outside ? 'warn' : 'normal'}
+      title={request.title}
+      agentId={request.agentId}
+      position={position}
+      footer={
+        <>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <ActionButton
+              variant={careful ? 'secondary' : 'primary'}
+              shortcut={careful ? undefined : '1'}
+              data-autofocus={careful ? undefined : true}
+              disabled={sent}
+              onClick={() => answer('allow')}
+            >
+              Autoriser
+            </ActionButton>
+            {always && (
+              <ActionButton
+                shortcut={careful ? undefined : '2'}
+                title={request.alwaysLabel ? `Toujours autoriser : ${request.alwaysLabel}` : undefined}
+                disabled={sent}
+                onClick={() => answer('allow-always')}
+              >
+                Toujours autoriser
+              </ActionButton>
+            )}
+            {always && request.alwaysLabel && (
+              <span className="min-w-0 truncate text-[11.5px] text-ink-faint" title={request.alwaysLabel}>
+                {request.alwaysLabel}
+              </span>
+            )}
+          </div>
+          <div className="flex min-w-0 items-center gap-2">
+            <CardInput
+              aria-label="Dire à Claude quoi faire à la place (facultatif)"
+              placeholder="Ou dis à Claude quoi faire à la place…"
+              value={message}
+              disabled={sent}
+              onChange={(e) => setMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                  e.preventDefault()
+                  answer('deny')
+                }
+              }}
+              className="flex-1"
+            />
+            <ActionButton
+              variant={careful ? 'primary' : 'secondary'}
+              shortcut="3"
+              data-autofocus={careful ? true : undefined}
+              disabled={sent}
+              onClick={() => answer('deny')}
+            >
+              Refuser
+            </ActionButton>
+          </div>
+        </>
+      }
+    >
+      {description && <p className="text-[12px] text-ink-muted [overflow-wrap:anywhere]">{description}</p>}
+      <PermissionPreview toolName={request.toolName} input={request.input} />
+      {outside ? (
+        <OutsideWarning
+          path={repeats(request.blockedPath) ? undefined : request.blockedPath}
+          reason={request.decisionReason}
+        />
+      ) : (
+        request.decisionReason && (
+          <p className="text-[11.5px] text-ink-faint">Raison : {reasonText(request.decisionReason)}</p>
+        )
+      )}
+    </RequestShell>
+  )
+}
+
+function OutsideWarning({ path, reason }: { path?: string | undefined; reason?: string | undefined }) {
+  const { cwd } = useChatActions()
+  return (
+    <div className="flex min-w-0 gap-2 rounded-md border border-warn/30 bg-warn/[0.06] px-2.5 py-2 text-[12px] leading-[1.5]">
+      <TriangleExclamationPoint
+        size={13}
+        strokeWidth={1.75}
+        aria-hidden
+        className="mt-[2px] shrink-0 text-warn"
+      />
+      <div className="min-w-0 [overflow-wrap:anywhere]">
+        <p className="text-warn">
+          <span className="font-medium">Hors du projet</span>
+          {path && (
+            <>
+              {' · '}
+              <FileLink path={path} variant="quiet">
+                {shortenPath(path, cwd)}
+              </FileLink>
+            </>
+          )}
+        </p>
+        {reason && <p className="text-ink-muted">{reasonText(reason)}</p>}
+      </div>
+    </div>
+  )
+}
+
+// ─── Aperçu de l'entrée de l'outil ──────────────────────────────────────────
+
+function PermissionPreview({ toolName, input }: { toolName: string; input: Record<string, unknown> }) {
+  switch (toolName) {
+    case 'Bash':
+      return <CommandPreview input={input} />
+    case 'Edit':
+    case 'MultiEdit':
+      return <EditPreview input={input} />
+    case 'Write':
+      return <WritePreview input={input} />
+    default:
+      return <GenericPreview input={input} />
+  }
+}
+
+function CommandPreview({ input }: { input: Record<string, unknown> }) {
+  const command = str(input.command) ?? ''
+  const description = str(input.description)
+  return (
+    <div className="space-y-1.5">
+      {description && <p className="text-[12px] text-ink-body">{description}</p>}
+      <div className="flex gap-2 rounded-md border border-line bg-card px-3 py-2">
+        <span className="font-mono text-[12px] leading-[1.7] text-ink-faint select-none">$</span>
+        <pre className="selectable max-h-48 min-w-0 flex-1 overflow-y-auto font-mono text-[12px] leading-[1.7] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
+          {command}
+        </pre>
+      </div>
+      {input.run_in_background === true && (
+        <p className="text-[11.5px] text-ink-faint">Lancée en arrière-plan.</p>
+      )}
+    </div>
+  )
+}
+
+function FileBox({
+  path,
+  meta,
+  children,
+}: {
+  path?: string | undefined
+  meta?: ReactNode
+  children: ReactNode
+}) {
+  const { cwd } = useChatActions()
+  return (
+    <div className="overflow-hidden rounded-md border border-line bg-card">
+      {path && (
+        <div className="flex min-w-0 items-center gap-2 border-b border-line px-3 py-1.5 text-[11.5px]">
+          <FileLink path={path} variant="quiet" className="min-w-0 truncate">
+            {shortenPath(path, cwd)}
+          </FileLink>
+          {meta && <span className="ml-auto shrink-0 text-ink-faint">{meta}</span>}
+        </div>
+      )}
+      <div className="selectable">{children}</div>
+    </div>
+  )
+}
+
+function EditPreview({ input }: { input: Record<string, unknown> }) {
+  const edits = useMemo(() => parseEdits(input), [input])
+  const hunks = useMemo(() => edits.map((e) => diffLines(e.oldString, e.newString)), [edits])
+  if (hunks.length === 0) return <GenericPreview input={input} />
+  return (
+    <FileBox
+      path={str(input.file_path)}
+      meta={edits.length > 1 ? plural(edits.length, 'modification') : undefined}
+    >
+      <DiffView hunks={hunks} stateKey={`permission:${str(input.file_path)}`} maxRows={16} />
+    </FileBox>
+  )
+}
+
+function WritePreview({ input }: { input: Record<string, unknown> }) {
+  const content = str(input.content)
+  const lines = useMemo(() => splitLines(content ?? '').map((text, i) => ({ n: i + 1, text })), [content])
+  if (content === undefined) return <GenericPreview input={input} />
+  return (
+    <FileBox path={str(input.file_path)} meta={plural(lines.length, 'ligne')}>
+      <NumberedCode lines={lines} stateKey={`permission:${str(input.file_path)}`} preview={10} />
+    </FileBox>
+  )
+}
+
+/** Tout autre outil : le fichier visé s'il y en a un, puis l'entrée en JSON. */
+function GenericPreview({ input }: { input: Record<string, unknown> }) {
+  const path = str(input.file_path) ?? str(input.notebook_path)
+  const json = useMemo(() => (Object.keys(input).length > 0 ? JSON.stringify(input, null, 2) : ''), [input])
+  if (!json) return null
+  return (
+    <FileBox path={path}>
+      <pre className="max-h-40 overflow-auto px-3 py-2 font-mono text-[12px] leading-[1.65] whitespace-pre-wrap text-ink-code [overflow-wrap:anywhere]">
+        {json}
+      </pre>
+    </FileBox>
+  )
+}

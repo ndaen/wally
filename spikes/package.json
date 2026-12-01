@@ -1,0 +1,10 @@
+{
+  "name": "wally-spikes",
+  "private": true,
+  "type": "module",
+  "description": "Spikes jetables de la phase 0 (hypothèses H1-H6). Pas du code de l'app.",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.332",
+    "chokidar": "^4.0.3"
+  }
+}

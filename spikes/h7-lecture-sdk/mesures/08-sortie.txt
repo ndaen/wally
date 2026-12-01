@@ -1,0 +1,494 @@
+
+### 1. session créée en direct
+{
+ "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1",
+ "fichier": "~/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h7/8d8b40e1-cc1a-40b9-8944-9a011116d6f1.jsonl",
+ "messagesRecus": 6,
+ "structureDirect": [
+  {
+   "type": "system",
+   "subtype": "init",
+   "uuid": "8c05d2f1",
+   "cles": "additional_directories,agents,analytics_disabled,apiKeySource,capabilities,claude_code_version,cwd,fast_mode_disabled_reason,fast_mode_state,mcp_servers,memory_paths,messaging_socket_path,model,original_cwd,output_style,per_turn_effort_active,permissionMode,plugins,product_feedback_disabled,sandbox_enabled,served_by_anthropic,session_id,skills,slash_commands,subtype,terminal_slash_commands,tools,type,ultrathink_available,ultrathink_typed_raises,uuid,view_mode",
+   "blocs": "undefined"
+  },
+  {
+   "type": "rate_limit_event",
+   "uuid": "ca660c2d",
+   "cles": "rate_limit_info,session_id,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "assistant",
+   "uuid": "93ea86d9",
+   "cles": "message,parent_tool_use_id,request_id,session_id,timestamp,type,uuid,wire_tool_inputs",
+   "blocs": "tool_use"
+  },
+  {
+   "type": "user",
+   "uuid": "f734f732",
+   "cles": "message,parent_tool_use_id,session_id,timestamp,tool_result_meta,tool_use_result,type,uuid",
+   "blocs": "tool_result",
+   "tool_use_result": "type,file"
+  },
+  {
+   "type": "assistant",
+   "uuid": "aeb626cc",
+   "cles": "message,parent_tool_use_id,request_id,session_id,timestamp,type,uuid",
+   "blocs": "text"
+  },
+  {
+   "type": "result",
+   "subtype": "success",
+   "uuid": "b0a74cb3",
+   "cles": "api_error_status,duration_api_ms,duration_ms,fast_mode_disabled_reason,fast_mode_state,first_content_frame_ms,is_error,modelUsage,model_usage_since_last_result,num_turns,permission_denials,queued_turn_count,result,result_index,safety_stops,session_id,stop_reason,subagent_stats,subtype,terminal_reason,time_to_request_ms,total_cost_usd,ttft_ms,ttft_stream_ms,type,usage,uuid",
+   "blocs": "undefined"
+  }
+ ]
+}
+
+### 2. direct vs getSessionMessages
+{
+ "historique": [
+  {
+   "type": "user",
+   "uuid": "084cc695",
+   "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "text"
+  },
+  {
+   "type": "assistant",
+   "uuid": "93ea86d9",
+   "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "tool_use"
+  },
+  {
+   "type": "user",
+   "uuid": "f734f732",
+   "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "tool_result"
+  },
+  {
+   "type": "assistant",
+   "uuid": "aeb626cc",
+   "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "text"
+  }
+ ],
+ "comparaison": [
+  {
+   "type": "assistant",
+   "uuid": "93ea86d9",
+   "retrouveParUuid": true,
+   "messageIdentique": false,
+   "clesMessageDirect": "container,content,context_management,diagnostics,id,input_transformations,model,role,stop_details,stop_reason,stop_sequence,type,usage",
+   "clesMessageHistorique": "container,content,context_management,diagnostics,id,input_transformations,model,role,stop_details,stop_reason,stop_sequence,type,usage",
+   "clesSeulementEnDirect": "request_id,wire_tool_inputs",
+   "clesSeulementEnHistorique": "parent_agent_id",
+   "parentToolUseIdIdentique": true
+  },
+  {
+   "type": "user",
+   "uuid": "f734f732",
+   "retrouveParUuid": true,
+   "messageIdentique": true,
+   "clesMessageDirect": "content,role",
+   "clesMessageHistorique": "content,role",
+   "clesSeulementEnDirect": "tool_result_meta,tool_use_result",
+   "clesSeulementEnHistorique": "parent_agent_id",
+   "parentToolUseIdIdentique": true
+  },
+  {
+   "type": "assistant",
+   "uuid": "aeb626cc",
+   "retrouveParUuid": true,
+   "messageIdentique": false,
+   "clesMessageDirect": "container,content,context_management,diagnostics,id,input_transformations,model,role,stop_details,stop_reason,stop_sequence,type,usage",
+   "clesMessageHistorique": "container,content,context_management,diagnostics,id,input_transformations,model,role,stop_details,stop_reason,stop_sequence,type,usage",
+   "clesSeulementEnDirect": "request_id",
+   "clesSeulementEnHistorique": "parent_agent_id",
+   "parentToolUseIdIdentique": true
+  }
+ ],
+ "horsUserAssistantEnDirect": [
+  "system/init",
+  "rate_limit_event/",
+  "result/success"
+ ]
+}
+
+### 3. renameSession
+{
+ "lignesAjouteesAuJsonl": [
+  {
+   "type": "custom-title",
+   "customTitle": "Titre posé par le SDK (H7)",
+   "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1"
+  }
+ ],
+ "sidecars": [],
+ "getSessionInfo": {
+  "summary": "Titre posé par le SDK (H7)",
+  "customTitle": "Titre posé par le SDK (H7)",
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par le SDK (H7)",
+  "summary": "Titre posé par le SDK (H7)"
+ }
+}
+
+### 4. tagSession
+{
+ "lignesAjouteesAuJsonl": [
+  {
+   "type": "tag",
+   "tag": "wally-h7",
+   "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1"
+  }
+ ],
+ "getSessionInfo": {
+  "summary": "Titre posé par le SDK (H7)",
+  "customTitle": "Titre posé par le SDK (H7)",
+  "tag": "wally-h7",
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par le SDK (H7)",
+  "tag": "wally-h7",
+  "summary": "Titre posé par le SDK (H7)"
+ }
+}
+
+### 5. archiveSession
+{
+ "jsonlModifie": false,
+ "lignesAjouteesAuJsonl": [],
+ "sidecars": [
+  "archived.json"
+ ],
+ "archivedJson": {
+  "archived": true,
+  "at": "2026-11-30T18:14:34.506Z",
+  "by": "sdk"
+ },
+ "getSessionInfo": {
+  "summary": "Titre posé par le SDK (H7)",
+  "customTitle": "Titre posé par le SDK (H7)",
+  "tag": "wally-h7",
+  "archived": true,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par le SDK (H7)",
+  "tag": "wally-h7",
+  "archived": true,
+  "summary": "Titre posé par le SDK (H7)"
+ }
+}
+
+### 6. CLI claude -p --resume <id>
+{
+ "cli": {
+  "ok": true,
+  "ms": 4472.3,
+  "sortie": "OK"
+ },
+ "nouveauxFichiersDansLeProjet": [
+  "memory"
+ ],
+ "typesLignesAjoutees": [
+  "tools-used",
+  "queue-operation",
+  "queue-operation",
+  "user",
+  "attachment",
+  "attachment",
+  "data-flow-incomplete",
+  "attachment",
+  "api-request-blob",
+  "api-request-blob",
+  "api-request",
+  "data-flow-records",
+  "assistant",
+  "assistant",
+  "last-prompt",
+  "mode",
+  "cost-state"
+ ],
+ "archivedJson": {
+  "archived": false,
+  "at": "2026-11-30T18:14:37.130Z",
+  "by": "cli"
+ },
+ "getSessionInfo": {
+  "summary": "Titre posé par le SDK (H7)",
+  "customTitle": "Titre posé par le SDK (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par le SDK (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "summary": "Titre posé par le SDK (H7)"
+ }
+}
+
+### 7. CLI /rename en mode -p
+{
+ "cli": {
+  "ok": true,
+  "ms": 2559.4,
+  "sortie": "Session renamed to: Titre posé par le CLI (H7)"
+ },
+ "lignesAjoutees": [
+  "data-flow-incomplete",
+  "queue-operation",
+  "queue-operation",
+  {
+   "type": "custom-title",
+   "customTitle": "Titre posé par le CLI (H7)",
+   "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1"
+  },
+  "agent-name",
+  "user",
+  "user",
+  "system/local_command",
+  "last-prompt",
+  "cost-state"
+ ],
+ "getSessionInfo": {
+  "summary": "Titre posé par le CLI (H7)",
+  "customTitle": "Titre posé par le CLI (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ }
+}
+
+### 7b. CLI --resume --name
+{
+ "cli": {
+  "ok": true,
+  "ms": 3728.9,
+  "sortie": "OK"
+ },
+ "lignesAjoutees": [
+  {
+   "type": "custom-title",
+   "customTitle": "Titre posé par claude --name (H7)",
+   "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1"
+  },
+  {
+   "type": "ai-title",
+   "aiTitle": "Lecture du fichier note.txt",
+   "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1"
+  },
+  "agent-name",
+  "data-flow-incomplete",
+  "queue-operation",
+  "queue-operation",
+  "user",
+  "attachment",
+  "api-request-blob",
+  "api-request-blob",
+  "api-request",
+  "data-flow-records",
+  "assistant",
+  "last-prompt",
+  {
+   "type": "tag",
+   "tag": "wally-h7",
+   "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1"
+  },
+  "atis-latch",
+  "cost-state"
+ ],
+ "getSessionInfo": {
+  "summary": "Titre posé par claude --name (H7)",
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "summary": "Titre posé par claude --name (H7)"
+ }
+}
+
+### 8. archive puis unarchiveSession
+{
+ "apresArchive": {
+  "summary": "Titre posé par claude --name (H7)",
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": true,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "archivedJson": {
+  "archived": false,
+  "at": "2026-11-30T18:14:45.367Z",
+  "by": "sdk"
+ },
+ "getSessionInfo": {
+  "summary": "Titre posé par claude --name (H7)",
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "summary": "Titre posé par claude --name (H7)"
+ }
+}
+
+### 9. branche via resumeSessionAt
+{
+ "memeSession": true,
+ "entreesUserAssistantAvant": 11,
+ "entreesUserAssistantApres": 13,
+ "rendusParGetSessionMessages": 6,
+ "entreesDuFichierNonRendues": 7
+}
+
+### 10. compaction
+{
+ "structureDirect": [
+  {
+   "type": "system",
+   "subtype": "session_title_changed",
+   "uuid": "73ec3153",
+   "cles": "session_id,subtype,title,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "system",
+   "subtype": "status",
+   "uuid": "06d9bb8b",
+   "cles": "session_id,status,subtype,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "rate_limit_event",
+   "uuid": "dd380db9",
+   "cles": "rate_limit_info,session_id,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "system",
+   "subtype": "status",
+   "uuid": "3c3ea2a4",
+   "cles": "compact_result,session_id,status,subtype,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "system",
+   "subtype": "init",
+   "uuid": "166d3933",
+   "cles": "additional_directories,agents,analytics_disabled,apiKeySource,capabilities,claude_code_version,cwd,fast_mode_disabled_reason,fast_mode_state,mcp_servers,memory_paths,messaging_socket_path,model,original_cwd,output_style,per_turn_effort_active,permissionMode,plugins,product_feedback_disabled,sandbox_enabled,served_by_anthropic,session_id,skills,slash_commands,subtype,terminal_slash_commands,tools,type,ultrathink_available,ultrathink_typed_raises,uuid,view_mode",
+   "blocs": "undefined"
+  },
+  {
+   "type": "system",
+   "subtype": "compact_boundary",
+   "uuid": "f20c63df",
+   "cles": "compact_metadata,logical_parent_uuid,session_id,subtype,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "user",
+   "uuid": "c4e12f26",
+   "cles": "isReplay,isSynthetic,message,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "string"
+  },
+  {
+   "type": "user",
+   "uuid": "94f9c6de",
+   "cles": "isReplay,message,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "string"
+  },
+  {
+   "type": "result",
+   "subtype": "success",
+   "uuid": "d98a75fb",
+   "cles": "duration_api_ms,duration_ms,fast_mode_disabled_reason,fast_mode_state,is_error,local_command,modelUsage,model_usage_since_last_result,num_turns,permission_denials,queued_turn_count,result,result_index,safety_stops,session_id,stop_reason,subagent_stats,subtype,total_cost_usd,type,usage,uuid",
+   "blocs": "undefined"
+  }
+ ],
+ "boundaryDirect": {
+  "cles": "compact_metadata,logical_parent_uuid,session_id,subtype,type,uuid",
+  "compact_metadata": "trigger,pre_tokens,post_tokens,cumulative_dropped_tokens,duration_ms,preserved_segment,preserved_messages"
+ },
+ "boundaryDansLeFichier": {
+  "cles": "compactMetadata,content,cwd,entrypoint,gitBranch,isMeta,isSidechain,level,logicalParentUuid,parentUuid,sessionId,slug,subtype,timestamp,type,userType,uuid,version",
+  "parentUuid": null,
+  "aLogicalParent": true
+ },
+ "boundaryRenduParGetSessionMessages": {
+  "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+  "message": "undefined"
+ },
+ "messagesRendusApresCompaction": [
+  {
+   "type": "system",
+   "uuid": "f20c63df",
+   "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "undefined"
+  },
+  {
+   "type": "user",
+   "uuid": "c4e12f26",
+   "cles": "isCompactSummary,is_meta,message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "string"
+  },
+  {
+   "type": "assistant",
+   "uuid": "91032254",
+   "cles": "message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "text"
+  },
+  {
+   "type": "user",
+   "uuid": "79e0d431",
+   "cles": "isCompletedLocalCommand,message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "string"
+  },
+  {
+   "type": "user",
+   "uuid": "94f9c6de",
+   "cles": "isCompletedLocalCommand,message,parent_agent_id,parent_tool_use_id,session_id,timestamp,type,uuid",
+   "blocs": "string"
+  }
+ ],
+ "premierPromptEncoreRendu": false
+}
+
+### 11. état final
+{
+ "getSessionInfo": {
+  "summary": "Titre posé par claude --name (H7)",
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+ },
+ "listSessions": {
+  "customTitle": "Titre posé par claude --name (H7)",
+  "tag": "wally-h7",
+  "archived": false,
+  "summary": "Titre posé par claude --name (H7)"
+ },
+ "sidecars": [
+  "archived.json",
+  "custom-title.json"
+ ],
+ "lignesJsonl": 119
+}

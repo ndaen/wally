@@ -1,0 +1,5 @@
+67 lots rejoués (pauses ramenées à 2000 ms max)
+chokidar             vus=67/67 médiane=0 ms p95=1464 ms max=2001 ms jamais vus=0
+   lots vus en retard (>150 ms, donc à l'écriture suivante) : #2=372ms #16=1373ms #38=1696ms #40=1464ms #47=2001ms #51=1203ms #53=2000ms
+fs.watch(fichier)    vus=67/67 médiane=0 ms p95=0 ms max=16 ms jamais vus=0
+stat 20 ms           vus=67/67 médiane=7 ms p95=19 ms max=22 ms jamais vus=0

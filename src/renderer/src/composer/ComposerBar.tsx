@@ -1,0 +1,665 @@
+import type { Attachment, ComposerCatalog, RunSettings, RunState } from '@shared/runner'
+import {
+  ArrowUp,
+  ClipboardList,
+  File as FileIcon,
+  Folder,
+  Hand,
+  ListEnd,
+  PencilLine,
+  Plus,
+  Square,
+  X,
+  Zap,
+} from 'lucide-react'
+import {
+  type ChangeEvent,
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react'
+import { cx } from '../chat/ui'
+import { baseName, dirName } from '../lib/path'
+import { loadDraft, saveDraft } from '../state/prefs'
+import { ContextGauge } from './ContextGauge'
+import { useLatest } from './hooks'
+import { isTurnActive } from './lib/format'
+import { HISTORY_START, type HistoryNav, onFirstLine, onLastLine, stepHistory } from './lib/history'
+import { type ImageAttachment, imagePlan, imageUrl, readImage } from './lib/images'
+import { mergeQueueIntoDraft, onQueueRestored, restoreNotice } from './lib/queueRestore'
+import {
+  defaultModelHint,
+  EFFORT_LABELS,
+  effectiveMode,
+  effortChoices,
+  MODES,
+  modeInfo,
+  modelChoices,
+  modelLabel,
+  nextMode,
+  withModel,
+  withSetting,
+} from './lib/settings'
+import { applyCompletion, filterCommands, findTrigger, mentionFor } from './lib/triggers'
+import { cycle, OptionList, type OptionRow, optionId, Picker } from './parts'
+
+export interface ComposerBarProps {
+  /** Id de session : un brouillon par session (49). Le composant est remonté quand il change. */
+  draftKey: string
+  lockedReason?: string
+  catalog: ComposerCatalog | null
+  settings: RunSettings
+  onSettingsChange: (next: RunSettings) => void
+  run: RunState | undefined
+  onSend: (text: string, attachments: Attachment[]) => void
+  onStop: () => void
+  searchFiles: (query: string) => Promise<string[]>
+  pathForFile: (file: File) => string
+  history: string[]
+  inputRef: RefObject<HTMLTextAreaElement | null>
+}
+
+interface Chip {
+  id: number
+  attachment: Attachment
+}
+
+const MODE_ICONS = {
+  default: Hand,
+  acceptEdits: PencilLine,
+  plan: ClipboardList,
+  auto: Zap,
+} as const
+
+/** Pause de frappe avant de chercher les fichiers de `@`. */
+const SEARCH_DELAY = 120
+const MAX_FILE_ROWS = 50
+
+/**
+ * La barre de prompt (32-38, 48, 49) : saisie qui grandit, `@` fichiers, `/` commandes, pièces
+ * jointes, historique, mode, modèle, effort, jauge, Envoyer / Stop. Tout vient des props.
+ */
+export function ComposerBar({
+  draftKey,
+  lockedReason,
+  catalog,
+  settings,
+  onSettingsChange,
+  run,
+  onSend,
+  onStop,
+  searchFiles,
+  pathForFile,
+  history,
+  inputRef,
+}: ComposerBarProps) {
+  const locked = lockedReason !== undefined
+  const busy = isTurnActive(run?.phase)
+  const listId = useId()
+
+  const [text, setText] = useState(() => loadDraft(draftKey))
+  /** Position du curseur quand la saisie a le focus et rien de sélectionné ; sinon `null`. */
+  const [caret, setCaret] = useState<number | null>(null)
+  const [chips, setChips] = useState<Chip[]>([])
+  const [reading, setReading] = useState(0)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [nav, setNav] = useState<HistoryNav>(HISTORY_START)
+  const [dismissed, setDismissed] = useState<string | null>(null)
+  const [active, setActive] = useState(0)
+  const [found, setFound] = useState<{ query: string; paths: string[] } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const nextCaret = useRef<number | null>(null)
+  const chipId = useRef(0)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const search = useLatest(searchFiles)
+  const textRef = useLatest(text)
+
+  // ─── Brouillon (49) ───
+  useEffect(() => {
+    const timer = setTimeout(() => saveDraft(draftKey, text), 300)
+    return () => clearTimeout(timer)
+  }, [draftKey, text])
+  useEffect(() => () => saveDraft(draftKey, textRef.current), [draftKey, textRef])
+  // Le run est tombé avec des messages en attente : ils reviennent dans le brouillon, avec un avis.
+  useEffect(
+    () =>
+      onQueueRestored(draftKey, (queue) => {
+        setText((current) => mergeQueueIntoDraft(current, queue))
+        setNotice(restoreNotice(queue))
+      }),
+    [draftKey],
+  )
+
+  // ─── Hauteur de la saisie et curseur après un remplacement ───
+  // biome-ignore lint/correctness/useExhaustiveDependencies: la hauteur suit le texte
+  useLayoutEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${el.scrollHeight}px`
+    if (nextCaret.current !== null) {
+      el.setSelectionRange(nextCaret.current, nextCaret.current)
+      nextCaret.current = null
+    }
+  }, [text, inputRef])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 5000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  // ─── `@` et `/` ───
+  const trigger = caret === null || locked ? null : findTrigger(text, caret)
+  const triggerId = trigger ? `${trigger.kind}:${trigger.start}` : null
+  useEffect(() => {
+    if (dismissed !== null && dismissed !== triggerId) setDismissed(null)
+  }, [dismissed, triggerId])
+
+  const commands =
+    trigger?.kind === 'command' && catalog ? filterCommands(catalog.commands, trigger.query) : []
+  const menu: 'file' | 'command' | null =
+    trigger && triggerId !== dismissed
+      ? trigger.kind === 'file'
+        ? 'file'
+        : catalog === null || commands.length > 0
+          ? 'command'
+          : null
+      : null
+  const fileQuery = menu === 'file' && trigger ? trigger.query : null
+
+  useEffect(() => {
+    // Liste fermée : on oublie les résultats, pour ne pas montrer ceux d'un autre `@` à la réouverture.
+    if (fileQuery === null) {
+      setFound(null)
+      return
+    }
+    let live = true
+    const timer = setTimeout(() => {
+      search.current(fileQuery).then(
+        (paths) => live && setFound({ query: fileQuery, paths: paths.slice(0, MAX_FILE_ROWS) }),
+        () => live && setFound({ query: fileQuery, paths: [] }),
+      )
+    }, SEARCH_DELAY)
+    return () => {
+      live = false
+      clearTimeout(timer)
+    }
+  }, [fileQuery, search])
+
+  // Une nouvelle liste repart de son premier élément.
+  const rowsKey = menu === 'file' ? `f:${found?.query}` : menu === 'command' ? `c:${trigger?.query}` : ''
+  useEffect(() => {
+    if (rowsKey) setActive(0)
+  }, [rowsKey])
+
+  const filePaths = menu === 'file' ? (found?.paths ?? []) : []
+  const searching = menu === 'file' && found?.query !== fileQuery
+  const rows: OptionRow[] =
+    menu === 'file'
+      ? filePaths.map((path) => ({
+          key: path,
+          label: <FileRowLabel path={path} />,
+        }))
+      : commands.map((c, index) => ({
+          // Le catalogue peut avoir deux lignes du même nom (commande du CLI et de l'utilisateur).
+          key: `${c.name}:${index}`,
+          label: (
+            <span className="font-mono text-[12px]">
+              /{c.name}
+              {c.argumentHint && <span className="text-ink-faint"> {c.argumentHint}</span>}
+            </span>
+          ),
+          hint: c.description,
+        }))
+
+  const complete = (index: number) => {
+    if (!trigger) return
+    const insert =
+      menu === 'file'
+        ? filePaths[index] !== undefined
+          ? mentionFor(filePaths[index])
+          : null
+        : commands[index]
+          ? `/${commands[index].name}`
+          : null
+    if (insert === null) return
+    const result = applyCompletion(text, trigger, insert)
+    replaceText(result.text, result.caret)
+  }
+
+  // ─── Saisie ───
+  const replaceText = (value: string, at: number) => {
+    nextCaret.current = at
+    setText(value)
+    setCaret(at)
+  }
+
+  const syncCaret = (el: HTMLTextAreaElement) => {
+    setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
+  }
+
+  const onChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
+    setText(e.target.value)
+    syncCaret(e.target)
+  }
+
+  const canSend = !locked && reading === 0 && (text.trim() !== '' || chips.length > 0)
+
+  const send = () => {
+    if (!canSend) return
+    onSend(
+      text.trim(),
+      chips.map((c) => c.attachment),
+    )
+    replaceText('', 0)
+    setChips([])
+    setNav(HISTORY_START)
+    saveDraft(draftKey, '')
+  }
+
+  const recall = (direction: 'up' | 'down') => {
+    const step = stepHistory(nav, history, text, direction)
+    if (!step) return false
+    setNav(step.nav)
+    // En remontant, curseur au début d'un prompt de plusieurs lignes : ↑ continue de remonter.
+    const at = direction === 'up' && step.text.includes('\n') ? 0 : step.text.length
+    // Un prompt rappelé (« /review ») n'ouvre pas de liste : ↑/↓ continuent dans l'historique.
+    const recalled = findTrigger(step.text, at)
+    setDismissed(recalled ? `${recalled.kind}:${recalled.start}` : null)
+    replaceText(step.text, at)
+    return true
+  }
+
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    // Composition en cours (accents, IME) : ↵ valide la composition, pas le prompt.
+    if (e.nativeEvent.isComposing || e.keyCode === 229) return
+    const plain = !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey
+
+    if (menu) {
+      const count = rows.length
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        setActive((i) => cycle(i, count, e.key === 'ArrowDown' ? 1 : -1))
+        return
+      }
+      if ((e.key === 'Enter' || e.key === 'Tab') && plain && count > 0) {
+        e.preventDefault()
+        complete(active)
+        return
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setDismissed(triggerId)
+        return
+      }
+    }
+
+    if (e.key === 'Tab' && e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault()
+      onSettingsChange({ ...settings, mode: nextMode(effectiveMode(settings, catalog)) })
+      return
+    }
+    if (e.key === 'Enter' && plain) {
+      e.preventDefault()
+      send()
+      return
+    }
+    if (e.key === 'Escape' && busy) {
+      e.preventDefault()
+      onStop()
+      return
+    }
+    const el = e.currentTarget
+    const collapsed = el.selectionStart === el.selectionEnd
+    if (e.key === 'ArrowUp' && plain && collapsed && onFirstLine(text, el.selectionStart)) {
+      if (recall('up')) e.preventDefault()
+      return
+    }
+    if (e.key === 'ArrowDown' && plain && collapsed && onLastLine(text, el.selectionStart)) {
+      if (recall('down')) e.preventDefault()
+    }
+  }
+
+  // ─── Pièces jointes (34) ───
+  const addAttachment = (attachment: Attachment) => {
+    setChips((list) => {
+      if (
+        attachment.kind === 'file' &&
+        list.some((c) => c.attachment.kind === 'file' && c.attachment.path === attachment.path)
+      ) {
+        return list
+      }
+      chipId.current += 1
+      return [...list, { id: chipId.current, attachment }]
+    })
+  }
+
+  const addFiles = async (files: File[]) => {
+    for (const file of files) {
+      if (imagePlan(file.type, file.size) === 'file') {
+        const path = pathForFile(file)
+        if (path) addAttachment({ kind: 'file', path })
+        else setNotice(`« ${file.name} » n’a pas de chemin sur le disque : impossible de le joindre.`)
+        continue
+      }
+      setReading((n) => n + 1)
+      try {
+        addAttachment(await readImage(file))
+      } catch {
+        // Image illisible ici (HEIC…) ou trop lourde : le CLI la lira lui-même s'il a son chemin.
+        const path = pathForFile(file)
+        if (path) addAttachment({ kind: 'file', path })
+        else setNotice(`Impossible de lire l’image « ${file.name} ».`)
+      } finally {
+        setReading((n) => n - 1)
+      }
+    }
+  }
+
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = [...e.clipboardData.files]
+    if (files.length === 0) return
+    e.preventDefault()
+    void addFiles(files)
+  }
+
+  const hasFiles = (e: DragEvent) => !locked && e.dataTransfer.types.includes('Files')
+  const dropHandlers = {
+    onDragOver: (e: DragEvent<HTMLDivElement>) => {
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+      setDragging(true)
+    },
+    onDragLeave: (e: DragEvent<HTMLDivElement>) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false)
+    },
+    onDrop: (e: DragEvent<HTMLDivElement>) => {
+      setDragging(false)
+      if (!hasFiles(e)) return
+      e.preventDefault()
+      void addFiles([...e.dataTransfer.files])
+      inputRef.current?.focus()
+    },
+  }
+
+  // ─── Réglages ───
+  const mode = effectiveMode(settings, catalog)
+  const ModeIcon = MODE_ICONS[mode]
+  const models = modelChoices(catalog)
+  const efforts = effortChoices(settings, catalog)
+  const defaultModel = defaultModelHint(catalog)
+  // Le bouton montre ce qui est en vigueur ; « Par défaut » est la valeur des réglages de l'utilisateur.
+  const shownModel = modelLabel(settings.model ?? catalog?.defaults.model, catalog)
+  const defaultEffort = catalog?.defaults.effort ? EFFORT_LABELS[catalog.defaults.effort] : null
+  const shownEffort = settings.effort ? EFFORT_LABELS[settings.effort] : defaultEffort
+
+  const placeholder = locked
+    ? lockedReason || 'Envoi impossible pour cette session.'
+    : run?.phase === 'waiting'
+      ? 'Claude attend ta réponse ci-dessus. Un message tapé ici partira à la fin du tour.'
+      : busy
+        ? 'Claude travaille : ton message partira à la fin du tour.'
+        : 'Demande quelque chose à Claude…'
+
+  return (
+    <div
+      {...dropHandlers}
+      className={cx(
+        'relative @container w-full rounded-[9px] border bg-raised px-3 pt-3 pb-2 shadow-[0_10px_30px_rgba(0,0,0,0.27),inset_0_1px_0_rgba(255,255,255,0.02)]',
+        dragging ? 'border-accent' : 'border-line-strong',
+        locked && 'opacity-60',
+      )}
+    >
+      {menu && (
+        <OptionList
+          id={listId}
+          label={menu === 'file' ? 'Fichiers du projet' : 'Commandes'}
+          rows={rows}
+          active={active}
+          onActive={setActive}
+          onChoose={complete}
+          empty={
+            menu === 'command'
+              ? 'Chargement des commandes…'
+              : searching
+                ? 'Recherche…'
+                : trigger?.query
+                  ? 'Aucun fichier trouvé'
+                  : 'Tape un nom de fichier'
+          }
+          footer="↑↓ pour choisir · ↵ ou Tab pour insérer · Échap pour fermer"
+          className="inset-x-0"
+        />
+      )}
+
+      {chips.length > 0 && (
+        <ul aria-label="Pièces jointes" className="mb-2 flex flex-wrap gap-1.5">
+          {chips.map((chip) => (
+            <AttachmentChip
+              key={chip.id}
+              attachment={chip.attachment}
+              onRemove={() => setChips((list) => list.filter((c) => c.id !== chip.id))}
+            />
+          ))}
+        </ul>
+      )}
+
+      <textarea
+        ref={inputRef}
+        rows={2}
+        value={text}
+        disabled={locked}
+        placeholder={placeholder}
+        aria-label="Message pour Claude"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-haspopup="listbox"
+        aria-expanded={menu !== null}
+        aria-controls={menu ? listId : undefined}
+        aria-activedescendant={menu && rows.length > 0 ? optionId(listId, active) : undefined}
+        spellCheck={false}
+        onChange={onChange}
+        onSelect={(e) => syncCaret(e.currentTarget)}
+        onFocus={(e) => syncCaret(e.currentTarget)}
+        onBlur={() => setCaret(null)}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+        className="block max-h-[40vh] w-full resize-none overflow-y-auto bg-transparent text-[13.5px] leading-relaxed text-[#e1e2e5] outline-none placeholder:text-ink-muted disabled:cursor-not-allowed"
+      />
+
+      {(notice || reading > 0) && (
+        <p role="status" className="mt-1 text-[11.5px] text-ink-muted">
+          {reading > 0 ? 'Préparation de l’image…' : notice}
+        </p>
+      )}
+
+      <div className="mt-1.5 flex min-w-0 items-center gap-1">
+        <input
+          ref={fileInput}
+          type="file"
+          multiple
+          hidden
+          tabIndex={-1}
+          onChange={(e) => {
+            void addFiles([...(e.target.files ?? [])])
+            e.target.value = ''
+          }}
+        />
+        <button
+          type="button"
+          disabled={locked}
+          title="Joindre des fichiers ou des images (ou les coller, ou les déposer ici)"
+          aria-label="Ajouter du contexte : fichiers ou images"
+          onClick={() => fileInput.current?.click()}
+          className="mr-1 flex h-[26px] shrink-0 items-center gap-1 rounded-[5px] border border-[#2f3136] bg-[#202125] px-1.5 text-[11px] text-[#7d8087] enabled:hover:text-ink disabled:cursor-not-allowed"
+        >
+          <Plus size={12} strokeWidth={1.75} aria-hidden />
+          <span className="@max-xl:hidden">Ajouter du contexte</span>
+        </button>
+
+        <Picker
+          label="Mode"
+          title={`${modeInfo(mode).description} (⇧Tab pour changer)`}
+          icon={<ModeIcon size={12} strokeWidth={1.75} aria-hidden className="shrink-0" />}
+          text={modeInfo(mode).label}
+          iconOnlyWhenNarrow
+          tone={mode === 'default' ? 'normal' : 'accent'}
+          disabled={locked}
+          value={mode}
+          options={MODES.map((m) => ({ value: m.value, label: m.label, detail: m.description }))}
+          onChange={(value) => onSettingsChange({ ...settings, mode: value as typeof mode })}
+          footer="⇧Tab dans la saisie pour passer au mode suivant"
+          width="w-72"
+        />
+
+        <Picker
+          label="Modèle"
+          title={settings.model ? `Modèle : ${shownModel}` : `Modèle par défaut : ${defaultModel || '…'}`}
+          text={!catalog ? '…' : (shownModel ?? 'Par défaut')}
+          prefix={catalog && shownModel ? undefined : 'Modèle'}
+          disabled={locked || !catalog}
+          value={settings.model ?? ''}
+          options={[
+            { value: '', label: 'Par défaut', detail: defaultModel },
+            ...models.map((m) => ({ value: m.value, label: m.label, detail: m.description })),
+          ]}
+          onChange={(value) => onSettingsChange(withModel(settings, value || undefined, catalog))}
+          width="w-80"
+        />
+
+        {efforts.length > 0 && (
+          <Picker
+            label="Effort"
+            title={
+              settings.effort
+                ? `Effort : ${EFFORT_LABELS[settings.effort]}`
+                : `Effort par défaut${defaultEffort ? ` : ${defaultEffort}` : ''}`
+            }
+            text={shownEffort ?? 'Par défaut'}
+            prefix="Effort"
+            disabled={locked}
+            value={settings.effort ?? ''}
+            options={[
+              { value: '', label: 'Par défaut', detail: defaultEffort ?? 'Selon tes réglages' },
+              ...efforts.map((e) => ({ value: e, label: EFFORT_LABELS[e] })),
+            ]}
+            onChange={(value) =>
+              onSettingsChange(withSetting(settings, 'effort', (value || undefined) as RunSettings['effort']))
+            }
+            width="w-52"
+          />
+        )}
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
+          {run && <ContextGauge context={run.context} rateLimits={run.rateLimits} />}
+          {busy && (
+            <BarButton label="Arrêter (Échap)" tone="stop" onClick={onStop}>
+              <Square size={11} strokeWidth={2.5} fill="currentColor" />
+            </BarButton>
+          )}
+          {(!busy || canSend) && (
+            <BarButton
+              label={busy ? 'Mettre en file d’attente (↵)' : 'Envoyer (↵)'}
+              tone="send"
+              disabled={!canSend}
+              onClick={send}
+            >
+              {busy ? <ListEnd size={14} strokeWidth={2} /> : <ArrowUp size={15} strokeWidth={2} />}
+            </BarButton>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function FileRowLabel({ path }: { path: string }) {
+  const dir = path.includes('/') ? `${dirName(path)}/` : ''
+  return (
+    <span className="flex min-w-0 items-center gap-1.5 font-mono text-[12px]">
+      <FileIcon size={12} strokeWidth={1.75} aria-hidden className="shrink-0 text-ink-faint" />
+      <span className="min-w-0 truncate">
+        <span className="text-ink-muted">{dir}</span>
+        {baseName(path)}
+      </span>
+    </span>
+  )
+}
+
+function BarButton({
+  label,
+  tone,
+  disabled = false,
+  onClick,
+  children,
+}: {
+  label: string
+  tone: 'send' | 'stop'
+  disabled?: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className={cx(
+        'grid size-7 place-items-center rounded-md disabled:cursor-not-allowed',
+        tone === 'send'
+          ? 'bg-accent-strong text-[#ded9ff] enabled:hover:brightness-110 disabled:opacity-45'
+          : 'border border-line-strong bg-control text-ink hover:bg-hover',
+      )}
+    >
+      {children}
+    </button>
+  )
+}
+
+function AttachmentChip({ attachment, onRemove }: { attachment: Attachment; onRemove: () => void }) {
+  const name = attachment.kind === 'image' ? attachment.name : baseName(attachment.path) || attachment.path
+  const isFolder = attachment.kind === 'file' && !/\.[^/]+$/.test(attachment.path)
+  return (
+    <li
+      title={attachment.kind === 'file' ? attachment.path : attachment.name}
+      className="flex h-8 max-w-56 min-w-0 items-center gap-1.5 rounded-md border border-line bg-card pr-0.5 pl-1 text-[12px] text-ink-body"
+    >
+      {attachment.kind === 'image' ? (
+        <ImageThumb image={attachment} />
+      ) : (
+        <span className="grid size-6 shrink-0 place-items-center rounded bg-control text-ink-muted">
+          {isFolder ? (
+            <Folder size={12} strokeWidth={1.75} aria-hidden />
+          ) : (
+            <FileIcon size={12} strokeWidth={1.75} aria-hidden />
+          )}
+        </span>
+      )}
+      <span className="min-w-0 truncate">{name}</span>
+      <button
+        type="button"
+        title="Retirer"
+        aria-label={`Retirer ${name}`}
+        onClick={onRemove}
+        className="grid size-6 shrink-0 place-items-center rounded text-ink-faint hover:bg-hover hover:text-ink"
+      >
+        <X size={12} strokeWidth={1.75} />
+      </button>
+    </li>
+  )
+}
+
+function ImageThumb({ image }: { image: ImageAttachment }) {
+  return <img src={imageUrl(image)} alt="" className="size-6 shrink-0 rounded object-cover" />
+}

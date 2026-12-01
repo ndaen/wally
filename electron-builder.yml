@@ -1,0 +1,16 @@
+appId: com.ndaen.wally
+productName: Wally
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  # Le CLI embarqué par le SDK (370 Mo) n'est pas livré : Wally pilote le CLI du terminal de Noah (spec §6).
+  - "!node_modules/@anthropic-ai/claude-agent-sdk-darwin-*/**"
+mac:
+  category: public.app-category.developer-tools
+  # Piste 2 « Paravent » choisie par Noah (source : docs/icone/piste-2.svg).
+  icon: build/icon.icns
+  target: dir
+  identity: null

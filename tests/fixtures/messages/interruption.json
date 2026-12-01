@@ -1,0 +1,125 @@
+[
+  {
+    "type": "user",
+    "uuid": "f22d2c09-28c5-4c9d-8341-65721735ff59",
+    "session_id": "66dcb5f0-6ada-4205-920e-f278b5eb79dc",
+    "message": {
+      "role": "user",
+      "content": "Lance avec Bash cette commande exacte : for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; done; echo fini. Puis réponds FIN."
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:32:18.542Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "08a0137f-92e5-42e5-8d43-076bb5402620",
+    "session_id": "66dcb5f0-6ada-4205-920e-f278b5eb79dc",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkPQjZidpNmHm8ssCeK",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_013k8wZS84yoUJqySRASrdLc",
+          "name": "Bash",
+          "input": {
+            "command": "for i in 1 2 3 4 5 6 7 8 9 10; do sleep 1; done; echo fini",
+            "description": "Run the 10-second sleep loop and echo fini"
+          },
+          "caller": {
+            "type": "direct"
+          }
+        }
+      ],
+      "container": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4120,
+        "cache_read_input_tokens": 11354,
+        "output_tokens": 120,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 4120,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 120,
+            "cache_read_input_tokens": 11354,
+            "cache_creation_input_tokens": 4120,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 4120
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:32:19.858Z"
+  },
+  {
+    "type": "user",
+    "uuid": "1d356522-2e0e-43d0-94c5-d64763825acd",
+    "session_id": "66dcb5f0-6ada-4205-920e-f278b5eb79dc",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "content": "The user doesn't want to proceed with this tool use. The tool use was rejected (eg. if it was a file edit, the new_string was NOT written to the file). STOP what you are doing and wait for the user to tell you how to proceed. Correction to the text above: this call was stopped while running, not refused before it ran. It may have run in part or in full, and its changes may have been written. No permission prompt was involved. Work it started elsewhere (a remote command, a background process) may still be running, so check before starting the same work again. The instruction to stop and wait still stands.",
+          "is_error": true,
+          "tool_use_id": "toolu_013k8wZS84yoUJqySRASrdLc"
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "tool_result_meta": [
+      {
+        "id": "toolu_013k8wZS84yoUJqySRASrdLc",
+        "non_execution_kind": "user-rejected"
+      }
+    ],
+    "timestamp": "2026-11-30T20:32:22.395Z"
+  },
+  {
+    "type": "user",
+    "uuid": "4ad9f923-e170-486a-856d-420a64fc532f",
+    "session_id": "66dcb5f0-6ada-4205-920e-f278b5eb79dc",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "[Request interrupted by user for tool use]"
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:32:22.399Z"
+  }
+]

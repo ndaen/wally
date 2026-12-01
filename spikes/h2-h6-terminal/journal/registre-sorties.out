@@ -1,0 +1,48 @@
+Observation de /Users/ndaen/.claude/sessions (filtre cwd : /Users/ndaen/wally-spike-sandboxes/h2, scrutation 50 ms)
+18:18:43.000 APPARU 26769.json sessionId=10ae9b51-4361-48fa-a3b7-8a1b8774a8b8 status=undefined kind=interactive entrypoint=cli
+18:18:43.042 VIE 26769.json non-verifie -> vivant
+18:18:43.221 MODIFIÉ 26769.json status: undefined -> "idle"
+18:18:55.560 DISPARU 26769.json (pid encore vivant : true)
+18:18:56.340 PROCESSUS MORT 26769.json (fichier déjà supprimé)
+18:19:10.527 APPARU 29207.json sessionId=395c0b9f-2bf7-4a05-9bd1-98bff91247e6 status=undefined kind=interactive entrypoint=cli
+18:19:10.561 VIE 29207.json non-verifie -> vivant
+18:19:10.699 MODIFIÉ 29207.json status: undefined -> "idle"
+18:19:15.108 DISPARU 29207.json (pid encore vivant : true)
+18:19:16.108 PROCESSUS MORT 29207.json (fichier déjà supprimé)
+18:19:26.619 APPARU 30622.json sessionId=ecb1b567-f157-48a8-851b-e0631cc7bc12 status=undefined kind=interactive entrypoint=cli
+18:19:26.708 VIE 30622.json non-verifie -> vivant
+18:19:26.817 MODIFIÉ 30622.json status: undefined -> "idle"
+18:19:31.294 DISPARU 30622.json (pid encore vivant : true)
+18:19:32.251 PROCESSUS MORT 30622.json (fichier déjà supprimé)
+18:19:40.966 APPARU 31847.json sessionId=dfb45103-6731-41f9-a9a9-4854e0d8a0dd status=undefined kind=interactive entrypoint=cli
+18:19:41.041 VIE 31847.json non-verifie -> vivant
+18:19:41.158 MODIFIÉ 31847.json status: undefined -> "idle"
+18:19:45.472 VIE 31847.json vivant -> mort
+18:19:55.602 DISPARU 31847.json (pid encore vivant : false)
+18:20:22.905 APPARU 35325.json sessionId=ee9bceb8-39fc-4cbc-ae90-404f5515a27d status=undefined kind=interactive entrypoint=cli
+18:20:22.985 VIE 35325.json non-verifie -> vivant
+18:20:23.083 MODIFIÉ 35325.json (horodatages seuls)
+18:20:23.134 MODIFIÉ 35325.json status: undefined -> "idle"
+18:20:39.080 APPARU 36641.json sessionId=ee9bceb8-39fc-4cbc-ae90-404f5515a27d status=undefined kind=interactive entrypoint=cli
+18:20:39.118 VIE 36641.json non-verifie -> vivant
+18:20:39.144 MODIFIÉ 36641.json (horodatages seuls)
+18:20:39.319 MODIFIÉ 36641.json status: undefined -> "idle"
+18:20:52.500 MODIFIÉ 36641.json status: "idle" -> "busy"
+18:20:53.687 MODIFIÉ 36641.json status: "busy" -> "idle"
+18:21:15.399 DISPARU 36641.json (pid encore vivant : true)
+18:21:16.117 PROCESSUS MORT 36641.json (fichier déjà supprimé)
+18:21:16.145 DISPARU 35325.json (pid encore vivant : true)
+18:21:16.720 PROCESSUS MORT 35325.json (fichier déjà supprimé)
+18:21:27.656 APPARU 40799.json sessionId=32ee5c9d-322d-4557-b45a-fc5036adcece status=undefined kind=interactive entrypoint=sdk-cli
+18:21:27.688 MODIFIÉ 40799.json status: undefined -> "busy"
+18:21:27.724 VIE 40799.json non-verifie -> vivant
+18:21:30.928 MODIFIÉ 40799.json status: "busy" -> "idle"
+18:21:31.176 DISPARU 40799.json (pid encore vivant : true)
+18:21:31.853 PROCESSUS MORT 40799.json (fichier déjà supprimé)
+18:21:58.509 APPARU 43247.json sessionId=74d56c7a-814d-4a5d-9571-96fc4aa6ca6d status=undefined kind=interactive entrypoint=sdk-ts
+18:21:58.535 MODIFIÉ 43247.json status: undefined -> "idle"
+18:21:58.559 MODIFIÉ 43247.json status: "idle" -> "busy"
+18:21:58.588 VIE 43247.json non-verifie -> vivant
+18:22:00.194 MODIFIÉ 43247.json status: "busy" -> "idle"
+18:22:00.443 DISPARU 43247.json (pid encore vivant : true)
+18:22:01.212 PROCESSUS MORT 43247.json (fichier déjà supprimé)

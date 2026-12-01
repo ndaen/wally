@@ -1,0 +1,145 @@
+{
+  "horsClaudeMem": [
+    {
+      "id": "6ea00c28",
+      "claudeMem": false,
+      "tailleKo": 3181,
+      "entrypoint": "cli",
+      "titreCustomOuIA": true,
+      "titreDansQueueOuTete": true,
+      "lastPromptDansQueue": true,
+      "lastPromptQuelquePart": true,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 126,
+      "promptsTexteLisibles": 13,
+      "promptsCommencantParBalise": 2,
+      "messagesToolResult": 111,
+      "premierPromptLisibleDansLes64PremiersKo": true,
+      "continuedIn": {
+        "cibleExiste": true,
+        "cibleListee": true
+      },
+      "nbAssistant": 225
+    },
+    {
+      "id": "279ec34d",
+      "claudeMem": false,
+      "tailleKo": 3,
+      "entrypoint": "cli",
+      "titreCustomOuIA": false,
+      "titreDansQueueOuTete": false,
+      "lastPromptDansQueue": false,
+      "lastPromptQuelquePart": false,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 0,
+      "promptsTexteLisibles": 0,
+      "promptsCommencantParBalise": 0,
+      "messagesToolResult": 0,
+      "premierPromptLisibleDansLes64PremiersKo": false,
+      "continuedIn": {
+        "cibleExiste": false,
+        "cibleListee": false
+      },
+      "nbAssistant": 0
+    },
+    {
+      "id": "9bc7b3b4",
+      "claudeMem": false,
+      "tailleKo": 1860,
+      "entrypoint": "sdk-ts",
+      "titreCustomOuIA": true,
+      "titreDansQueueOuTete": true,
+      "lastPromptDansQueue": true,
+      "lastPromptQuelquePart": true,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 32,
+      "promptsTexteLisibles": 1,
+      "promptsCommencantParBalise": 2,
+      "messagesToolResult": 29,
+      "premierPromptLisibleDansLes64PremiersKo": true,
+      "continuedIn": {
+        "cibleExiste": true,
+        "cibleListee": true
+      },
+      "nbAssistant": 64
+    },
+    {
+      "id": "66794162",
+      "claudeMem": false,
+      "tailleKo": 2,
+      "entrypoint": "cli",
+      "titreCustomOuIA": false,
+      "titreDansQueueOuTete": false,
+      "lastPromptDansQueue": false,
+      "lastPromptQuelquePart": false,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 0,
+      "promptsTexteLisibles": 0,
+      "promptsCommencantParBalise": 0,
+      "messagesToolResult": 0,
+      "premierPromptLisibleDansLes64PremiersKo": false,
+      "continuedIn": null,
+      "nbAssistant": 0
+    },
+    {
+      "id": "edd67f72",
+      "claudeMem": false,
+      "tailleKo": 2,
+      "entrypoint": "cli",
+      "titreCustomOuIA": false,
+      "titreDansQueueOuTete": false,
+      "lastPromptDansQueue": false,
+      "lastPromptQuelquePart": false,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 0,
+      "promptsTexteLisibles": 0,
+      "promptsCommencantParBalise": 0,
+      "messagesToolResult": 0,
+      "premierPromptLisibleDansLes64PremiersKo": false,
+      "continuedIn": null,
+      "nbAssistant": 0
+    },
+    {
+      "id": "75ecc4e2",
+      "claudeMem": false,
+      "tailleKo": 11837,
+      "entrypoint": "cli",
+      "titreCustomOuIA": true,
+      "titreDansQueueOuTete": true,
+      "lastPromptDansQueue": true,
+      "lastPromptQuelquePart": true,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 140,
+      "promptsTexteLisibles": 5,
+      "promptsCommencantParBalise": 1,
+      "messagesToolResult": 134,
+      "premierPromptLisibleDansLes64PremiersKo": false,
+      "continuedIn": {
+        "cibleExiste": true,
+        "cibleListee": true
+      },
+      "nbAssistant": 240
+    },
+    {
+      "id": "a8701540",
+      "claudeMem": false,
+      "tailleKo": 49,
+      "entrypoint": "cli",
+      "titreCustomOuIA": false,
+      "titreDansQueueOuTete": false,
+      "lastPromptDansQueue": false,
+      "lastPromptQuelquePart": false,
+      "summaryDansQueue": false,
+      "nbUserHorsMeta": 0,
+      "promptsTexteLisibles": 0,
+      "promptsCommencantParBalise": 0,
+      "messagesToolResult": 0,
+      "premierPromptLisibleDansLes64PremiersKo": false,
+      "continuedIn": null,
+      "nbAssistant": 0
+    }
+  ],
+  "claudeMemMotifs": {
+    "lisibles>0=false | balise>0=false | titre=false | lastPrompt=false | assistant>0=true": 1438
+  }
+}

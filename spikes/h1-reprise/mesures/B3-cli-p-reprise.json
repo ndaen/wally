@@ -1,0 +1,186 @@
+{
+  "label": "B3-cli-p-reprise",
+  "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+  "linesBefore": 57,
+  "linesAfter": 73,
+  "appendOnly": true,
+  "newEntries": [
+    {
+      "i": 57,
+      "type": "derived-from",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "keys": "sessionId,sessions,type,v"
+    },
+    {
+      "i": 58,
+      "type": "data-flow-incomplete",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "keys": "codes,sessionId,type,v"
+    },
+    {
+      "i": 59,
+      "type": "queue-operation",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "operation": "enqueue",
+      "keys": "operation,sessionId,timestamp,type"
+    },
+    {
+      "i": 60,
+      "type": "queue-operation",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "operation": "dequeue",
+      "keys": "operation,sessionId,timestamp,type"
+    },
+    {
+      "i": 61,
+      "type": "user",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "9c11b64a",
+      "parentUuid": "2fde6192",
+      "isSidechain": false,
+      "userType": "external",
+      "content": "text:\"Rappelle-moi le code, juste le code.\"",
+      "permissionMode": "auto",
+      "keys": "cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,message,parentUuid,permissionMode,promptId,promptSource,rowSource,sentAtMs,sessionId,timestamp,turnOrigin,turnPosition,turnPromptId,type,userType,uuid,version"
+    },
+    {
+      "i": 62,
+      "type": "attachment",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "c2a33255",
+      "parentUuid": "9c11b64a",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "environment",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 63,
+      "type": "attachment",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "703d095e",
+      "parentUuid": "c2a33255",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "deferred_tools_delta",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 64,
+      "type": "attachment",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "ed8c90c7",
+      "parentUuid": "703d095e",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "agent_listing_delta",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 65,
+      "type": "attachment",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "bf10f16c",
+      "parentUuid": "ed8c90c7",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "mcp_instructions_delta",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 66,
+      "type": "attachment",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "3447b25a",
+      "parentUuid": "bf10f16c",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "total_tokens_reminder",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 67,
+      "type": "api-request-blob",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "content": "text:\"# Environment update\\n - The scratchpad directory announced earlier is \" | tool_removal | tool_removal | tool_removal",
+      "keys": "hash,message,sessionId,type"
+    },
+    {
+      "i": 68,
+      "type": "api-request",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "version": "2.1.332",
+      "keys": "cacheControl,echoWireToolInputs,id,keep,params,querySource,requestDigest,sessionId,shapeHash,tail,thread,timestamp,type,version"
+    },
+    {
+      "i": 69,
+      "type": "data-flow-records",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "keys": "records,sessionId,type,v"
+    },
+    {
+      "i": 70,
+      "type": "assistant",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "15f20f5a",
+      "parentUuid": "3447b25a",
+      "isSidechain": false,
+      "userType": "external",
+      "content": "text:\"WALLY-H1-B\"",
+      "model": "claude-haiku-5-5",
+      "keys": "apiBlockIndex,cwd,dataFlowOn,effort,entrypoint,gitBranch,isSidechain,madeBy,message,parentUuid,perTurnEffort,promptCacheRequested,requestId,requestRef,requestedModel,serverClassifierRequest,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 71,
+      "type": "last-prompt",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "lastPrompt": "Rappelle-moi le code, juste le code.",
+      "keys": "lastPrompt,leafUuid,sessionId,type"
+    },
+    {
+      "i": 72,
+      "type": "cost-state",
+      "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+      "keys": "hasUnknownModelCost,modelUsage,sessionId,startTime,totalAPIDuration,totalAPIDurationWithoutRetries,totalCostUSD,totalDuration,totalLinesAdded,totalLinesRemoved,totalToolDuration,type"
+    }
+  ],
+  "sessionIdsInFile": [
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+    null
+  ],
+  "project": {
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl": {
+      "size": 479883,
+      "lines": 55,
+      "sha": "a8c376375326783c"
+    },
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl": {
+      "size": 483795,
+      "lines": 67,
+      "sha": "fc5b16f86bdaaf6b"
+    },
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl": {
+      "size": 422077,
+      "lines": 73,
+      "sha": "8c9fb6d985b96c18"
+    },
+    "memory/": {
+      "dir": true,
+      "entries": []
+    }
+  }
+}

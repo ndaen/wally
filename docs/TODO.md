@@ -1,0 +1,359 @@
+# TODO — wally
+
+Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoient à
+`docs/cloudcli-inventaire.md`). Un item = une action vérifiable. Cocher au fur et à mesure.
+**Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
+preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
+
+## Architecture en une page (fil rouge de toutes les phases)
+
+```
+Processus principal (Node, Electron)                 Fenêtre (React)
+├─ sessions/liste     SDK listSessions par projet     ├─ Barre des sessions
+├─ sessions/suivi     fs.watch + registre terminal    ├─ Onglets : Chat | fichiers…
+├─ sessions/model     SDK + sous-agents → modèle ◄─┐  ├─ Chat (messages, cartes, agents)
+├─ runner             Agent SDK (query, resume)   │   ├─ Barre de prompt + demandes
+├─ files              arbo, lecture, git status   │   └─ Colonne fichiers + changements
+└─ ipc                pont typé (preload)  ───────┴──► événements normalisés
+```
+
+**Décision structurante** : un seul modèle de conversation (`sessions/model`), alimenté
+par deux sources : la relecture via le SDK et les fichiers des sous-agents (historique, sessions du terminal) et le flux du
+SDK (sessions pilotées par l'app). Les deux produisent les mêmes événements, avec les
+sous-agents en arbre récursif par `parent_tool_use_id`. C'est ce qui évite le défaut de
+CloudCLI (affichage reconstruit après coup, sur un seul niveau).
+
+---
+
+## Phase 0 — Prouver les hypothèses (spikes jetables dans `spikes/`)
+
+Chaque spike est un script Node minimal sur le vrai SDK, avec un `RESULTAT.md`
+(question, mesure, verdict). Aucun code de l'app tant que H1 n'est pas verte.
+
+- [x] **H1 — VERT** (30 nov., `spikes/h1-reprise/RESULTAT.md`) : reprise dans les deux sens, même fichier écrit à la suite, historique intact. Réserve : le sélecteur `/resume` du terminal masque les sessions nées dans l'app (entrypoint `sdk-*`) → bouton « Reprendre au terminal » qui copie la commande. CLI retenu : celui de Noah (`/Users/ndaen/.local/bin/claude`, chemin absolu), l'embarqué en secours. Toujours repasser le `cwd` d'origine. Clé d'index `(sessionId, uuid)`.
+  - Détail initial : Une session créée au terminal se reprend avec le SDK (`resume`), et une session créée par le SDK se reprend au terminal (`claude --resume`). Vérifier que les deux écrivent le même JSONL dans `~/.claude/projects/`.
+- [x] **H2 — VERT** (30 nov., `spikes/h2-h6-terminal/RESULTAT.md`) : au grain du message, écritures groupées toutes les 100 ms, 0,1-0,3 s de retard, 0 ligne partielle ; rien d'écrit pendant un outil ou une permission. chokidar rate des écritures rapprochées → `fs.watch`.
+  - Détail initial : Suivre en direct une session qui tourne au terminal en lisant son JSONL (délai d'écriture, lignes partielles, rotation éventuelle).
+- [x] **H3 — VERT** (30 nov., `spikes/h3-h5-agents/RESULTAT.md`) : avec `forwardSubagentText: true`, tout le fil des sous-agents arrive en direct (par bloc), imbrication testée sur 3 niveaux (`parent_tool_use_id` → parent direct ; `task_started.parent_task_id`/`spawn_depth`), agents de fond en direct même après le `result`. Ids identiques direct ⇄ fichiers (`agent_id` = fichier `agent-<id>.jsonl`). `getSubagentMessages()` perd les appels parallèles → lire `subagents/*.jsonl` + `.meta.json` nous-mêmes. Thinking visible seulement avec `thinking: {type:'adaptive', display:'summarized'}`. « Tout fini » = `idle` ET `background_tasks_changed` vide. **H3b** (vérifié ensuite, lecture seule) : `getSessionMessages()` garde bien les appels parallèles du fil principal (31 sessions, 0 perte ; les 8 absents sont sur une branche abandonnée, comme au terminal) — `spikes/h3b-paralleles/`.
+  - Détail initial : Le SDK transmet en direct le texte des sous-agents (`forwardSubagentText` ou équivalent) et l'imbrication sur 2 niveaux (agent qui lance un agent) via `parent_tool_use_id`. Lister ce qui manque et vérifier que `subagents/*.jsonl` comble le manque.
+- [x] **H5 — VERT** : `interrupt()` arrête tout par défaut ; avec `perTaskStopAffordance: true` (retenu, comme Échap au terminal) il n'arrête que le tour ; `stopTask(agent_id)` tue un agent et ses Bash en 8 ms ; `close()` en quittant ; aucun orphelin sur 8 arrêts. Ne jamais SIGKILL le CLI nous-mêmes.
+  - Détail initial : « Stop » (interrupt / abort) arrête aussi les agents de fond. Sinon, identifier les processus enfants à tuer nous-mêmes.
+- [x] **H6 — VERT** : registre `~/.claude/sessions/<pid>.json` (statut `busy`/`waiting`+`waitingFor`/`idle` en < 0,1 s ; vie = `kill(pid,0)` + `procStart`) ; `entrypoint` distingue terminal (`cli`), `-p` (`sdk-cli`), SDK (`sdk-ts`). Deux processus peuvent tenir la même session → verrou côté Wally.
+  - Détail initial : Détecter de façon fiable qu'une session est en cours au terminal (processus `claude` + cwd + session id, verrou, fraîcheur du JSONL).
+- [x] **H7 — ORANGE** (30 nov., `spikes/h7-lecture-sdk/RESULTAT.md`) : le SDK suffit pour la liste (`listSessions({dir})` projet par projet, 150-200 ms ; jamais sans `dir`), les sous-agents, renommer/archiver/taguer (partagé avec le CLI) et la conversation, avec la même forme qu'en direct (fusion par `uuid`). Manques : historique d'avant la dernière compaction, `meta.json` des sous-agents, liens symboliques des forks, recherche (→ ripgrep + vérif JSON, pas d'index ni de SQLite en v1). Filtrer claude-mem explicitement par dossier. Rétention CLI de Noah : `cleanupPeriodDays: 14`. Les sessions `claude -p` de scripts (115 dans career-ops) inonderaient la liste.
+  - Détail initial : (ajoutée le 30 nov.) Le SDK suffit pour LIRE les sessions : `listSessions`, `getSessionMessages`, `listSubagents`, `getSubagentMessages`, `renameSession`, `archiveSession` — perfs sur toutes les sessions, filtre claude-mem, même forme de messages en historique et en direct. Si oui : pas de lecteur JSONL maison ni de SQLite pour la liste.
+- [x] Mesurer le scan complet (fait dans H7 : scan maison 110 ms, SDK par projet 150-200 ms, pas de cache nécessaire) — de `~/.claude/projects/` (1 652 JSONL, 508 Mo) : temps à froid, et ce qu'il faut lire pour la liste (titre, projet, date) sans tout parser. Confirmer le filtre `*claude-mem-observer*`.
+- [x] Vérifier l'auth : le token est fourni aux apps du Dock — `launchctl getenv` = `~/.config/claude/oauth-token`, LaunchAgent `com.ndaen.claude-oauth-env` sorti en 0 ; une app lancée par `open -a` l'avait bien reçu le 27 nov. (contre-test final avec la vraie `.app` en phase 1).
+- [x] **Go** (30 nov.) : aucun principe ne tombe. `spec.md` §4-§7 et `LESSONS.md` mis à jour, sessions de test supprimées.
+- [x] Décisions de Noah (30 nov.) : sessions compactées comme le terminal ; sessions automatiques `claude -p` masquées avec un interrupteur ; rétention passée à 30 jours (`~/.claude/settings.json`, sauvegarde `settings.json.bak-2026-11-30`).
+
+## Phase 1 — Squelette de l'app
+
+- [x] Projet Electron 45 + electron-vite 6 + Vite 8 + React 19 + TypeScript 7, Tailwind 4, Biome 2, Vitest 5. Commandes dans `CLAUDE.md`.
+- [x] Pont IPC typé main ⇄ fenêtre (`src/shared/ipc.ts`, preload CommonJS en sandbox, `contextIsolation`, sans `nodeIntegration`) ; premier canal : diagnostic (CLI, token présent ou non, versions).
+- [x] Mise en page de la maquette avec des données de démonstration : 3 colonnes repliables (⌘B / ⌘⌥B), thème sombre, accent violet, textes en français ; jetons relevés sur la maquette dans `docs/design.md`.
+- [x] `Wally.app` (arm64, non signée) lancée via LaunchServices comme depuis le Dock : token présent dans l'environnement du processus (parent `launchd`), l'app affiche « Claude prêt » (CLI 2.1.332 trouvé).
+- [x] Test e2e Playwright `_electron` : fenêtre, 3 colonnes, diagnostic remonté par l'IPC, raccourcis de repli ; captures `phase1-*.png`.
+
+## Phase 2 — Lire les sessions (aucun envoi de prompt ; seules écritures : renommer et archiver via le SDK)
+
+- [x] `sessions/model` (`src/main/sessions/transcript.ts`, `subagents.ts`) : modèle unique alimenté par `getSessionMessages` (fil principal) et par un petit lecteur des `subagents/*.jsonl` + `.meta.json` → modèle (message utilisateur, texte, thinking, tool_use/tool_result, compaction, sous-agents en arbre, notifications de tâche). Tests sur des fixtures produites par de vraies sessions jetables (pas de copie de conversations privées).
+- [x] `sessions/liste` (`list.ts`) : liste plate via `listSessions({dir})` projet par projet + `getSessionInfo` à chaque changement (titre `/rename` ou Claude sinon premier prompt, projet, branche, dernière activité), sans SQLite, claude-mem écarté par dossier, sessions automatiques selon la décision de Noah (1, 4, 19).
+- [x] `sessions/suivi` (`watch.ts`, `registry.ts`, `service.ts`) : découverte des nouveaux fichiers (surveillance des dossiers), `fs.watch` + stat de secours sur les JSONL ouverts, `subagents/**` compris (2) ; registre `~/.claude/sessions/` pour les sessions du terminal.
+- [x] Barre des sessions : liste récente → ancienne, pastilles d'état (en cours dans l'app, au terminal, attend une réponse, terminée) (5, 17), recherche ⌘K sur les titres et dans le contenu (7), renommer, archiver, Archivées (11, 12).
+- [x] Chat en lecture (`src/renderer/src/chat/`) : Markdown riche (21), thinking repliable (23), cartes d'outils Read/Edit (diff)/Write/Bash/Grep/Todo/Web (24, 25), regroupement des outils (26), compaction sur une ligne (44), copier un message (50), virtualisation des longues sessions (53).
+- [x] Liens cliquables : URL → navigateur ; chemins de fichiers reconnus et cliquables, l'ouverture en onglet se branche en phase 3 (52).
+- [x] Sessions en cours au terminal : suivi en direct message par message, lecture seule, badge « dans le terminal » avec l'état (travaille / attend ta réponse / en pause), lecture prolongée ~2 s après la sortie du CLI.
+- [x] Preuve réelle (30 nov.) : 156 sessions, liste en 143 ms, conversation ≤ 201 ms ; vues : cette session en direct (badge terminal, actions « En cours »), une session juno ouverte dans un autre terminal, une compactée, la plus longue ; formats vérifiés sur 34 sessions (Read `1\t…` et images, AskUserQuestion, agents). Détail initial : ouvrir 5 vraies sessions variées (longue, avec sous-agents, avec compaction, en cours au terminal) et comparer à ce que montre le terminal.
+
+## Phase 3 — Fichiers (lecture seule)
+
+- [x] Colonne Fichiers : arborescence du projet de la session (lue à la demande, fichiers ignorés en retrait, suivie en direct), recherche floue ⌘P (62), sans opérations d'écriture.
+- [x] Onglets façon IDE : Chat toujours premier et non fermable, un onglet par fichier ouvert, ⌘W, ⌃Tab (65).
+- [x] Visionneuse : CodeMirror 6 en lecture seule avec coloration et ⌘F (64) ; Markdown rendu avec bascule vers la source (66) ; images et PDF via le protocole `wally-file:` (67).
+- [x] Aperçu rapide : barre espace / ⌥-clic → modal, sans créer d'onglet.
+- [x] Changements : fichiers modifiés (git status) et leur diff, en lecture seule (70) ; ceux de la session marqués et en tête ; branche en pied de colonne.
+- [x] Les chemins cliqués dans le chat ouvrent l'onglet du fichier, à la ligne (52).
+- [x] Menu de l'app en français (Édition pour ⌘C/⌘V, plus de « Recharger » ni d'outils de développement dans l'app empaquetée).
+- [x] Retours de Noah (1er déc.) : HTML des Markdown rendu et désinfecté (logos centrés des README, images `https:` autorisées) ; bouton « Formater » en mode source (JSON natif, Prettier dans un worker pour JS/TS/CSS/HTML/YAML…), affichage seulement.
+
+## Phase 4 — Piloter Claude depuis la barre de prompt
+
+Plan détaillé (1er déc. 2026). Contrat : `src/shared/runner.ts` + `src/shared/ipc.ts`.
+
+**Décisions** :
+- Un run = une `query()` du SDK en mode streaming par session pilotée, gardée vivante entre deux
+  tours, fermée après inactivité (la session redevient libre pour le terminal) et en quittant.
+- La conversation vient toujours du JSONL (même chemin que les sessions du terminal). Le run n'y
+  ajoute que ce qui n'est pas encore écrit : le prompt parti (`pendingPrompt`, masqué par `uuid`) et
+  la réponse en cours (`tail`, masquée bloc par bloc via `turn.writtenBlocks`). Un seul rendu.
+- File d'attente tenue par le main (elle survit au changement de session) ; Stop = `interrupt()`.
+- Préférences (mode par projet, modèle, effort, brouillons, historique) : `localStorage` de la
+  fenêtre (persisté dans le dossier de l'app), pas de fichier à gérer côté main.
+- Les tests qui lancent un vrai Claude ne tournent que sur demande (`WALLY_E2E_REAL=1`), en haiku,
+  avec un `CLAUDE_CONFIG_DIR` temporaire (quota de Noah).
+
+**Main** (`src/main/runner/`) :
+- [x] `RunnerService` : démarrer (nouvelle session avec `sessionId` imposé + dossier choisi) ou
+  reprendre (`resume` + `cwd` de la session), envoyer, streaming (`includePartialMessages`) → `tail`,
+  `pendingPrompt`, activité, jetons, Stop, fermeture sur inactivité et en quittant, sans SIGKILL.
+- [x] Options comme au terminal : CLI de Noah, `settingSources` user/project/local (CLAUDE.md, hooks,
+  agents, skills, MCP) (83), thinking résumé, `forwardSubagentText`, `perTaskStopAffordance`,
+  `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1`, environnement nettoyé des variables `CLAUDE*` héritées.
+- [x] Verrou : refus d'envoyer dans une session tenue par le terminal ou un autre programme (spec §5).
+- [x] Demandes : `canUseTool` → permission (titre, `decisionReason`, Toujours = `suggestions`),
+  AskUserQuestion (réponses dans `updatedInput`), ExitPlanMode (approuver / approuver en
+  acceptEdits / continuer à planifier) ; aucune limite de temps.
+- [x] Réglages en direct : `setModel`, `setPermissionMode`, effort ; catalogue modèles + commandes `/`
+  par dossier ; contexte (`getContextUsage`) et limites d'usage (`rate_limit_event`).
+- [x] File d'attente : prompts tapés pendant un tour, envoyés un par un à la fin du tour, retirables.
+
+**Fenêtre** :
+- [x] Barre de prompt : envoi ↵ / ⇧↵, modèle + effort (32), mode avec ⇧Tab (31, mémorisé par
+  projet), pièces jointes coller / déposer / choisir (34), `@` fichiers (35), `/` commandes (36),
+  file d'attente (38), historique ↑/↓ (48), brouillon par session (49), Stop + Échap (37).
+- [x] Demandes au-dessus de la barre : permission Autoriser / Refuser (avec consigne) / Toujours (27),
+  questions (28), plan (30) ; action hors projet signalée.
+- [x] Jauge de contexte et d'usage (45), indicateur d'activité avec chrono et jetons (47).
+- [x] Nouvelle session : bouton + ⌘N, choix du dossier (récents ou sélecteur), session brouillon
+  jusqu'au premier envoi.
+- [x] Le direct dans le chat : prompt envoyé et réponse en cours affichés tout de suite, relayés par
+  le JSONL sans saut.
+
+**Preuves** :
+- [x] Tests unitaires du runner sur un double qui rejoue une séquence réelle enregistrée.
+- [x] e2e réel (`WALLY_E2E_REAL=1`) : nouvelle session, streaming, permission, question, Stop, reprise.
+- [x] Preuve réelle (1er déc.) : session créée dans l'app, tour joué au terminal (`claude -p --resume`)
+  pendant que Wally est au repos, puis reprise dans Wally avec ce tour ; permission laissée 200 s en
+  attente puis autorisée ; avec la vraie config de Noah, CLAUDE.md global lu, 123 commandes `/`
+  (skills compris), défauts opus / medium / auto. Session jetable supprimée ensuite.
+
+## Phase 5 — Sous-agents
+
+Plan détaillé (1er déc. 2026), validé par Noah : toute la phase d'une traite, une validation finale.
+Exécution : `epcc-dev` code chaque tâche, vérification par la session principale, `epcc-reviewer`
+(3 tours max), un commit par tâche après APPROVED.
+
+**État de départ** : `Conversation.agents` (map plate par `toolUseId`) construite par
+`src/main/sessions/transcript.ts` + `subagents.ts`, rendu récursif AgentCard → NestedItems → AgentCard,
+`fs.watch` récursif sur `subagents/`. Manques : `run.ts` jette les messages à `parent_tool_use_id` et
+tous les `task_*` ; `background_tasks_changed` n'est qu'un compteur privé ; `RunState` ne dit rien des
+tâches ; aucun `stopTask` ; statut `unknown` affiché « Terminé » ; bug : `cleanAgentResultText` retire
+`<usage>` avant que la fenêtre le lise (et la clé réelle est `subagent_tokens`) ; la notification d'un
+Bash de fond devient une `notice` au lieu d'aller sur sa carte.
+
+**Décisions** :
+- **Le contenu des agents vient des fichiers** (`subagents/agent-<id>.jsonl` relus par le watcher, même
+  chemin que les sessions du terminal) ; le flux du SDK ne sert qu'aux `task_*`,
+  `background_tasks_changed` (état complet, à remplacer) et à `stopTask`. Raisons : le direct d'un
+  sous-agent arrive par bloc, jamais mot à mot (H3), et le CLI écrit les fichiers au même rythme (H2) ;
+  le rechargement de la fenêtre marche sans état en mémoire ; un seul rendu app/terminal ; le prompt
+  d'un agent de fond n'est que dans le fichier. Garde-fou mesuré en tâche 1 : si le délai flux →
+  fichier dépasse 1 s (p95) ou si la relecture coûte trop, repli « A minimal » (partie non écrite des
+  agents en cours dans `RunState`, `writtenBlocks` par agent).
+- **Panneau Agents** dans la colonne de droite (bascule « Fichiers | Agents (n) », ~380 px) : arbre par
+  parent, En cours / Terminés, clic → fil complet dans le panneau (retour ←) ; le chat reste visible.
+- **Carte** : chrono en direct, outils/jetons, En cours / Terminé / Arrêté / Interrompu (`unknown` hors
+  run vivant), Arrêter (run de Wally), lien vers le panneau.
+- **Bandeau des tâches de fond** au-dessus de la barre (runs de Wally) : puces (agent ou Bash, chrono,
+  ×), « Tout arrêter » = `interrupt()` si un tour tourne puis `stopTask` sur chaque tâche. Échap / Stop
+  restent « le tour seulement », comme au terminal.
+- Après `close()`/`abort()` (aucun événement) : `finish()` passe les tâches à `stopped`, puis les
+  fichiers font foi (`meta` sans `finished` + registre vide → « Interrompu »).
+- Types : `AgentNode += parentToolUseId?, background, startedAt?, endedAt?, usage?, report?` ;
+  `ToolCall += completion?` (fin d'une tâche de fond) ; `RunTask` + `RunState.tasks` ; IPC
+  `stopTask(sessionId, taskId)`, `stopAllTasks(sessionId)`.
+
+**Tâches** :
+- [x] 1. **Mesures et séquences réelles** — `spikes/p4-runner/record.mjs` + `reduce.mjs` (garder `task_*`
+  et messages à `parent_tool_use_id`), `spikes/p5-agents/RESULTAT.md`, fixtures
+  `tests/fixtures/runner/{agents,arret}.json` + session `agents` dans `tests/fixtures/claude-home`.
+  Scénario `agents` : 2 agents en parallèle (A `echo alpha` ; B lance un agent de niveau 2 `echo beta`),
+  puis un agent de fond (`echo gamma`), réponse FIN. Scénario `arret` : agent de fond en boucle →
+  `stopTask` dès 3 ticks ; Bash de fond + agent au premier plan → `interrupt()` + `stopTask` du Bash ;
+  agent de fond puis `close()` → aucun événement, instantané des `.meta.json`. Mesures : délai flux →
+  fichier par `uuid` (p95 < 1 s) ; relecture avec 3 agents en parallèle (< 150 ms, p99 boucle < 50 ms).
+  → Fait (`spikes/p5-agents/RESULTAT.md`) : **décision B confirmée** (p95 flux → fichier 138 ms). Notes pour la suite :
+  - M2 ORANGE : une session à 87 Mo de sous-agents relit en 224 ms (p99 boucle 85 ms) → **cache des sous-agents requis** en tâche 2.
+  - Un `run_in_background` omis = agent **de fond** pour ce CLI : le statut « de fond » se lit dans
+    `task_started.is_backgrounded` / `meta.requestShape`, jamais dans `input.run_in_background === true`
+    (à corriger en tâche 4 : `AgentCard.tsx:69`, `cards.tsx:290`).
+  - Un agent au premier plan coupé par `interrupt()` est tué (`task_updated killed`, notification `stopped`) mais son
+    meta n'a ni `finished` ni `stoppedByUser` : l'arrêt se lit dans le flux ou dans la dernière ligne du fichier
+    (« [Request interrupted by user for tool use] ») — à exploiter en tâches 2 et 3.
+  - Un agent de fond peut tout envoyer avant OU après le `result` du tour : le réducteur ne dépend pas de l'ordre.
+  - Rejeu de `arret.json` : `stopTask(Bash)` est enregistré avant les événements causés par `interrupt()` → se
+    synchroniser sur `stopTask`. Après `close()`, une boucle peut encore écrire ~2 s : « figé » se constate après ≥ 6 s.
+- [x] 2. **Modèle lu dans les fichiers** — `model.ts`, `transcript.ts` (usage avant nettoyage, `<result>`
+  → `report`, parent, fond, début/fin, notification de Bash de fond → `call.completion`,
+  `isQueuedCommand`), `subagents.ts` (cache par taille/mtime si la mesure l'exige), `chat/lib/tools.ts`.
+  Vérif : `transcript.test.ts` sur la fixture.
+- [x] 3. **Tâches dans le runner** — `shared/runner.ts`, `main/runner/tasks.ts` (réducteur pur), `run.ts`
+  (`tasks`, `quiet`/`scheduleIdle` sur `tasks`, `finish()`, `stopTask`, `stopAll`), `service.ts`, IPC,
+  preload, `replay.ts`. Vérif : `runner.test.ts` rejoue `agents.json` et `arret.json`.
+- [x] 4. **Direct sur les cartes** — `state/live.ts` (`withLiveAgents`), `chat/context.tsx`,
+  `AgentCard.tsx`, carte de Bash (fin de tâche de fond), demandes (agent demandeur), `chat/sample.ts`.
+  Vérif : `live.test.ts`, bacs à sable, captures.
+- [x] 5. **Panneau Agents** — `components/AgentsPanel.tsx` (+ lib pure de l'arbre), `FilesPanel.tsx`,
+  `App.tsx`. Vérif : tests de l'arbre, e2e sur fixture.
+- [x] 6. **Bandeau des tâches de fond** — `composer/StatusStrip.tsx`, `ComposerBar.tsx`, bac à sable
+  `?s=tasks`. Vérif : bac à sable + captures.
+- [x] 7. **Preuves et documents** — `tests/e2e/agents.spec.ts` (fixture) ; `tests/e2e/agents.real.spec.ts`
+  (`WALLY_E2E_REAL=1`, haiku : agent de fond + agent court, bandeau, `win.reload()` → même relevé,
+  Arrêter → « Arrêté » < 3 s et ticks figés, `close` puis relance → « Interrompu ») ; preuve manuelle
+  dans `Wally.app` avec la vraie config (agents parallèles, imbriqué, fond arrêté à la main, rechargement
+  en plein run ; session jetable supprimée) ; `npm run package` ; Review, `spec.md` §6, `LESSONS.md`.
+
+**Hors périmètre** : avertissement en quittant avec des agents vivants ; bandeau pour les sessions du
+terminal ; `agentProgressSummaries` (quota).
+
+**Écart d'exécution** (demande de Noah en cours de phase : « gagne un maximum de temps… fais toutes les
+tâches d'un coup et review à la fin ») : après la tâche 1, les tâches 3 et 4-6 ont été faites en
+parallèle, la tâche 2 relue seule, puis une review globale ; un seul commit pour les tâches 2 à 7.
+
+## Phase 6 — Finitions et livraison
+
+Plan validé par Noah (1er déc. 2026). Choix : icône dessinée par Claude (pistes à choisir) ;
+notifications seulement quand Wally n'est pas au premier plan ; points « ouverts » des phases 3-5 qui se
+voient à l'usage inclus. Rythme : lots en parallèle par zone de fichiers, une review globale à la fin.
+**Contrainte** : ne jamais partager le dossier de données de la vraie Wally (tests) ; pas de
+`npm run package` ni d'installation tant que Noah a une session ouverte dans l'app.
+
+**Contrats partagés** : `AppSettings { notifications, openAtLogin }` (`getAppSettings`,
+`setAppSettings`, persistés dans `<userData>/settings.json`, `openAtLogin` via `setLoginItemSettings`) ;
+`EVENTS.selectSession` (main → fenêtre, clic sur une notification) ; `MenuCommand += 'open-settings' |
+'open-palette'` (⌘, et ⌘K dans le menu).
+
+- [x] **Lot 0 — isolation des tests** : `WALLY_USER_DATA` → `app.setPath('userData')` (`src/main/index.ts`),
+  `tests/e2e/isolated.ts` (`isolatedEnv`) dans les 5 specs. Vérifié : `Local Storage` créé dans les
+  dossiers temporaires, 4 e2e verts pendant que la vraie Wally tourne.
+- [x] **Lot A — main** : notifications (`src/main/notify.ts` : « Claude attend ta réponse » / « Claude a
+  fini », runs de Wally et sessions du terminal, seulement sans fenêtre focalisée, clic → session,
+  pastille du Dock = sessions en attente), réglages (`src/main/settings.ts`), menu ⌘, / ⌘K,
+  `requestSingleInstanceLock`.
+- [x] **Lot B — fenêtre** : palette ⌘K (actions, sessions dont contenu, fichiers du projet), écran
+  Réglages (notifications, démarrage, sessions automatiques, diagnostic), `EVENTS.selectSession`.
+- [x] **Lot C — performance et ouverts** : mesures (ouverture de la plus longue session < 500 ms, liste
+  < 300 ms, mémoire au repos, re-rendus pendant un run) puis correctifs (`useNow` partagé, contexte des
+  contrôles scindé, `BashCard` et lignes de liste mémoïsées) ; agent relancé par `SendMessage` ;
+  `@"chemin avec espaces"` ; file d'attente rendue à la barre quand un run tombe.
+- [x] **Lot D — icône** : 3 pistes SVG (`docs/icone/pistes.html`) → choix de Noah → `build/icon.icns`,
+  `electron-builder.yml`, icône du Dock en dev.
+- [x] **Lot E — preuves et livraison** : e2e fixture (palette, Réglages, notification) ; e2e réel ciblé
+  (arrêt d'un agent au premier plan, mention `@"…"`) ; review globale ; quand Noah a fermé Wally :
+  paquet + `/Applications` (`npm run install-app`) ; recette finale avec Noah ; ligne de Wally dans
+  `~/app-idea/README.md` ; Review, `LESSONS.md`.
+  - Fait : e2e fixture `palette.spec.ts` (palette, Mode via la palette, renommage, Réglages, notification
+    cliquée) ; e2e réel arrêt d'un agent au premier plan (« Arrêté » en 44 ms, ticks figés, aucun survivant)
+    et `@"…"` lu par le CLI ; review globale (main + fenêtre) APPROVED ; README et LESSONS à jour.
+  - Installée dans `/Applications/Wally.app` (`npm run install-app`, icône Paravent) ; recette finale de Noah :
+    « c'est parfait », aucun écart.
+
+## En cours
+
+
+## Fait
+
+- [x] Dépôt public `ndaen/wally` : README (anglais) avec captures de démo, licence MIT, audit de confidentialité (prompt système retiré des fixtures, empreinte de config retirée des spikes, réglages perso hors dépôt), CLI cherché aux emplacements courants ; historique neuf (l'historique de développement reste en local dans `archive/dev-history`) — 1er déc. 2026
+- [x] **v1 livrée** : Wally installée dans `/Applications`, recette finale de Noah sans écart (« c'est parfait ») — 1er déc. 2026
+- [x] Phase 6 terminée : palette ⌘K, notifications du bureau, Réglages, instance unique, perf, points ouverts des phases 3-5, icône Paravent, installation ; 472 tests unitaires + 6 e2e (+ 3 e2e réels sur demande) — 1er déc. 2026
+- [x] Phase 5 terminée : sous-agents en direct (cartes, panneau Agents, bandeau des tâches de fond), arrêt réel d'un agent ou de tout, contenu lu dans les fichiers ; 436 tests unitaires + 4 e2e (+ 2 e2e réels sur demande), prouvée en réel (dont la vraie config), validée par Noah sur un vrai projet (« c'est vraiment cool ») — 1er déc. 2026
+- [x] Phase 4 terminée : runner sur l'Agent SDK, barre de prompt complète, demandes de Claude, direct dans le chat, nouvelle session ; 388 tests unitaires + 3 e2e (+ 1 e2e réel sur demande), prouvée en réel, validée par Noah sur un vrai projet — 1er déc. 2026
+- [x] Phase 3 terminée : arborescence, onglets, visionneuse (source, aperçu, diff), aperçu rapide, changements Git, 274 tests unitaires + 3 e2e, vérifiée sur les vraies sessions et dans `Wally.app` — 1er déc. 2026
+- [x] Phase 2 terminée : vraies sessions lues, chat rendu, direct sur les sessions du terminal, 159 tests unitaires + 2 e2e sur fixtures — 30 nov. 2026
+- [x] Phase 1 terminée : squelette Electron fidèle à la maquette, `Wally.app` lancée depuis le Dock avec le token — 30 nov. 2026
+- [x] Phase 0 terminée : H1-H7 vérifiées en réel, verdicts dans `spec.md` §7 — 30 nov. 2026
+- [x] Plan v1 validé par Noah — 30 nov. 2026
+- [x] Spec v1 validée (`docs/spec.md`), inventaire CloudCLI, maquette — 30 nov. 2026
+- [x] Remise à zéro du dossier : ancien code archivé dans `archive/v0`, template app-boilerplate + BMAD v7 — 30 nov. 2026
+
+## Review
+
+### Phase 6 (1er déc. 2026)
+
+**Livré** : tests isolés du dossier de données de la vraie Wally (et dev dans `Wally-dev`) ; notifications
+du bureau (attend ta réponse / a fini / s’est arrêté, runs de Wally et sessions du terminal, seulement hors
+premier plan, clic → session même fenêtre fermée, pastille du Dock), Réglages (⌘,), instance unique ;
+palette ⌘K (actions dont Mode / Modèle / Effort, sessions par titre et contenu, fichiers) ; perf (minuteur
+partagé, tâches du run dans un store : seule la carte concernée se redessine) ; agent relancé par
+`SendMessage` vu « En cours » ; mentions `@"…"` ; file d'attente rendue à la barre quand un run tombe ;
+icône « Paravent » (`build/icon.icns`) ; `npm run install-app`. Mesures : plus longue session ouverte en
+335 ms (texte 490 ms), liste 160-250 ms, ~460 Mo au repos sans fuite.
+
+**Ouvert** : `lastPushed` (`JSON.stringify` ~45 ms par relecture d'une très grosse session) gardé ; commande
+du menu vers une fenêtre en cours de chargement (meilleur effort) ; fichiers joints non rendus avec la file
+d'un run tombé (le texte seulement).
+
+### Phase 5 (1er déc. 2026)
+
+**Livré** : mesures et séquences réelles (`spikes/p5-agents/`, fixtures `runner/{agents,arret}.json`,
+session `agentsMulti`) ; modèle des agents lu dans les fichiers (parent, fond, chrono, usage, rapport,
+fin des tâches de fond sur leur carte, notifications des fils d'agents, relance par `SendMessage`, cache des
+sous-agents : 224 → 60 ms sur la plus grosse session) ; tâches dans le runner (`RunState.tasks`, réducteur
+indépendant de l'ordre, `stopTask` / `stopAllTasks`) ; cartes vivantes (chrono, usage, En cours / Terminé /
+Arrêté / Interrompu, Arrêter) ; panneau Agents dans la colonne de droite ; bandeau des tâches de fond avec
+« Tout arrêter ». Preuves : e2e réel (rechargement en plein run : cartes revenues en 322 ms ; Arrêter →
+« Arrêté » en 31 ms, ticks figés, aucun survivant ; fermeture puis relance → « Interrompu ») et preuve avec
+la vraie config (4 agents dont un imbriqué, rechargement, arrêt depuis le bandeau en 48 ms ; session
+jetable supprimée). Coût : ~10 sessions haiku au total.
+
+**Corrigé à la review** : agent relancé par `SendMessage` mal relu (rapport du 1er passage) puis affiché en
+double dans le direct ; notifications perdues dans les fichiers de sous-agents ; double statut sur la carte
+d'un Bash de fond ; `flex` et `hidden` sur un même élément.
+
+**Écarté** : contenu des agents par le flux du SDK (le fichier arrive ~0,1 s après, un seul chemin suffit) ;
+`agentProgressSummaries` (quota) ; avertissement en quittant avec des agents vivants.
+
+**Ouvert** :
+- Pendant une relance par `SendMessage`, l'agent reste « Terminé » (rapport précédent) jusqu'à la nouvelle
+  notification si le CLI ne remet pas `meta.finished` à zéro (non vérifié en réel).
+- `stopTask` sur un agent au PREMIER PLAN (bouton Arrêter de sa carte) pas mesuré en réel (seulement fond et Bash).
+- Preuve vraie config : une capture prise juste après le rechargement montrait le chat vide ; non reproduit
+  ensuite (chat revenu en 0,3 à 0,7 s) : à surveiller pendant un run lourd.
+- Bandeau des tâches pour les sessions du terminal (lecture seule).
+- Un test unitaire a échoué une fois sous charge (agents en parallèle), sans se reproduire : à surveiller.
+
+### Phase 4 (1er déc. 2026)
+
+**Livré** : contrat `src/shared/runner.ts` ; `src/main/runner/` (une `query()` streaming par session,
+demandes sans délai, file d'attente, catalogue par sonde sans hooks ni MCP, fermeture après 10 min
+de repos) ; `src/renderer/src/composer/` (barre, cartes de demandes, activité, jauge ; bac à sable
+`composer-sandbox.html`) ; `state/live.ts` (le direct fondu bloc par bloc dans la conversation du
+JSONL) ; nouvelle session (« + », ⌘N). Coût des preuves : ~30 tours haiku en tout.
+
+**Corrigé à l'intégration** :
+- Un processus de Wally au repos gardait un historique périmé si le terminal reprenait la session :
+  il se ferme dès que le registre montre un autre détenteur, et un envoi vérifie d'abord que le
+  dernier message du JSONL lui est connu (sinon nouvelle reprise).
+- Nouvelle session invisible dans la liste quand `projects/` n'existait pas : le runner l'annonce.
+- La liste ne suivait plus le bas pendant une réponse longue : collée au bas tant qu'on ne remonte pas.
+
+**Ouvert** :
+- `@"chemin avec espaces"` : pas vérifié en réel que le CLI lit la forme entre guillemets.
+- Une commande `/` envoyée depuis la barre : son `pendingPrompt` peut rester affiché jusqu'au tour
+  suivant si le CLI n'écrit pas notre uuid (non vérifié).
+- Catalogue de la sonde sans les commandes des serveurs MCP ; file d'attente perdue si le run tombe.
+- Les sauts de ligne simples d'une réponse sont fusionnés par le Markdown (comme en phase 2).
+
+### Phase 3 (1er déc. 2026)
+
+**Livré** : contrat (`src/shared/files.ts`), `src/main/files/` (liste, lecture, recherche floue sur
+la liste de ripgrep, `git status` sans verrou, diff HEAD ↔ disque, suivi `fs.watch` regroupé),
+protocole `wally-file:` (images et PDF seulement), visionneuse `src/renderer/src/viewer/` (bac à
+sable : `npm run sandbox`), colonne Fichiers, onglets par session, aperçu rapide, menu.
+Mesures réelles : dossier listé en 5 à 11 ms, statut Git de wally en 9 ms, recherche 0,3 ms une
+fois la liste en cache (home : coupée à 50 000 fichiers en ~300 ms), arbre affiché ~0,5 s après la
+fenêtre. Cubby : 102 changements, coloration Swift, saut de ligne depuis le chat.
+
+**Écarté** : pdf.js (le lecteur intégré de Chromium marche dans le cadre `wally-file:`) ; ⌘F
+global (il faut cliquer dans le fichier d'abord) ; une palette ⌘K complète (spec §4 « Divers »,
+plus tard).
+
+**Ouvert** :
+- Un test unitaire a échoué deux fois sous forte charge (tests e2e lancés en même temps), puis
+  plus jamais en 11 passages sous la même charge ; limite des tests portée à 15 s. À surveiller.
+- Sur le home, la liste de recherche (50 000 fichiers) n'est pas toujours la même d'un lancement
+  à l'autre (ripgrep parallèle) ; macOS peut demander l'accès à Documents / Bureau la première fois.
+- Un fichier ouvert hors du dossier de la session n'est relu qu'en revenant sur son onglet.
+- `git status --untracked-files=all` détaille chaque fichier d'un dossier non suivi (102 lignes
+  sur cubby) : à regrouper par dossier si ça gêne.

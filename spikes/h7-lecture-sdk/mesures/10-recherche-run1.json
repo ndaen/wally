@@ -1,0 +1,79 @@
+{
+  "etiquette": "run1",
+  "fichiers": 235,
+  "mio": 303,
+  "termes": {
+    "README": {
+      "grepBSD": {
+        "ms": 1300,
+        "fichiers": 210
+      },
+      "ripgrep": {
+        "ms": 33.9,
+        "fichiers": 210
+      },
+      "nodeBrut": {
+        "ms": 1430.5,
+        "fichiers": 210
+      },
+      "nodeJson": {
+        "ms": 1328.8,
+        "fichiers": 73,
+        "lignesParsees": 645,
+        "fauxPositifsDuScanBrut": 137
+      }
+    },
+    "Mermaid": {
+      "grepBSD": {
+        "ms": 9348,
+        "fichiers": 7
+      },
+      "ripgrep": {
+        "ms": 47.5,
+        "fichiers": 7
+      },
+      "nodeBrut": {
+        "ms": 1684.3,
+        "fichiers": 7
+      },
+      "nodeJson": {
+        "ms": 1861.9,
+        "fichiers": 7,
+        "lignesParsees": 13,
+        "fauxPositifsDuScanBrut": 0
+      }
+    },
+    "zzqxw-introuvable-h7": {
+      "grepBSD": {
+        "ms": 7033.2,
+        "fichiers": 1
+      },
+      "ripgrep": {
+        "ms": 42.4,
+        "fichiers": 1
+      },
+      "nodeBrut": {
+        "ms": 1445.5,
+        "fichiers": 1
+      },
+      "nodeJson": {
+        "ms": 1662.7,
+        "fichiers": 1,
+        "lignesParsees": 1,
+        "fauxPositifsDuScanBrut": 0
+      }
+    }
+  },
+  "sdkChargerToutesLesSessions": {
+    "ms": 923.3,
+    "sessions": 174,
+    "mioTexteLisible": 9.7
+  },
+  "sdkChercherDansLeTexteEnMemoire": {
+    "ms": 16.1,
+    "README": 43,
+    "Mermaid": 1,
+    "zzqxw-introuvable-h7": 0
+  },
+  "maxRssMo": 352
+}

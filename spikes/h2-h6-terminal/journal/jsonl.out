@@ -1,0 +1,429 @@
+Suivi de /Users/ndaen/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h2
+… dossier absent, attente de sa création
+18:12:22.031 DOSSIER PROJET CRÉÉ
+18:12:22.038 DOSSIER CRÉÉ memory
+18:12:22.085 FICHIER CRÉÉ ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl
+18:12:22.086 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#1 [chokidar] mode
+18:12:22.086 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#2 [chokidar] permission-mode
+18:12:22.086 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#3 [chokidar] atis-latch
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#4 [chokidar] file-history-snapshot
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#5 [chokidar +185ms] user user chaine(88)
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#6 [chokidar +187ms] attachment environment
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#7 [chokidar +187ms] attachment model
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#8 [chokidar +186ms] attachment language
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#9 [chokidar +186ms] attachment deferred_tools_delta
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#10 [chokidar +186ms] attachment agent_listing_delta
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#11 [chokidar +186ms] attachment mcp_instructions_delta
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#12 [chokidar +186ms] attachment skill_listing
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#13 [chokidar +186ms] attachment total_tokens_reminder
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#14 [chokidar +146ms] attachment instructions
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#15 [chokidar +146ms] attachment session_context
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#16 [chokidar +146ms] attachment date
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#17 [chokidar +144ms] attachment remote_session_change
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#18 [chokidar +142ms] attachment prompt_snapshot
+18:12:22.178 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#19 [chokidar] data-flow-records
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#20 [poll +114ms] api-request-shape
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#21 [poll] api-request-blob user text(5735),text(582),text(88)
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#22 [poll] api-request-blob system text(56192)
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#23 [poll +114ms] api-request
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#24 [poll] last-prompt
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#25 [poll] mode
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#26 [poll] permission-mode
+18:12:22.186 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#27 [poll] atis-latch
+18:12:22.561 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#28 [chokidar] ai-title
+18:12:32.904 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#29 [chokidar] data-flow-records
+18:12:32.904 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#30 [chokidar +2232ms] assistant assistant thinking(0)
+18:12:32.904 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#31 [chokidar +148ms] assistant assistant text(1583)
+18:12:32.904 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#32 [chokidar +140ms] attachment prompt_snapshot
+18:12:32.904 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#33 [chokidar +133ms] system turn_duration
+18:12:32.923 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#34 [poll] last-prompt
+18:12:32.923 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#35 [poll] ai-title
+18:12:32.923 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#36 [poll] mode
+18:12:32.923 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#37 [poll] permission-mode
+18:12:32.923 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#38 [poll] atis-latch
+18:13:34.716 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#39 [chokidar] file-history-snapshot
+18:13:34.716 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#40 [chokidar +109ms] user user chaine(77)
+18:13:34.716 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#41 [chokidar +110ms] attachment total_tokens_reminder
+18:13:34.716 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#42 [chokidar] api-request-blob system text(49)
+18:13:34.716 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#43 [chokidar +30ms] api-request
+18:13:35.924 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#44 [chokidar] tools-used
+18:13:35.924 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#45 [chokidar] data-flow-records
+18:13:35.924 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#46 [chokidar +127ms] assistant assistant tool_use:Bash
+18:13:45.016 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#47 [chokidar +134ms] user user tool_result(9)
+18:13:45.016 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#48 [chokidar] api-request-blob system text(49)
+18:13:45.016 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#49 [chokidar +100ms] api-request
+18:13:46.037 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#50 [chokidar] data-flow-records
+18:13:46.037 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#51 [chokidar +1145ms] attachment total_tokens_reminder
+18:13:46.037 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#52 [chokidar +120ms] assistant assistant text(84)
+18:13:46.037 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#53 [chokidar +85ms] system turn_duration
+18:14:10.827 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#54 [chokidar] file-history-snapshot
+18:14:10.827 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#55 [chokidar +106ms] user user chaine(118)
+18:14:10.827 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#56 [chokidar +107ms] attachment total_tokens_reminder
+18:14:10.827 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#57 [chokidar +43ms] api-request
+18:14:12.112 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#58 [chokidar] tools-used
+18:14:12.112 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#59 [chokidar] data-flow-records
+18:14:12.112 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#60 [chokidar +212ms] assistant assistant tool_use:Write
+18:14:37.096 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#61 [chokidar +183ms] file-history-delta
+18:14:37.096 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#62 [chokidar +171ms] user user tool_result(144)
+18:14:37.115 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#63 [poll] api-request-blob system text(49)
+18:14:37.115 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#64 [poll +151ms] api-request
+18:14:38.166 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#65 [chokidar] data-flow-records
+18:14:38.166 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#66 [chokidar +1219ms] attachment total_tokens_reminder
+18:14:38.166 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#67 [chokidar +111ms] assistant assistant text(97)
+18:14:38.166 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#68 [chokidar +86ms] system turn_duration
+18:14:51.567 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#69 [chokidar +140ms] user user chaine(105)
+18:14:51.567 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#70 [chokidar +141ms] attachment total_tokens_reminder
+18:14:51.567 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#71 [chokidar +99ms] api-request
+18:14:51.576 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#72 [poll] file-history-snapshot
+18:14:52.948 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#73 [chokidar] tools-used
+18:14:52.948 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#74 [chokidar] data-flow-records
+18:14:52.948 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#75 [chokidar +163ms] assistant assistant tool_use:AskUserQuestion
+18:15:09.023 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#76 [chokidar +149ms] user user tool_result(127)
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#77 [poll] api-request-blob system text(49)
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#78 [poll +101ms] api-request
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#79 [poll] last-prompt
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#80 [poll] ai-title
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#81 [poll] mode
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#82 [poll] permission-mode
+18:15:09.024 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#83 [poll] atis-latch
+18:15:09.850 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#84 [chokidar] data-flow-records
+18:15:09.850 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#85 [chokidar +969ms] attachment total_tokens_reminder
+18:15:09.850 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#86 [chokidar +108ms] assistant assistant text(20)
+18:15:09.850 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#87 [chokidar +91ms] system turn_duration
+18:15:26.856 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#88 [chokidar] file-history-snapshot
+18:15:26.856 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#89 [chokidar +126ms] user user chaine(212)
+18:15:26.856 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#90 [chokidar +126ms] attachment total_tokens_reminder
+18:15:26.856 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#91 [chokidar +75ms] api-request
+18:15:28.578 DOSSIER CRÉÉ ee9bceb8-39fc-4cbc-ae90-404f5515a27d
+18:15:28.579 DOSSIER CRÉÉ ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents
+18:15:28.591 FICHIER-CREE ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.meta.json.tmp.9e8dcd6b (322 o)
+18:15:28.594 SUPPRIMÉ ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.meta.json.tmp.9e8dcd6b
+18:15:28.641 FICHIER-CREE ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.meta.json (322 o)
+18:15:28.646 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#92 [chokidar] tools-used
+18:15:28.646 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#93 [chokidar] data-flow-records
+18:15:28.646 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#94 [chokidar +169ms] assistant assistant tool_use:Agent
+18:15:28.646 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#95 [chokidar +110ms] user user tool_result(1102)
+18:15:28.666 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#96 [poll] api-request-blob system text(49)
+18:15:28.666 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#97 [poll +52ms] api-request
+18:15:28.693 FICHIER CRÉÉ ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#1 [chokidar +190ms] user user chaine(303)
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#2 [chokidar +164ms] attachment deferred_tools_delta
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#3 [chokidar +157ms] attachment environment
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#4 [chokidar +157ms] attachment model
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#5 [chokidar +149ms] attachment skill_listing
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#6 [chokidar] data-flow-records
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#7 [chokidar +130ms] attachment instructions
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#8 [chokidar +130ms] attachment session_context
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#9 [chokidar +130ms] attachment date
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#10 [chokidar +126ms] attachment remote_session_change
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#11 [chokidar +124ms] attachment prompt_snapshot
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#12 [chokidar +80ms] api-request-shape
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#13 [chokidar] api-request-blob user text(5735),text(582),text(303)
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#14 [chokidar] api-request-blob system text(38709)
+18:15:28.693 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#15 [chokidar +80ms] api-request
+18:15:29.901 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#98 [chokidar] data-flow-records
+18:15:29.901 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#99 [chokidar +1322ms] attachment total_tokens_reminder
+18:15:29.901 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#100 [chokidar +117ms] assistant assistant text(180)
+18:15:29.901 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#101 [chokidar +85ms] system turn_duration
+18:15:30.637 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#16 [chokidar +447ms] assistant assistant thinking(0)
+18:15:30.637 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#17 [chokidar +138ms] assistant assistant tool_use:Bash
+18:15:30.812 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#102 [chokidar] file-history-snapshot
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#18 [chokidar +232ms] attachment hook_success
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#19 [chokidar +96ms] user user tool_result(34)
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#20 [chokidar +79ms] attachment prompt_snapshot
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#21 [chokidar +64ms] attachment deferred_tools_delta
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#22 [chokidar +61ms] attachment agent_listing_delta
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#23 [chokidar +60ms] attachment mcp_instructions_delta
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#24 [chokidar +59ms] attachment total_tokens_reminder
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#25 [chokidar] api-request-blob system text(16811)
+18:15:30.814 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#26 [chokidar +33ms] api-request
+18:15:32.360 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#103 [chokidar] data-flow-records
+18:15:32.361 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#27 [chokidar +280ms] assistant assistant thinking(0)
+18:15:32.361 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#28 [chokidar +124ms] assistant assistant tool_use:Bash
+18:15:36.552 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#29 [chokidar +136ms] user user tool_result(33)
+18:15:36.552 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#30 [chokidar +71ms] attachment total_tokens_reminder
+18:15:36.552 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#31 [chokidar] api-request-blob system text(49)
+18:15:36.552 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#32 [chokidar +39ms] api-request
+18:15:37.652 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#104 [chokidar] data-flow-records
+18:15:37.652 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#105 [chokidar +50ms] queue-operation enqueue "<task-notification>\n<task-id>a284dc40191"
+18:15:37.652 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#106 [chokidar +37ms] queue-operation dequeue
+18:15:37.655 ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl#33 [chokidar +121ms] assistant assistant text(124)
+18:15:37.661 FICHIER-MODIFIE ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.meta.json (338 o)
+18:15:37.770 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#107 [chokidar +138ms] user user chaine(844)
+18:15:37.783 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#108 [poll] api-request-blob user text(1375)
+18:15:37.783 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#109 [poll +108ms] api-request
+18:15:38.983 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#110 [chokidar] data-flow-records
+18:15:38.983 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#111 [chokidar +131ms] assistant assistant text(124)
+18:15:38.983 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#112 [chokidar +115ms] system turn_duration
+18:16:10.003 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#113 [chokidar] file-history-snapshot
+18:16:10.003 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#114 [chokidar +114ms] user user chaine(126)
+18:16:10.003 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#115 [chokidar +122ms] attachment total_tokens_reminder
+18:16:10.013 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#116 [poll +91ms] api-request
+18:16:11.649 DOSSIER CRÉÉ ee9bceb8-39fc-4cbc-ae90-404f5515a27d/tool-results
+18:16:11.650 FICHIER-CREE ee9bceb8-39fc-4cbc-ae90-404f5515a27d/tool-results/b0qbox15k.txt (348894 o)
+18:16:11.708 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#117 [chokidar] data-flow-records
+18:16:11.708 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#118 [chokidar +385ms] assistant assistant thinking(0)
+18:16:11.708 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#119 [chokidar +148ms] assistant assistant tool_use:Bash
+18:16:11.708 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#120 [chokidar +67ms] user user tool_result(2780)
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#121 [poll] api-request-blob system text(49)
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#122 [poll +47ms] api-request
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#123 [poll] last-prompt
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#124 [poll] ai-title
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#125 [poll] mode
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#126 [poll] permission-mode
+18:16:11.710 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#127 [poll] atis-latch
+18:16:13.173 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#128 [chokidar] data-flow-records
+18:16:13.173 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#129 [chokidar +1526ms] attachment total_tokens_reminder
+18:16:13.944 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#130 [chokidar +878ms] assistant assistant thinking(0)
+18:16:13.944 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#131 [chokidar +666ms] assistant assistant text(87)
+18:16:13.944 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#132 [chokidar +122ms] assistant assistant tool_use:Bash
+18:16:13.944 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#133 [chokidar +30ms] user user tool_result(10)
+18:16:13.944 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#134 [chokidar] api-request-blob system text(49)
+18:16:13.944 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#135 [chokidar +4ms] api-request
+18:16:15.060 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#136 [chokidar] data-flow-records
+18:16:15.060 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#137 [chokidar +1139ms] attachment total_tokens_reminder
+18:16:15.060 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#138 [chokidar +129ms] assistant assistant text(35)
+18:16:15.060 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#139 [chokidar +121ms] system turn_duration
+18:16:29.392 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#140 [poll] file-history-snapshot
+18:16:37.728 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#141 [chokidar] last-prompt
+18:16:37.728 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#142 [chokidar] ai-title
+18:16:37.728 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#143 [chokidar] mode
+18:16:37.728 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#144 [chokidar] permission-mode
+18:16:37.728 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#145 [chokidar] atis-latch
+18:16:37.728 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#146 [chokidar] derived-from
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#147 [chokidar] tools-used
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#148 [chokidar] data-flow-records
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#149 [chokidar +130ms] system compact_boundary "Conversation compacted"
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#150 [chokidar] data-flow-records
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#151 [chokidar +182ms] user user chaine(4273)
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#152 [chokidar +8646ms] user user chaine(217)
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#153 [chokidar +8646ms] user user chaine(134)
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#154 [chokidar +32ms] user user chaine(92)
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#155 [chokidar +160ms] attachment file
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#156 [chokidar +160ms] attachment file
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#157 [chokidar +147ms] attachment deferred_tools_delta
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#158 [chokidar +147ms] attachment agent_listing_delta
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#159 [chokidar +147ms] attachment skill_listing
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#160 [chokidar +147ms] attachment mcp_instructions_delta
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#161 [chokidar +146ms] attachment environment
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#162 [chokidar +146ms] attachment model
+18:16:37.907 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#163 [chokidar +146ms] attachment language
+18:16:37.911 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#164 [poll] last-prompt
+18:16:37.911 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#165 [poll] ai-title
+18:16:37.911 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#166 [poll] mode
+18:16:37.911 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#167 [poll] permission-mode
+18:16:37.911 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#168 [poll] atis-latch
+18:16:57.036 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#169 [chokidar] data-flow-records
+18:16:57.036 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#170 [chokidar] cost-state
+18:16:57.063 FICHIER CRÉÉ 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#1 [chokidar] mode
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#2 [chokidar] derived-from
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#3 [chokidar] file-history-snapshot
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#4 [chokidar +107ms] user user chaine(217)
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#5 [chokidar +133ms] user user chaine(130)
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#6 [chokidar +115ms] system local_command "<local-command-stdout></local-command-st"
+18:16:57.063 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#7 [chokidar] data-flow-records
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#8 [chokidar] file-history-snapshot
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#9 [chokidar +110ms] user user chaine(28)
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#10 [chokidar +111ms] attachment environment
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#11 [chokidar +111ms] attachment model
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#12 [chokidar +111ms] attachment language
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#13 [chokidar +111ms] attachment deferred_tools_delta
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#14 [chokidar +111ms] attachment agent_listing_delta
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#15 [chokidar +111ms] attachment mcp_instructions_delta
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#16 [chokidar +111ms] attachment skill_listing
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#17 [chokidar +111ms] attachment total_tokens_reminder
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#18 [chokidar] atis-latch
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#19 [chokidar +50ms] attachment instructions
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#20 [chokidar +50ms] attachment session_context
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#21 [chokidar +50ms] attachment date
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#22 [chokidar +47ms] attachment remote_session_change
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#23 [chokidar +43ms] attachment prompt_snapshot
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#24 [chokidar +13ms] api-request-shape
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#25 [chokidar] api-request-blob user text(5735),text(582),text(218),text(131),text(46),text(28)
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#26 [chokidar] api-request-blob system text(56192)
+18:17:11.566 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#27 [chokidar +13ms] api-request
+18:17:11.573 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#28 [poll] last-prompt
+18:17:11.573 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#29 [poll] mode
+18:17:11.573 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#30 [poll] atis-latch
+18:17:12.189 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#31 [chokidar] ai-title
+18:17:13.199 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#32 [chokidar] data-flow-records
+18:17:13.199 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#33 [chokidar +151ms] assistant assistant text(205)
+18:17:13.199 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#34 [chokidar +131ms] attachment prompt_snapshot
+18:17:13.199 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#35 [chokidar +125ms] system turn_duration
+18:17:13.221 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#36 [poll] last-prompt
+18:17:13.221 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#37 [poll] ai-title
+18:17:13.221 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#38 [poll] mode
+18:17:13.221 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#39 [poll] atis-latch
+18:17:28.054 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#171 [poll] last-prompt
+18:17:28.054 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#172 [poll] tools-used
+18:17:28.054 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#173 [poll] derived-from
+18:17:28.127 994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl#40 [chokidar] cost-state
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#174 [chokidar] file-history-snapshot
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#175 [chokidar] data-flow-records
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#176 [chokidar +108ms] user user chaine(23)
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#177 [chokidar +108ms] attachment deferred_tools_delta
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#178 [chokidar +108ms] attachment total_tokens_reminder
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#179 [chokidar +79ms] attachment instructions
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#180 [chokidar +79ms] attachment session_context
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#181 [chokidar +79ms] attachment date
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#182 [chokidar +77ms] attachment remote_session_change
+18:17:32.919 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#183 [chokidar +76ms] attachment prompt_snapshot
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#184 [poll +55ms] api-request-shape
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#185 [poll] api-request-blob user chaine(4273)
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#186 [poll] api-request-blob system
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#187 [poll] api-request-blob assistant text(35)
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#188 [poll] api-request-blob user chaine(146)
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#189 [poll] api-request-blob user text(80),text(128),text(1109),text(5735),text(582),text(218),text(135),text(93),text(23)
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#190 [poll] api-request-blob system text(56192)
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#191 [poll +55ms] api-request
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#192 [poll] last-prompt
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#193 [poll] ai-title
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#194 [poll] mode
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#195 [poll] permission-mode
+18:17:32.922 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#196 [poll] atis-latch
+18:17:34.125 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#197 [chokidar] data-flow-records
+18:17:34.125 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#198 [chokidar +146ms] assistant assistant text(7)
+18:17:34.125 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#199 [chokidar +121ms] attachment prompt_snapshot
+18:17:34.125 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#200 [chokidar +118ms] system turn_duration
+18:17:34.135 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#201 [poll] last-prompt
+18:17:34.135 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#202 [poll] ai-title
+18:17:34.135 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#203 [poll] mode
+18:17:34.135 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#204 [poll] permission-mode
+18:17:34.135 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#205 [poll] atis-latch
+18:17:52.069 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#206 [chokidar] cost-state
+18:17:52.090 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#207 [poll] cost-state
+18:17:52.181 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#208 [chokidar] file-history-snapshot
+18:20:22.935 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#209 [chokidar] tools-used
+18:20:39.132 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#210 [poll] derived-from
+18:20:52.654 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#211 [chokidar] file-history-snapshot
+18:20:52.654 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#212 [chokidar +162ms] user user chaine(18)
+18:20:52.667 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#213 [poll] api-request-blob system text(49)
+18:20:52.667 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#214 [poll +112ms] api-request
+18:20:52.667 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#215 [poll +176ms] attachment total_tokens_reminder
+18:20:53.783 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#216 [chokidar] data-flow-records
+18:20:53.783 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#217 [chokidar +148ms] assistant assistant text(2)
+18:20:53.783 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#218 [chokidar +121ms] system turn_duration
+18:21:15.391 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#219 [chokidar] cost-state
+18:21:15.416 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#220 [poll] last-prompt
+18:21:15.416 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#221 [poll] permission-mode
+18:21:15.416 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#222 [poll] cost-state
+18:21:15.503 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#223 [chokidar] file-history-snapshot
+18:21:16.176 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#224 [chokidar] cost-state
+18:21:16.279 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#225 [chokidar] file-history-snapshot
+18:21:16.279 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#226 [chokidar +140ms] user user chaine(217)
+18:21:16.279 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#227 [chokidar +141ms] user user chaine(128)
+18:21:16.279 ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl#228 [chokidar +141ms] user user chaine(61)
+18:21:29.831 FICHIER CRÉÉ 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#1 [chokidar +2207ms] queue-operation enqueue
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#2 [chokidar +2206ms] queue-operation dequeue
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#3 [chokidar +116ms] user user chaine(25)
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#4 [chokidar +117ms] attachment environment
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#5 [chokidar +117ms] attachment model
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#6 [chokidar +117ms] attachment language
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#7 [chokidar +116ms] attachment deferred_tools_delta
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#8 [chokidar +116ms] attachment agent_listing_delta
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#9 [chokidar +116ms] attachment mcp_instructions_delta
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#10 [chokidar +116ms] attachment skill_listing
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#11 [chokidar +116ms] attachment total_tokens_reminder
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#12 [chokidar] data-flow-records
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#13 [chokidar] atis-latch
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#14 [chokidar +96ms] attachment instructions
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#15 [chokidar +96ms] attachment session_context
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#16 [chokidar +96ms] attachment date
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#17 [chokidar +95ms] attachment remote_session_change
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#18 [chokidar +94ms] attachment prompt_snapshot
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#19 [chokidar +71ms] api-request-shape
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#20 [chokidar] api-request-blob user text(5735),text(582),text(25)
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#21 [chokidar] api-request-blob system text(47578)
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#22 [chokidar +71ms] api-request
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#23 [chokidar] last-prompt
+18:21:29.831 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#24 [chokidar] atis-latch
+18:21:30.902 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#25 [chokidar] data-flow-records
+18:21:30.902 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#26 [chokidar +57ms] assistant assistant text(9)
+18:21:30.902 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#27 [chokidar +3ms] attachment prompt_snapshot
+18:21:30.909 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#28 [poll] last-prompt
+18:21:30.909 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#29 [poll] atis-latch
+18:21:31.173 32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl#30 [chokidar] cost-state
+18:21:58.826 FICHIER CRÉÉ 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#1 [chokidar +304ms] queue-operation enqueue
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#2 [chokidar +301ms] queue-operation dequeue
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#3 [chokidar +164ms] user user text(23)
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#4 [chokidar +165ms] attachment environment
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#5 [chokidar +165ms] attachment model
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#6 [chokidar +165ms] attachment language
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#7 [chokidar +165ms] attachment deferred_tools_delta
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#8 [chokidar +165ms] attachment agent_listing_delta
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#9 [chokidar +165ms] attachment skill_listing
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#10 [chokidar +165ms] attachment total_tokens_reminder
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#11 [chokidar] atis-latch
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#12 [chokidar +110ms] attachment instructions
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#13 [chokidar +110ms] attachment session_context
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#14 [chokidar +110ms] attachment date
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#15 [chokidar +107ms] attachment remote_session_change
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#16 [chokidar +105ms] attachment prompt_snapshot
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#17 [chokidar] last-prompt
+18:21:58.827 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#18 [chokidar] atis-latch
+18:21:58.931 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#19 [chokidar +162ms] api-request-shape
+18:21:58.931 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#20 [chokidar] api-request-blob user text(5735),text(582),text(23)
+18:21:58.931 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#21 [chokidar] api-request-blob system text(40173)
+18:21:58.931 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#22 [chokidar +162ms] api-request
+18:21:58.951 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#23 [poll] last-prompt
+18:21:58.951 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#24 [poll] atis-latch
+18:21:59.346 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#25 [chokidar] ai-title
+18:22:00.174 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#26 [chokidar +22ms] assistant assistant text(7)
+18:22:00.174 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#27 [chokidar +4ms] attachment prompt_snapshot
+18:22:00.178 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#28 [poll] last-prompt
+18:22:00.178 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#29 [poll] ai-title
+18:22:00.178 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#30 [poll] atis-latch
+18:22:00.444 74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl#31 [chokidar] cost-state
+{
+  "evt": "bilan",
+  "croissances": 85,
+  "lignes": 362,
+  "partiels": 0,
+  "nonJson": 0,
+  "premierCanal": {
+    "chokidar": 62,
+    "poll": 23
+  },
+  "retardChokidarSurPoll": {
+    "n": 9,
+    "mediane": 48.5,
+    "p95": 60.8,
+    "max": 60.8
+  },
+  "retardPollSurChokidar": {
+    "n": 0,
+    "mediane": null,
+    "p95": null,
+    "max": 0
+  },
+  "fichiers": {
+    "ee9bceb8-39fc-4cbc-ae90-404f5515a27d.jsonl": {
+      "lignes": 228,
+      "octets": 1062609,
+      "resteOctets": 0
+    },
+    "ee9bceb8-39fc-4cbc-ae90-404f5515a27d/subagents/agent-a284dc4019179f65b.jsonl": {
+      "lignes": 33,
+      "octets": 365582,
+      "resteOctets": 0
+    },
+    "994b7ec6-1add-44a1-b873-c9c6ea0e3584.jsonl": {
+      "lignes": 40,
+      "octets": 447480,
+      "resteOctets": 0
+    },
+    "32ee5c9d-322d-4557-b45a-fc5036adcece.jsonl": {
+      "lignes": 30,
+      "octets": 292153,
+      "resteOctets": 0
+    },
+    "74d56c7a-814d-4a5d-9571-96fc4aa6ca6d.jsonl": {
+      "lignes": 31,
+      "octets": 237614,
+      "resteOctets": 0
+    }
+  }
+}

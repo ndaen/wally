@@ -1,0 +1,159 @@
+{
+  "label": "A5-sdk-reprise-cli-noah",
+  "date": "2026-11-30T18:06:10.537Z",
+  "options": {
+    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+    "model": "haiku",
+    "resume": "1a9908c4-2813-4906-908a-8f22060f1034",
+    "forkSession": false,
+    "pathToClaudeCodeExecutable": "/Users/ndaen/.local/bin/claude",
+    "prompt": "string",
+    "settingSources": "(non fourni : défaut du SDK = toutes les sources, comme le CLI)"
+  },
+  "promptText": "Redonne-moi le code, juste le code.",
+  "elapsed_ms": 3377,
+  "init": {
+    "session_id": "1a9908c4-2813-4906-908a-8f22060f1034",
+    "claude_code_version": "2.1.332",
+    "model": "claude-haiku-5-5",
+    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+    "permissionMode": "auto",
+    "apiKeySource": "none",
+    "output_style": "default",
+    "nb_tools": 26,
+    "plugins": "11 (liste retirée pour la publication)",
+    "mcp_servers": "11 (liste retirée pour la publication)"
+  },
+  "result": {
+    "subtype": "success",
+    "is_error": false,
+    "result": "WALLY-H1-A",
+    "session_id": "1a9908c4-2813-4906-908a-8f22060f1034",
+    "num_turns": 1,
+    "total_cost_usd": 0.011257060000000001,
+    "duration_ms": 1381
+  },
+  "answer": "WALLY-H1-A",
+  "expected": "WALLY-H1-A",
+  "answerHasExpected": true,
+  "toolUses": [],
+  "messageTypes": {
+    "system/init": 1,
+    "assistant": 1,
+    "rate_limit_event": 1,
+    "result/success": 1
+  },
+  "sameSessionId": true,
+  "projectFilesBefore": [
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+    "memory/"
+  ],
+  "projectFilesAfter": [
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+    "memory/"
+  ],
+  "newProjectFiles": [],
+  "files": {
+    "1a9908c4-2813-4906-908a-8f22060f1034": {
+      "label": "A5-sdk-reprise-cli-noah-apres",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "exists": true,
+      "size": 483795,
+      "lines": 67,
+      "sha": "fc5b16f86bdaaf6b",
+      "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/A5-sdk-reprise-cli-noah-apres--1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+      "appendOnly": true,
+      "linesBefore": 58,
+      "newEntries": [
+        {
+          "i": 58,
+          "type": "queue-operation",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "operation": "enqueue",
+          "keys": "operation,sessionId,timestamp,type"
+        },
+        {
+          "i": 59,
+          "type": "queue-operation",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "operation": "dequeue",
+          "keys": "operation,sessionId,timestamp,type"
+        },
+        {
+          "i": 60,
+          "type": "user",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "776c0f44",
+          "parentUuid": "8a3cf2a1",
+          "isSidechain": false,
+          "userType": "external",
+          "content": "text:\"Redonne-moi le code, juste le code.\"",
+          "permissionMode": "auto",
+          "keys": "cwd,entrypoint,gitBranch,isSidechain,message,parentUuid,permissionMode,promptId,promptSource,rowSource,sentAtMs,sessionId,timestamp,turnOrigin,turnPosition,turnPromptId,type,userType,uuid,version"
+        },
+        {
+          "i": 61,
+          "type": "attachment",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "057e54ca",
+          "parentUuid": "776c0f44",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "total_tokens_reminder",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 62,
+          "type": "api-request-blob",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "content": "text:\"<total_tokens>15000000 tokens left</total_tokens>\"",
+          "keys": "hash,message,sessionId,type"
+        },
+        {
+          "i": 63,
+          "type": "api-request",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "version": "2.1.332",
+          "keys": "cacheControl,echoWireToolInputs,id,keep,params,querySource,requestDigest,sessionId,shapeHash,tail,thread,timestamp,type,version"
+        },
+        {
+          "i": 64,
+          "type": "assistant",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "dbb1a0fb",
+          "parentUuid": "057e54ca",
+          "isSidechain": false,
+          "userType": "external",
+          "content": "text:\"WALLY-H1-A\"",
+          "model": "claude-haiku-5-5",
+          "keys": "apiBlockIndex,cwd,effort,entrypoint,gitBranch,isSidechain,madeBy,message,parentUuid,perTurnEffort,promptCacheRequested,requestId,requestRef,requestedModel,serverClassifierRequest,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 65,
+          "type": "last-prompt",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "lastPrompt": "Redonne-moi le code, juste le code.",
+          "keys": "lastPrompt,leafUuid,sessionId,type"
+        },
+        {
+          "i": 66,
+          "type": "cost-state",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "keys": "hasUnknownModelCost,modelUsage,sessionId,startTime,totalAPIDuration,totalAPIDurationWithoutRetries,totalCostUSD,totalDuration,totalLinesAdded,totalLinesRemoved,totalToolDuration,type"
+        }
+      ],
+      "sessionIdsInFile": [
+        "1a9908c4-2813-4906-908a-8f22060f1034",
+        null
+      ]
+    }
+  },
+  "warnings": [],
+  "stderr": ""
+}

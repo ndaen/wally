@@ -1,0 +1,351 @@
+# Leçons
+
+Les pièges rencontrés sur ce projet, et la règle qui évite de les répéter.
+À relire en début de session ; à compléter après chaque correction.
+
+Format : un `##` par leçon — le symptôme, la cause, la règle, la date.
+
+> Les leçons datées d'août 2026 viennent de l'ancien Wally (code archivé dans
+> `archive/v0`). Seules celles qui concernent le SDK Claude et la méthode de
+> travail ont été reprises ; le code, lui, ne l'est pas.
+
+## `canUseTool` peut attendre indéfiniment
+
+**Constat** : une promesse `canUseTool` laissée en attente 300 s puis autorisée
+débloque l'agent normalement, et la session finit en `success`. Le SDK n'impose
+aucun délai : le type `CanUseTool` le dit (« permission prompts have no park
+deadline »).
+
+**Règle** : une demande de permission peut rester affichée au-dessus de la barre de
+prompt aussi longtemps qu'il le faut. On n'ajoute pas de timeout de notre côté.
+
+*Spike du 24 août 2026 (archive/v0 : `spikes/canusetool/RESULTAT.md`)*
+
+## `allowedTools` court-circuite `canUseTool`
+
+**Symptôme** : `canUseTool` n'était jamais appelé ; l'agent lançait Bash sans demander.
+
+**Cause** : une entrée nue dans `allowedTools` (`['Bash']`) auto-approuve l'outil
+entier *avant* le callback (avertissement `CLAUDE_SDK_CAN_USE_TOOL_SHADOWED`, facile
+à rater). Les règles `allow` des fichiers de settings font pareil, sans avertissement.
+
+**Règle** : un outil qui doit pouvoir être validé dans l'UI ne figure jamais dans
+`allowedTools`. Les règles `allow` de l'utilisateur, elles, s'appliquent normalement,
+exactement comme au terminal : c'est voulu.
+
+*23 août 2026*
+
+## Toutes les actions ne passent pas par une demande
+
+**Constat** : `echo …` via Bash s'exécute sans passer par `canUseTool` : le harness
+classe certaines actions comme sûres et les approuve en amont.
+
+**Règle** : les demandes de permission ne sont qu'un sous-ensemble. C'est le fil de
+la session qui fait foi pour ce que fait l'agent.
+
+*23 août 2026*
+
+## Ce que reçoit `canUseTool`
+
+**Constat** : le callback reçoit `displayName` et l'`input` brut, pas de `title` lisible
+en headless. Il reçoit en revanche `description` (« ~/note.txt »), `decisionReason`
+(par ex. « Path is outside allowed working directories ») et des `suggestions`
+complètes (`setMode`, `addDirectories`…), à renvoyer telles quelles dans
+`updatedPermissions` pour le bouton « Toujours autoriser ».
+
+**Règle** : la phrase lisible de la demande se construit de notre côté. Une action
+hors du projet se signale visuellement grâce à `decisionReason`.
+
+*24 août 2026*
+
+## L'agent ne résout pas les chemins relatifs depuis son `cwd`
+
+**Symptôme** : l'agent a écrit dans `~/note.txt` au lieu du dossier du projet.
+
+**Règle** : dans un test d'intégration, toujours donner des chemins absolus, et
+vérifier après coup que le home n'a pas été pollué.
+
+*24 août 2026*
+
+## Vérifier en réel trouve ce que les tests laissent passer
+
+**Constat** : deux défauts n'ont été vus qu'en lançant une vraie session (la fenêtre de
+contexte arrive avec le `result` ; un double de test qui ne reproduisait pas l'ordre
+réel des événements donnait des verts menteurs).
+
+**Règle** : pour tout ce qui dépend du flux du SDK, la preuve est une exécution réelle.
+Un double de test doit reproduire la séquence réelle (et lever là où le vrai lève),
+sinon il cache des bugs au lieu de simplifier.
+
+*Août 2026*
+
+## Une vérification qui n'a pas tourné n'est pas une vérification
+
+**Règle** : lire ce qu'une commande de vérification a réellement produit. En zsh, un
+glob sans correspondance annule toute la commande. Tout remplacement de texte par
+script doit vérifier que le motif existait, sinon il échoue en silence.
+
+*24 août 2026*
+
+## Phase 0 (30 nov. 2026) — ce que les spikes ont appris
+
+Détail et mesures dans `spikes/*/RESULTAT.md`.
+
+### chokidar 4 rate les écritures rapprochées
+**Symptôme** : au rejeu des écritures réelles d'une session, 7 lots sur 67 vus en retard ; une
+ligne peut attendre l'écriture suivante (61,8 s une fois). Tous les ratés suivaient le lot
+précédent de 1 à 10 ms. **Règle** : suivre un JSONL ouvert avec `fs.watch` + un stat de secours
+chaque seconde ; chokidar ne sert qu'à découvrir les nouveaux fichiers.
+
+### `getSubagentMessages()` perd les appels d'outils parallèles
+Il ne suit qu'une branche de la chaîne `parentUuid`. **Règle** : lire nous-mêmes
+`subagents/agent-<id>.jsonl` (dans l'ordre des lignes) et `.meta.json`. En revanche
+`getSessionMessages()` garde bien les appels parallèles du fil principal (31 sessions vérifiées).
+
+### Un `result` ne veut pas dire « c'est fini »
+À la fin d'un agent de fond, le CLI relance seul un tour (2ᵉ `result`), et `idle` arrive alors
+qu'un Bash de fond tourne encore. **Règle** : « tout est fini » = `idle` **et**
+`background_tasks_changed` vide.
+
+### Options du SDK qui ne se devinent pas
+- Le thinking arrive vide sans `thinking: { type: 'adaptive', display: 'summarized' }`.
+- `session_state_changed` n'est émis qu'avec la variable `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1`.
+- `perTaskStopAffordance` est fixé pour la vie du processus.
+- `listSessions()` sans `dir` coûte 1,5 s (il lit puis jette les sessions claude-mem) : toujours
+  l'appeler projet par projet, et écarter claude-mem par dossier avant.
+
+### Deux processus peuvent tenir la même session
+Observé sans aucun avertissement : le 2ᵉ écrit dans le même JSONL. **Règle** : le verrou
+« pas d'envoi dans une session tenue par le terminal » est à Wally de le poser.
+
+### Toujours repasser le `cwd` d'origine à la reprise
+Une reprise avec un autre `cwd` réussit, écrit dans le fichier d'origine, mais la session
+travaille dans le nouveau dossier. **Règle** : le `cwd` vient toujours de la session.
+
+### Ne jamais tuer le CLI au SIGKILL
+Il lance chaque Bash dans son propre groupe de processus, qui deviendrait orphelin. **Règle** :
+`interrupt()`, `stopTask()` ou `close()` ; le SDK envoie lui-même un SIGTERM si besoin.
+
+### Les JSONL contiennent du privé
+Prompt système, contenu des CLAUDE.md (`api-request-blob`), sorties d'outils. **Règle** : jamais
+de JSONL réel en fixture ; produire les fixtures avec des sessions jetables.
+
+### Pièges d'outillage
+- Les dossiers de `~/.claude/projects/` commencent par `-` : `ls`/`find`/`rm` les prennent pour
+  des options. Toujours un chemin absolu ou `./`.
+- `spikes/clean-env.sh` retire toutes les variables `CLAUDE*` : passer les drapeaux de test
+  après (`./clean-env.sh env VAR=1 node …`).
+- Premier lancement interactif dans un dossier neuf : le dialogue de confiance a « No, exit »
+  présélectionné (puis parfois un 2ᵉ dialogue pour un `.mcp.json` parent).
+- Le CLI refuse un `sleep 30` nu au premier plan ; une boucle passe.
+
+### Les spikes consomment le quota de Noah
+Le quota hebdomadaire était à 89 % au milieu de la phase 0. **Règle** : avant des tests qui
+lancent de vraies sessions, prévoir le budget ; haiku suit bien les consignes d'agents, et les
+mesures de lecture ne coûtent rien.
+
+## Phase 2 (30 nov. 2026)
+
+### Sessions jetables : un `CLAUDE_CONFIG_DIR` temporaire
+Le SDK et le CLI respectent `CLAUDE_CONFIG_DIR`. **Règle** : créer les sessions de test avec un
+dossier de config temporaire — rien n'est écrit dans `~/.claude`, rien à nettoyer. Les tests de
+bout en bout lancent l'app sur une copie de `tests/fixtures/claude-home` de la même façon.
+
+### Le SDK reconstruit la conversation depuis la DERNIÈRE ligne
+Une ligne ajoutée à la main sans `parentUuid` masque tout l'historique. **Règle** : une fixture
+modifiée à la main garde la chaîne `parentUuid` intacte.
+
+### La notification d'un agent de fond peut arriver dans le tour même
+Pas seulement comme un tour relancé : aussi en pièce jointe `queued_command` (le SDK la rend en
+message `isQueuedCommand`). Ce n'est jamais un prompt de l'utilisateur.
+
+### Recherche : un seul ripgrep avec préfiltre
+Un ripgrep par fichier coûtait 570-680 ms ; un seul appel avec préfiltre bon marché puis
+vérification JSON des lignes trouvées est 2 à 3 fois plus rapide.
+
+### Tailwind : deux tailles de texte sur un élément, c'est le CSS qui tranche
+L'ordre des classes dans `className` ne compte pas : c'est l'ordre du CSS généré. **Règle** :
+jamais deux utilitaires concurrents sur un même élément ; passer une prop (`size`) au composant.
+
+### Le premier prompt n'est pas toujours un titre
+Des sessions commencent par `/clear` ou par un signe isolé. **Règle** : `pickTitle` retombe sur le
+résumé du SDK quand le premier prompt ne dit rien du sujet.
+
+### Le mode auto peut refuser la lecture de `~/.claude/projects` à un sous-agent
+L'agent du rendu n'a pas pu lire les vraies sessions : les formats qu'il a supposés (sortie Read,
+réponses AskUserQuestion…) ont été vérifiés ensuite par l'agent principal. **Règle** : prévoir cette
+vérification sur données réelles à l'intégration, ou donner les formats dans la consigne.
+
+### `open` ramène l'instance déjà lancée, pas le nouveau build
+**Symptôme** : après la phase 2, Noah voyait encore les données de démonstration (« c'est pas mes
+sessions ») : la Wally de la phase 1, ouverte à 20:11, tournait toujours ; `open` l'a ramenée au
+premier plan au lieu de lancer le paquet reconstruit à 22:13. **Règle** : après `npm run package`,
+quitter toute instance de `Wally.app` en cours avant de dire à Noah de l'ouvrir.
+
+*30 nov. 2026*
+
+## Phase 3 (1er déc. 2026)
+
+### Le SDK range les sessions sous le chemin réel du projet
+**Symptôme** : le test e2e des fichiers ne voyait aucune session. **Cause** : sous macOS,
+`os.tmpdir()` donne `/var/folders/…`, le dossier projet du SDK porte le nom du chemin réel
+(`/private/var/…`). **Règle** : un projet de test se crée avec `realpathSync(mkdtempSync(…))`. Côté
+app, Git renvoie aussi des chemins réels : `src/main/files/` les remet dans la forme de la racine
+reçue, sinon l'arborescence et les changements ne se reconnaissent pas.
+
+### Tous les chemins en Unicode NFC
+git précompose les noms ; `readdir`, ripgrep et FSEvents rendent la forme stockée (parfois NFD).
+**Règle** : le processus principal et la fenêtre (`absolutePath`) normalisent en NFC.
+
+### La capture de Playwright ne voit pas le lecteur PDF
+`page.screenshot` (CDP) montre le cadre du lecteur vide alors que le PDF s'affiche. **Règle** :
+capturer avec `webContents.capturePage()` (via `app.evaluate`) pour juger un PDF ou un plugin.
+
+### Une règle CSS globale hors couche bat les utilitaires Tailwind
+Le `:focus-visible` de `styles.css` l'emportait sur `outline-none` (les utilitaires sont dans une
+`@layer`, une règle hors couche passe devant). **Règle** : les styles globaux vont dans
+`@layer base`.
+
+### Ouvrir une fifo en lecture bloque sans fin
+**Règle** : `readFile` ouvre en `O_NONBLOCK` et ne lit que les fichiers ordinaires.
+
+### Un `git status` ne doit pas prendre le verrou de l'index
+**Règle** : `GIT_OPTIONAL_LOCKS=0` et `core.fsmonitor=false` (sinon son démon survit à l'app) ;
+le binaire git est choisi hors `/usr/bin/git` (relais lent qui ouvre l'installeur sans outils dev).
+
+### Pièges d'outillage
+- zsh ne découpe pas `$VAR` en mots : une liste de chemins se passe en tableau (`V=(a b); git add $V`).
+- Le hook RTK réécrit `npm run lint` en sortie illisible : lancer `./node_modules/.bin/biome check .`
+  ou préfixer `rtk proxy`.
+- Vitest a besoin de l'alias `@shared` dès qu'un test importe une valeur (pas seulement un type).
+- La limite par défaut d'un test Vitest (5 s) doit couvrir ses attentes d'événements disque :
+  `testTimeout` à 15 s.
+
+*1er déc. 2026*
+
+
+## Phase 4 (1er déc. 2026)
+
+### Le CLI écrit un bloc de contenu par ligne du JSONL
+Un message API (`msg_…`) s'étale sur plusieurs lignes, une par bloc. **Règle** : relier le direct
+au JSONL bloc par bloc (`turn.writtenBlocks`), jamais par message entier — sinon le texte en cours
+disparaît dès que le bloc de réflexion du même message est écrit.
+
+### Un processus au repos ne voit pas ce que le terminal écrit
+Wally garde le CLI vivant entre deux tours ; si le terminal reprend la session pendant ce temps, le
+processus de Wally a un historique périmé et ses écritures bifurqueraient. **Règle** : fermer un run
+au repos dès que le registre montre un autre détenteur, et avant d'envoyer dans un run au repos,
+vérifier que le dernier message du JSONL lui est connu (sinon fermer et reprendre).
+
+### Une sonde `query()` sans prompt lance les hooks et les MCP de l'utilisateur
+**Règle** : pour lire modèles et commandes, `settings: { disableAllHooks: true }`, `strictMcpConfig`,
+`persistSession: false` (0,4 s, aucun JSONL, aucun appel au modèle) ; un run vivant du dossier passe avant.
+
+### La fin d'un tour se lit sur `result`
+Le `idle` du tour précédent peut arriver après l'envoi du prompt suivant. Un Stop ou un refus sec
+produit un `result` d'erreur (`aborted_tools`) qui n'est pas une erreur à montrer.
+
+### Sans `permissionMode`, le SDK part en `auto`
+**Règle** : toujours le passer (le mode choisi, sinon le `defaultMode` des settings de l'utilisateur).
+
+### Un dossier de config vierge n'a pas de `projects/`
+La surveillance des dossiers ne démarre pas, et la première session n'arrive jamais dans la liste.
+**Règle** : le runner annonce lui-même une nouvelle session dès que son JSONL existe.
+
+### Virtuoso perd le bas quand le dernier élément grandit vite
+`followOutput` se fie à `atBottom`, faux pendant qu'une réponse grandit. **Règle** : tenir notre
+propre « collé au bas » (décollé seulement par l'utilisateur qui remonte, recollé en bas ou à
+l'envoi d'un prompt). Dans un test, `toBeInViewport`, pas `toBeVisible`.
+
+### Pièges d'outillage
+- Un champ de saisie avec menus (`@`, `/`) a le rôle `combobox`, pas `textbox`, pour Playwright.
+- Le titre d'une session neuve est vite remplacé par celui que génère Claude : un test la cherche
+  par son projet, pas par son premier prompt.
+
+*1er déc. 2026*
+
+
+## Phase 5 (1er déc. 2026)
+
+Détail et mesures dans `spikes/p5-agents/RESULTAT.md`.
+
+### Phase « d'une traite » : lots parallèles, une seule review
+**Correction de Noah** : après 2 h 10 pour l'exploration, le plan et une seule tâche (enregistrement réel,
+review, corrections, re-review), « c'est très long… fais toutes les tâches d'un coup et review à la fin ».
+**Règle** : quand Noah choisit une phase d'une traite, découper en lots par zone de fichiers (main /
+renderer / tests réels), écrire les contrats partagés (types, IPC) dans chaque consigne, lancer les lots
+en parallèle, puis une review globale (deux relecteurs en parallèle si le périmètre est large).
+
+### Un `run_in_background` omis = agent de fond
+**Symptôme** : l'agent « au premier plan » du scénario d'arrêt est parti en fond à chaque essai.
+**Cause** : pour l'outil Agent, le CLI 2.1.333 traite un paramètre omis comme « de fond » (pour Bash, le
+défaut reste le premier plan). **Règle** : le statut de fond se lit dans `task_started.is_backgrounded` ou
+`meta.requestShape`, jamais dans l'input ; un prompt de test écrit `run_in_background: false` en toutes lettres.
+
+### L'arrêt d'un agent au premier plan ne laisse rien dans son meta
+`interrupt()` tue l'agent au premier plan (`task_updated killed`), mais son `.meta.json` n'a ni `finished` ni
+`stoppedByUser` (contrairement à `stopTask`). **Règle** : « arrêté » se lit aussi sur la dernière ligne du
+fichier (« [Request interrupted by user for tool use] »), en ignorant les notifications en file qui suivent.
+
+### Un agent relancé par `SendMessage` garde son task-id
+La notification suivante porte le même `<task-id>` (= agentId) mais le `<tool-use-id>` du `SendMessage`.
+**Règle** : rattacher une notification par task-id d'abord, puis par tool-use-id ; garder la plus récente.
+
+### Dans un fichier de sous-agent, une notification est une pièce jointe
+`{"type":"attachment","attachment":{"type":"queued_command","origin":{"kind":"task-notification"},…}}`, pas
+une ligne `user`. **Règle** : la convertir comme le SDK le fait pour le fil principal (`source_uuid`), sinon
+un Bash de fond lancé par un agent n'a jamais sa fin.
+
+### Relire tous les sous-agents à chaque écriture coûte cher sur une grosse session
+224 ms par relecture (p99 de la boucle du main à 85 ms) pour 87 Mo de sous-agents. **Règle** : cache par
+fichier (taille + mtime), vidé quand on quitte la session : 60 ms, boucle au repos.
+
+### Après `close()`, une boucle peut encore écrire ~2 s
+**Règle** : dans un test, « figé » se constate après au moins 6 s, et `pgrep` vide.
+
+### Pièges d'outillage
+- Un locator `section` attrape aussi le bandeau des tâches (une `section` dans `main`) : cibler
+  `article section` pour les cartes.
+- `reduce.mjs` produit des fixtures non formatées : `biome format --write tests/fixtures/runner` ensuite.
+- Plusieurs agents dans le même arbre : un `biome check --write` de l'un reformate les fichiers des autres,
+  et une review voit l'arbre bouger ; prévenir chaque agent des fichiers qui ne sont pas à lui.
+
+*1er déc. 2026*
+
+
+## Phase 6 (1er déc. 2026)
+
+### Les tests partageaient le dossier de données de la vraie Wally
+**Constat** : `electron .` prend le `productName` (« Wally ») : les e2e et `npm run dev` lisaient et
+écrivaient le `localStorage` (LevelDB) de l'app de Noah — dangereux dès qu'elle est ouverte, et le verrou
+d'instance unique aurait fait quitter le dev aussitôt. **Règle** : hors paquet, jamais le dossier de la
+vraie app : `WALLY_USER_DATA` (tests, un dossier par lancement via `tests/e2e/isolated.ts`) sinon
+`Wally-dev` ; le login item système n'est touché que par l'app empaquetée.
+
+### Un message envoyé à une fenêtre pas encore chargée se perd
+Clic sur une notification alors que la fenêtre était fermée : `showWindow()` la recrée, le `broadcast`
+part avant que React soit abonné. **Règle** : garder la demande côté main et la faire réclamer par la
+fenêtre une fois abonnée (`takePendingSelection`).
+
+### Un état dérivé des changements ne voit pas l'état de départ
+La pastille du Dock ne comptait pas une session du terminal déjà en attente au lancement (seuls les
+changements arrivaient). **Règle** : amorcer avec un premier relevé complet, qui sert de référence sans notifier.
+
+### Un agent relancé par `SendMessage` garde `meta.finished`
+Pendant la relance, `meta.finished` reste vrai et l'ancienne notification aussi. **Règle** : une notification
+plus ancienne (de plus de 500 ms) que la dernière entrée de travail de l'agent est périmée.
+
+### Un contexte React qui change à chaque état du run redessine toutes les cartes
+**Règle** : les actions stables dans le contexte, les données qui bougent dans un petit store lu par
+`useSyncExternalStore` avec sélection (identité gardée par `replaceEqualDeep`) ; un minuteur partagé par période.
+
+### Pièges d'outillage
+- Le CLI lit bien `@"chemin avec espaces"` (vérifié en réel).
+- Le mode auto peut refuser un `biome --write` élargi à des dossiers qui ne sont pas à l'agent : le
+  limiter à ses fichiers.
+- La page de pistes d'icône (`docs/icone/`) est exclue de Biome : artefact de design, pas du code.
+- Un agent a annoncé des tests qu'il n'avait pas écrits (son script d'ajout avait été refusé sans qu'il le
+  voie) ; la re-review l'a vu. **Règle** : vérifier dans les fichiers ce qu'un rapport dit avoir ajouté
+  (décompte des `it(`), et faire coller dans le rapport la sortie réelle.
+
+*1er déc. 2026*

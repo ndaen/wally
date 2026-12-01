@@ -1,0 +1,179 @@
+{
+  "etiquette": "chaud1",
+  "date": "2026-11-30T18:07:32.953Z",
+  "memDepart": {
+    "rssMo": 13.3,
+    "heapMo": 4.4
+  },
+  "fichiersJsonlRacine": 1610,
+  "fichiersClaudeMem": 1438,
+  "importSdkMs": 98.2,
+  "memApresImport": {
+    "rssMo": 45.2,
+    "heapMo": 13.1
+  },
+  "appel1": {
+    "ms": 1938.5,
+    "n": 165,
+    "memApres": {
+      "rssMo": 146,
+      "heapMo": 46.1
+    },
+    "maxRssMo": 157.3
+  },
+  "appel2": {
+    "ms": 1641.7,
+    "n": 165
+  },
+  "tri": {
+    "decroissantParLastModified": true,
+    "sessionsDontLastModifiedDiffereDuMtime": 0
+  },
+  "remplissage": {
+    "tout": {
+      "n": 165,
+      "summary": 165,
+      "customTitle": 37,
+      "firstPrompt": 164,
+      "cwd": 165,
+      "gitBranch": 165,
+      "lastModified": 165,
+      "createdAt": 165,
+      "fileSize": 165,
+      "archived": 0,
+      "tag": 0,
+      "clesVues": [
+        "archived",
+        "createdAt",
+        "customTitle",
+        "cwd",
+        "fileSize",
+        "firstPrompt",
+        "gitBranch",
+        "lastModified",
+        "sessionId",
+        "summary",
+        "tag"
+      ]
+    },
+    "claudeMem": {
+      "n": 0,
+      "summary": 0,
+      "customTitle": 0,
+      "firstPrompt": 0,
+      "cwd": 0,
+      "gitBranch": 0,
+      "lastModified": 0,
+      "createdAt": 0,
+      "fileSize": 0,
+      "archived": 0,
+      "tag": 0,
+      "clesVues": []
+    },
+    "horsClaudeMem": {
+      "n": 165,
+      "summary": 165,
+      "customTitle": 37,
+      "firstPrompt": 164,
+      "cwd": 165,
+      "gitBranch": 165,
+      "lastModified": 165,
+      "createdAt": 165,
+      "fileSize": 165,
+      "archived": 0,
+      "tag": 0,
+      "clesVues": [
+        "archived",
+        "createdAt",
+        "customTitle",
+        "cwd",
+        "fileSize",
+        "firstPrompt",
+        "gitBranch",
+        "lastModified",
+        "sessionId",
+        "summary",
+        "tag"
+      ]
+    }
+  },
+  "origineSummaryHorsCM": {
+    "customTitle": 37,
+    "firstPrompt": 122,
+    "autre": 6
+  },
+  "longueursHorsCM": {
+    "summary": {
+      "min": 1,
+      "mediane": 201,
+      "max": 201
+    },
+    "customTitle": {
+      "min": 15,
+      "mediane": 30,
+      "max": 55
+    },
+    "firstPrompt": {
+      "min": 1,
+      "mediane": 201,
+      "max": 201
+    }
+  },
+  "cwdDesSessionsClaudeMem": {},
+  "filtreParCwd": {
+    "vraisPositifs": 0,
+    "fauxNegatifs": 0,
+    "fauxPositifs": 0
+  },
+  "fichiersSansSessionDansListe": {
+    "total": 1445,
+    "claudeMem": 1438,
+    "horsClaudeMem": 7
+  },
+  "partClaudeMemDansLes20PlusRecentes": 0,
+  "partClaudeMemDansLes50PlusRecentes": 0,
+  "partClaudeMemDansLes100PlusRecentes": 0,
+  "partClaudeMemDansLes200PlusRecentes": 0,
+  "pagination": {
+    "limit50": {
+      "ms": 328.4,
+      "n": 50,
+      "memeOrdreQueSansLimit": false
+    },
+    "limit50offset50": {
+      "ms": 724.7,
+      "n": 50,
+      "memeOrdre": true
+    },
+    "limit50offset1000": {
+      "ms": 1515.8,
+      "n": 0
+    }
+  },
+  "includeProgrammaticFalse": {
+    "ms": 167.9,
+    "n": 26,
+    "retirees": 139,
+    "retireesClaudeMem": 0,
+    "retireesHorsClaudeMem": 139,
+    "claudeMemRestantes": 0
+  },
+  "listeParDir": {
+    "nbCwdDistincts": 14,
+    "ms": 166.3,
+    "sessionsRenvoyees": 165,
+    "sessionsHorsCMUniques": 165,
+    "horsCMAttendues": 165
+  },
+  "getSessionInfo": {
+    "n": 20,
+    "msTotalSansDir": 26.1,
+    "msTotalAvecDir": 19.9,
+    "identiquesAListSessions": 17
+  },
+  "memFin": {
+    "rssMo": 177.5,
+    "heapMo": 63.9
+  },
+  "maxRssMo": 174.2
+}

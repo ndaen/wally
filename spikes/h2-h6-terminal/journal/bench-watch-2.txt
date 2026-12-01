@@ -1,0 +1,8 @@
+120 lignes écrites (1 sur 10 fait ~300 Ko)
+chokidar                     vues=120  médiane=0.4 ms  p95=39.8 ms  max=174.7 ms  lectures partielles=0
+   lentes (>20 ms) : #6=88ms #38=140ms #72=134ms #78=154ms #111=175ms #116=40ms
+fs.watch(fichier)            vues=120  médiane=0.3 ms  p95=1 ms  max=1.8 ms  lectures partielles=0
+fs.watch(dossier, récursif)  vues=120  médiane=11.5 ms  p95=14 ms  max=34.5 ms  lectures partielles=0
+   lentes (>20 ms) : #38=30ms #72=22ms #78=28ms #116=23ms #117=35ms
+stat 20 ms                   vues=120  médiane=10.8 ms  p95=19.9 ms  max=20.4 ms  lectures partielles=0
+   lentes (>20 ms) : #19(gros)=20ms #22=20ms #38=20ms #87=20ms #100=20ms

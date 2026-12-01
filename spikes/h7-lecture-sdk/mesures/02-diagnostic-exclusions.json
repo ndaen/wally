@@ -1,0 +1,179 @@
+{
+  "stats": {
+    "claudeMem": {
+      "listee=false": 1438,
+      "taille0=false": 1438,
+      "premiereLigne.type=queue-operation": 1438,
+      "premiereLigne.isSidechain=false": 1438,
+      "entrypoint=sdk-cli": 1420,
+      "aDesUser=true": 1420,
+      "aDesAssistant=false": 1437,
+      "aParentUuid=true": 1438,
+      "aContinuedIn=false": 1438,
+      "entrypoint=(absent)": 18,
+      "aDesUser=false": 18,
+      "aDesAssistant=true": 1
+    },
+    "horsClaudeMem": {
+      "listee=true": 155,
+      "taille0=false": 162,
+      "premiereLigne.type=last-prompt": 13,
+      "premiereLigne.isSidechain=false": 162,
+      "entrypoint=cli": 31,
+      "aDesUser=true": 158,
+      "aDesAssistant=false": 162,
+      "aParentUuid=true": 162,
+      "aContinuedIn=false": 158,
+      "premiereLigne.type=mode": 15,
+      "premiereLigne.type=queue-operation": 125,
+      "entrypoint=sdk-ts": 9,
+      "premiereLigne.type=ai-title": 3,
+      "aDesUser=false": 4,
+      "listee=false": 7,
+      "aContinuedIn=true": 4,
+      "entrypoint=sdk-cli": 122,
+      "premiereLigne.type=derived-from": 6
+    }
+  },
+  "horsClaudeMemExclues": [
+    {
+      "groupe": "horsClaudeMem",
+      "id": "6ea00c28",
+      "taille": 3257571,
+      "premiereType": "last-prompt",
+      "sidechain": false,
+      "entrypoint": "cli",
+      "typesEntrees": [
+        "atis-latch",
+        "attachment",
+        "file-history-snapshot",
+        "last-prompt",
+        "mode",
+        "permission-mode",
+        "user"
+      ],
+      "nbLignesTete": 14
+    },
+    {
+      "groupe": "horsClaudeMem",
+      "id": "279ec34d",
+      "taille": 3143,
+      "premiereType": "mode",
+      "sidechain": false,
+      "entrypoint": "cli",
+      "typesEntrees": [
+        "attachment",
+        "continued-in",
+        "cost-state",
+        "data-flow-records",
+        "last-prompt",
+        "mode",
+        "permission-mode",
+        "system"
+      ],
+      "nbLignesTete": 11
+    },
+    {
+      "groupe": "horsClaudeMem",
+      "id": "9bc7b3b4",
+      "taille": 1905115,
+      "premiereType": "queue-operation",
+      "sidechain": false,
+      "entrypoint": "sdk-ts",
+      "typesEntrees": [
+        "attachment",
+        "queue-operation",
+        "user"
+      ],
+      "nbLignesTete": 9
+    },
+    {
+      "groupe": "horsClaudeMem",
+      "id": "66794162",
+      "taille": 2456,
+      "premiereType": "mode",
+      "sidechain": false,
+      "entrypoint": "cli",
+      "typesEntrees": [
+        "cost-state",
+        "data-flow-records",
+        "last-prompt",
+        "mode",
+        "permission-mode",
+        "system"
+      ],
+      "nbLignesTete": 9
+    },
+    {
+      "groupe": "horsClaudeMem",
+      "id": "edd67f72",
+      "taille": 2482,
+      "premiereType": "mode",
+      "sidechain": false,
+      "entrypoint": "cli",
+      "typesEntrees": [
+        "cost-state",
+        "data-flow-records",
+        "last-prompt",
+        "mode",
+        "permission-mode",
+        "system"
+      ],
+      "nbLignesTete": 9
+    },
+    {
+      "groupe": "horsClaudeMem",
+      "id": "75ecc4e2",
+      "taille": 12121331,
+      "premiereType": "last-prompt",
+      "sidechain": false,
+      "entrypoint": "cli",
+      "typesEntrees": [
+        "atis-latch",
+        "attachment",
+        "file-history-snapshot",
+        "last-prompt",
+        "mode",
+        "permission-mode",
+        "user"
+      ],
+      "nbLignesTete": 10
+    },
+    {
+      "groupe": "horsClaudeMem",
+      "id": "a8701540",
+      "taille": 50177,
+      "premiereType": "last-prompt",
+      "sidechain": false,
+      "entrypoint": "cli",
+      "typesEntrees": [
+        "attachment",
+        "cost-state",
+        "data-flow-records",
+        "last-prompt",
+        "mode",
+        "permission-mode",
+        "relocated",
+        "system",
+        "user"
+      ],
+      "nbLignesTete": 19
+    }
+  ],
+  "claudeMemExcluesMotifs": {
+    "sidechain=false | premiere=queue-operation | types=api-request-shape,atis-latch,attachment,queue-operation,user": 770,
+    "sidechain=false | premiere=queue-operation | types=api-request-shape,atis-latch,attachment,data-flow-records,queue-operation,user": 318,
+    "sidechain=false | premiere=queue-operation | types=atis-latch,attachment,data-flow-records,queue-operation,user": 98,
+    "sidechain=false | premiere=queue-operation | types=atis-latch,attachment,queue-operation,user": 172,
+    "sidechain=false | premiere=queue-operation | types=api-request-blob,api-request-shape,atis-latch,attachment,queue-operation,user": 23,
+    "sidechain=false | premiere=queue-operation | types=attachment,queue-operation,user": 26,
+    "sidechain=false | premiere=queue-operation | types=queue-operation": 18,
+    "sidechain=false | premiere=queue-operation | types=api-request,api-request-blob,api-request-shape,atis-latch,attachment,queue-operation,user": 1,
+    "sidechain=false | premiere=queue-operation | types=api-request-shape,atis-latch,attachment,last-prompt,queue-operation,user": 6,
+    "sidechain=false | premiere=queue-operation | types=queue-operation,user": 1,
+    "sidechain=false | premiere=queue-operation | types=api-request-shape,atis-latch,attachment,data-flow-records,last-prompt,queue-operation,user": 2,
+    "sidechain=false | premiere=queue-operation | types=atis-latch,attachment,last-prompt,queue-operation,user": 1,
+    "sidechain=false | premiere=queue-operation | types=api-request,api-request-blob,api-request-shape,assistant,atis-latch,attachment,last-prompt,queue-operation,user": 1,
+    "sidechain=false | premiere=queue-operation | types=api-request-blob,api-request-shape,atis-latch,attachment,data-flow-records,queue-operation,user": 1
+  }
+}

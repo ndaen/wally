@@ -1,0 +1,413 @@
+[
+  {
+    "type": "user",
+    "uuid": "6b71de97-26dd-4380-9cc9-a5fe435108be",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "Voici une petite image. Fais exactement ceci, dans l'ordre et sans rien d'autre : 1) dans un SEUL message, lance en parallèle deux appels Bash : `seq 1 40000` et `echo fixture-ok` ; 2) lis avec l'outil Read le fichier /Users/demo/wally-fixture-sandbox/absent.txt (il n'existe pas) ; 3) réponds en une seule phrase en donnant la couleur dominante de l'image."
+        },
+        {
+          "type": "image",
+          "source": {
+            "type": "base64",
+            "media_type": "image/png",
+            "data": "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEUlEQVR4nGO4IyKCFTEMLQkAmD9BAZzFjLYAAAAASUVORK5CYII="
+          }
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:42.284Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "a758bf62-7be6-4bfc-bee4-3443c49c4ddd",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkLjkEB1HJiPwFsGD37",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "thinking",
+          "thinking": "I'm working through the request: run two Bash commands in parallel, `seq 1 40000` and `echo fixture-ok`, then try to read a file that doesn't exist, and finally describe the image's dominant color in one sentence. I'm looking at the image now and it appears to be a small red square, though I'm not fully sure how clearly I can see it.\n\nI'm settling the image as red, then running the two Bash calls together in one block. The file read comes after, since the user wants the steps in order.\n\n",
+          "signature": "CAQSjQoKEAgUGAI4AUIIdGhpbmtpbmcSDCECVzvhzhA8fR56lxoMmqCS6huji475kfwbIjB/kDkeeASXbb7xs7qnxFAGylzRTVmEpzM6DM00nFUd92ITpp3M1VjL9Q3V4oxS6qsqqglY6kejSqPrbWACs8ehePgz6q2DWepv1nIIsRoIh4ZmFM3EYtwQ5SiKaNUrCdjVbiV5vKhJCrj9d0svW+99q+aGLMZGvwlOSoyazhqyuD1TxEi3K/2wG/77ZWn+vjsQJLzKAecw7xS0b+ZERTZ5rowS0pVjqi3xjdQ5um7XdeMkCuo9eNlqKedNtScul3XDPPGRWYmZ4tKFwJkZiZDvgStDKc/+91awRhD0Jr2DeWK0j7hY0YTkJTqf81j/nTGeHHdxLMrmb2vB7hF1i4/d4F+Gq0bPIZZgYRI60FSDLg0sk7TI8jd3VEZI5Iit8HPTtSKWN3gXKNOIH+Gvcn6spL1PoagxIyUdC/p9j/OR4pRc8dd1lg/XeD+ZLS38xCAAmMFpqh0Zd76AbxKZ1ii5fdJKUGBzcdbRhth4btjyUIBmw2yf1p8SiKXgXUl1cUnxXKVMxQ83DqhPtCpXLg6Rb4mesyQgYrBugpKcl3gGvFFcXQvs6sEMB34yqVAcXJPSdQmQKWgSQu5E4wiWMorg911yjXcAZf2jlU4HKWZXVqLn30B8DVwAKOmkJn4c5Gdi0SEUFY/NU2xxHdTEsF/xV7w9PPZkeB+/4eD7ZnsJLvi+c6elNWxPhwEC4zj2EHut711mg72ZddNlVEmpmD+YJRW4kKnu0TyQoytkSqB0QczK7cYtir9A+WN80Kybl+JquLx5CBmqtDYrAs3uKDsqQ3seBIhZW1AgesM/0uoQD6blUwJhoxRAHhsKvUNQXPTBl19I88WCuftWKnpkKjdlJmVpHXMQvM3yW1mVpfEXz2W64XIWfs6tcLngQSc/yVL/I3Rt8JWf0Fad0OLbc8eYO/xW26IVZ0gLwX6FshkY6U6V/3D2TYTz9uJ20jlWz7ElWrf+7/rhqJLqZ4gu2D1S22v9lC5DzCe5YSiLkKErebyzi/6BJmqyaFPj6KS8zCwdf4hno8FTtjoCPiUvubG9c74rvLBUnQEkC70918ty6Kx30TqLrcndDOnl0B8W4VyrYpzfaU47WDPYd+2/0gmLrNjnadI6aGIkHMoz8ApJEWbvzla/j4BivTVIs6A3uHH9RYf7opiPfqPrevnxioh2KI52/2HC9JGgh5nd5OzCODFHfNYxhBFwRQnH0K33+vAM3GAql1LCzu4iUnPBT8t2HunRVlNcxqIgtgSgj1DrVYnpGOIkDYA2s5Sc9Q6OaFGab57ItVz8UBqsxjupGzJG1d44fqtyRj9MQLsj0LukT6CYqUYLJCJRRJtfEJ8QspE1yfw7vEzxAlPd3mLX1QpnrV6glBsxHr5XH4mFFdf6l48AKKF1CUb8/m/ietzPD9XLIvEX39+b0DrhU6UD6BEMtMGIdP7WdWoQQ936bdlKPxctML542I3JuOQLU5XpNHJr/iKz//qezdS2AjNsBy/amC1kme3BeFhucZvTIuZRC1ocEuOXWOCt2bsO+/VPORlxZ8K1reDFO+j8s6kjd6B+Gm+hjCYubk9z+SAFTLes3r2kYmluhXUNmNpnOpJurnLNkHylXwNsUuv8Ji+h1HI/+YcLBDi8M7t59famJ4s28PDxa4llhHPA4I7Rf64YAQ=="
+        }
+      ],
+      "container": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 15652,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 403,
+        "output_tokens_details": {
+          "thinking_tokens": 235
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 15652,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 403,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 15652,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 15652
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:45.638Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "be02b4cf-f46a-48d2-8205-908bf490ae28",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkLjkEB1HJiPwFsGD37",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_01RbgxqKpedsg5i6FFjb8RtJ",
+          "name": "Bash",
+          "input": {
+            "command": "seq 1 40000",
+            "description": "Print numbers 1 to 40000"
+          },
+          "caller": {
+            "type": "direct"
+          }
+        }
+      ],
+      "container": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 15652,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 403,
+        "output_tokens_details": {
+          "thinking_tokens": 235
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 15652,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 403,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 15652,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 15652
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:45.643Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "5f4bfe62-53e4-4855-8082-4ebbea85e8fa",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkLjkEB1HJiPwFsGD37",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_01FX5F5jQULo9vimHoRzV2LL",
+          "name": "Bash",
+          "input": {
+            "command": "echo fixture-ok",
+            "description": "Echo fixture-ok marker"
+          },
+          "caller": {
+            "type": "direct"
+          }
+        }
+      ],
+      "container": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 15652,
+        "cache_read_input_tokens": 0,
+        "output_tokens": 403,
+        "output_tokens_details": {
+          "thinking_tokens": 235
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 15652,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 403,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 15652,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 15652
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:45.672Z"
+  },
+  {
+    "type": "user",
+    "uuid": "953510cd-f9e9-4256-849a-71b0edaf76c1",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "tool_use_id": "toolu_01FX5F5jQULo9vimHoRzV2LL",
+          "type": "tool_result",
+          "content": "fixture-ok",
+          "is_error": false
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:46.591Z"
+  },
+  {
+    "type": "user",
+    "uuid": "e180de7a-4445-4dbb-9f9c-24308fd31f3e",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "tool_use_id": "toolu_01RbgxqKpedsg5i6FFjb8RtJ",
+          "type": "tool_result",
+          "content": "<persisted-output>\nOutput too large (223.5KB). Full output saved to: /Users/demo/.claude/projects/-Users-demo-wally-fixture-sandbox/6ab96756-bf3e-4116-aa88-c26242051c69/tool-results/bomq9upu8.txt\n\nPreview (first 2KB):\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n101\n102\n103\n104\n105\n106\n107\n108\n109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n124\n125\n126\n127\n128\n129\n130\n131\n132\n133\n134\n135\n136\n137\n138\n139\n140\n141\n142\n143\n144\n145\n146\n147\n148\n149\n150\n151\n152\n153\n154\n155\n156\n157\n158\n159\n160\n161\n162\n163\n164\n165\n166\n167\n168\n169\n170\n171\n172\n173\n174\n175\n176\n177\n178\n179\n180\n181\n182\n183\n184\n185\n186\n187\n188\n189\n190\n191\n192\n193\n194\n195\n196\n197\n198\n199\n200\n201\n202\n203\n204\n205\n206\n207\n208\n209\n210\n211\n212\n213\n214\n215\n216\n217\n218\n219\n220\n221\n222\n223\n224\n225\n226\n227\n228\n229\n230\n231\n232\n233\n234\n235\n236\n237\n238\n239\n240\n241\n242\n243\n244\n245\n246\n247\n248\n249\n250\n251\n252\n253\n254\n255\n256\n257\n258\n259\n260\n261\n262\n263\n264\n265\n266\n267\n268\n269\n270\n271\n272\n273\n274\n275\n276\n277\n278\n279\n280\n281\n282\n283\n284\n285\n286\n287\n288\n289\n290\n291\n292\n293\n294\n295\n296\n297\n298\n299\n300\n301\n302\n303\n304\n305\n306\n307\n308\n309\n310\n311\n312\n313\n314\n315\n316\n317\n318\n319\n320\n321\n322\n323\n324\n325\n326\n327\n328\n329\n330\n331\n332\n333\n334\n335\n336\n337\n338\n339\n340\n341\n342\n343\n344\n345\n346\n347\n348\n349\n350\n351\n352\n353\n354\n355\n356\n357\n358\n359\n360\n361\n362\n363\n364\n365\n366\n367\n368\n369\n370\n371\n372\n373\n374\n375\n376\n377\n378\n379\n380\n381\n382\n383\n384\n385\n386\n387\n388\n389\n390\n391\n392\n393\n394\n395\n396\n397\n398\n399\n400\n401\n402\n403\n404\n405\n406\n407\n408\n409\n410\n411\n412\n413\n414\n415\n416\n417\n418\n419\n420\n421\n422\n423\n424\n425\n426\n427\n428\n429\n430\n431\n432\n433\n434\n435\n436\n437\n438\n439\n440\n441\n442\n443\n444\n445\n446\n447\n448\n449\n450\n451\n452\n453\n454\n455\n456\n457\n458\n459\n460\n461\n462\n463\n464\n465\n466\n467\n468\n469\n470\n471\n472\n473\n474\n475\n476\n477\n478\n479\n480\n481\n482\n483\n484\n485\n486\n487\n488\n489\n490\n491\n492\n493\n494\n495\n496\n497\n498\n499\n500\n501\n502\n503\n504\n505\n506\n507\n508\n509\n510\n511\n512\n513\n514\n515\n516\n517\n518\n519\n520\n521\n522\n523\n524\n525\n526\n527\n...\n</persisted-output>",
+          "is_error": false
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:46.599Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "36e12c93-7011-4c08-9929-6789cb49f1ea",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkM42a7n1vCzX9D9FGM",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "tool_use",
+          "id": "toolu_01HMCibfsZvrs6gK46ai83qi",
+          "name": "Read",
+          "input": {
+            "file_path": "/Users/demo/wally-fixture-sandbox/absent.txt"
+          },
+          "caller": {
+            "type": "direct"
+          }
+        }
+      ],
+      "container": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 1718,
+        "cache_read_input_tokens": 15652,
+        "output_tokens": 73,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 1718,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 73,
+            "cache_read_input_tokens": 15652,
+            "cache_creation_input_tokens": 1718,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 1718
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:47.334Z"
+  },
+  {
+    "type": "user",
+    "uuid": "bcafe526-eb61-4631-a74b-dff57066c6dd",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "tool_result",
+          "content": "File does not exist. Note: your current working directory is /Users/demo/wally-fixture-sandbox.",
+          "is_error": true,
+          "tool_use_id": "toolu_01HMCibfsZvrs6gK46ai83qi"
+        }
+      ]
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:47.408Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "c8786d11-9f2a-4a18-95a6-c19ef294d215",
+    "session_id": "6ab96756-bf3e-4116-aa88-c26242051c69",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkM7Mjonx1oiqwzshT9",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "La couleur dominante de l'image est le rouge."
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 144,
+        "cache_read_input_tokens": 17370,
+        "output_tokens": 19,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 144,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 19,
+            "cache_read_input_tokens": 17370,
+            "cache_creation_input_tokens": 144,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 144
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:47.981Z"
+  }
+]

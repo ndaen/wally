@@ -1,0 +1,181 @@
+{
+  "label": "E3-cli-p-reprise",
+  "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+  "linesBefore": 85,
+  "linesAfter": 102,
+  "appendOnly": true,
+  "newEntries": [
+    {
+      "i": 85,
+      "type": "data-flow-incomplete",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "keys": "codes,sessionId,type,v"
+    },
+    {
+      "i": 86,
+      "type": "queue-operation",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "operation": "enqueue",
+      "keys": "operation,sessionId,timestamp,type"
+    },
+    {
+      "i": 87,
+      "type": "queue-operation",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "operation": "dequeue",
+      "keys": "operation,sessionId,timestamp,type"
+    },
+    {
+      "i": 88,
+      "type": "user",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "7105a09c",
+      "parentUuid": "cdd50896",
+      "isSidechain": false,
+      "userType": "external",
+      "content": "text:\"Quel code ? Juste le code.\"",
+      "permissionMode": "auto",
+      "keys": "cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,message,parentUuid,permissionMode,promptId,promptSource,rowSource,sentAtMs,sessionId,timestamp,turnOrigin,turnPosition,turnPromptId,type,userType,uuid,version"
+    },
+    {
+      "i": 89,
+      "type": "attachment",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "c90a7462",
+      "parentUuid": "7105a09c",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "deferred_tools_delta",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 90,
+      "type": "attachment",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "a323b92e",
+      "parentUuid": "c90a7462",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "mcp_instructions_delta",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 91,
+      "type": "attachment",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "f9e62c8a",
+      "parentUuid": "a323b92e",
+      "isSidechain": false,
+      "userType": "external",
+      "attachment": "total_tokens_reminder",
+      "keys": "attachment,cwd,dataFlowOn,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 92,
+      "type": "api-request-blob",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "content": "text:\"78 deferred tools are available again in this session (announced earli\"",
+      "keys": "hash,message,sessionId,type"
+    },
+    {
+      "i": 93,
+      "type": "api-request",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "version": "2.1.332",
+      "keys": "cacheControl,echoWireToolInputs,id,keep,params,querySource,requestDigest,sessionId,shapeHash,tail,thread,timestamp,type,version"
+    },
+    {
+      "i": 94,
+      "type": "data-flow-records",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "keys": "records,sessionId,type,v"
+    },
+    {
+      "i": 95,
+      "type": "assistant",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "entrypoint": "sdk-cli",
+      "version": "2.1.332",
+      "uuid": "71a5ae78",
+      "parentUuid": "f9e62c8a",
+      "isSidechain": false,
+      "userType": "external",
+      "content": "text:\"Je n'ai que le code WALLY-H1-A dans cette conversation.\"",
+      "model": "claude-haiku-5-5",
+      "keys": "apiBlockIndex,cwd,dataFlowOn,effort,entrypoint,gitBranch,isSidechain,madeBy,message,parentUuid,perTurnEffort,promptCacheRequested,requestId,requestRef,requestedModel,serverClassifierRequest,sessionId,timestamp,type,userType,uuid,version"
+    },
+    {
+      "i": 96,
+      "type": "last-prompt",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "lastPrompt": "Quel code ? Juste le code.",
+      "keys": "lastPrompt,leafUuid,sessionId,type"
+    },
+    {
+      "i": 97,
+      "type": "ai-title",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "aiTitle": "Code WALLY-H1-A mémorisé",
+      "keys": "aiTitle,sessionId,type"
+    },
+    {
+      "i": 98,
+      "type": "mode",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "mode": "normal",
+      "keys": "mode,sessionId,type"
+    },
+    {
+      "i": 99,
+      "type": "permission-mode",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "permissionMode": "auto",
+      "keys": "permissionMode,sessionId,type"
+    },
+    {
+      "i": 100,
+      "type": "atis-latch",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "keys": "atis,sessionId,type"
+    },
+    {
+      "i": 101,
+      "type": "cost-state",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "keys": "hasUnknownModelCost,modelUsage,sessionId,startTime,totalAPIDuration,totalAPIDurationWithoutRetries,totalCostUSD,totalDuration,totalLinesAdded,totalLinesRemoved,totalToolDuration,type"
+    }
+  ],
+  "sessionIdsInFile": [
+    "1a9908c4-2813-4906-908a-8f22060f1034",
+    null
+  ],
+  "project": {
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl": {
+      "size": 479883,
+      "lines": 55,
+      "sha": "a8c376375326783c"
+    },
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl": {
+      "size": 543690,
+      "lines": 102,
+      "sha": "d07d782f5dae9a98"
+    },
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl": {
+      "size": 445436,
+      "lines": 89,
+      "sha": "765a5d6bfe01e0fb"
+    },
+    "memory/": {
+      "dir": true,
+      "entries": []
+    }
+  }
+}

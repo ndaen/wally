@@ -1,0 +1,123 @@
+[
+  {
+    "type": "system",
+    "uuid": "0c465ee4-e88f-4b71-a6ba-b25a4fcdf87b",
+    "session_id": "67f3bf28-05c8-4a8c-8254-e6939dddfcdf",
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:27.943Z"
+  },
+  {
+    "type": "user",
+    "uuid": "a89e814e-f879-4b64-8f15-65c676907cd8",
+    "session_id": "67f3bf28-05c8-4a8c-8254-e6939dddfcdf",
+    "message": {
+      "role": "user",
+      "content": "This session is being continued from a previous conversation that ran out of context. The summary below covers the earlier portion of the conversation.\n\n<system-reminder>\n<tools-used-before-summary></tools-used-before-summary>\n</system-reminder>\nSummary:\n1. Primary Request and Intent:\n   - The user asked (in French) for the reply to contain only the word \"bonjour\". This was fulfilled.\n   - The user then ran `/rename` with the argument \"Fixture commandes\". The session was renamed to \"Fixture commandes\" successfully.\n\n2. Key Technical Concepts:\n   - Claude Code slash commands (`/rename`, which is a local command whose output is shown directly to the user).\n   - Environment: macOS (Darwin 27.0.0), zsh shell, working directory /Users/demo/wally-fixture-sandbox, not a git repository.\n\n3. Files and Code Sections:\n   - None were read, created, or modified.\n\n4. Errors and fixes:\n   - None.\n\n5. Problem Solving:\n   - No problems were encountered. Both requests were completed.\n\n6. All user messages:\n   - \"Réponds uniquement par le mot : bonjour\" (asked for a reply containing only the word \"bonjour\").\n   - A local `/rename` command with the args \"Fixture commandes\". This was recorded as a local command and was not a request for model work.\n\n7. Pending Tasks:\n   - None.\n\n8. Current Work:\n   - Nothing is in progress. The last action was the `/rename` command, which set the session name to \"Fixture commandes\".\n\n9. Optional Next Step:\n   - None. No further action is required unless the user asks for something new.\n\nIf you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: /Users/demo/.claude/projects/-Users-demo-wally-fixture-sandbox/67f3bf28-05c8-4a8c-8254-e6939dddfcdf.jsonl\nContinue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with \"I'll continue\" or similar. Pick up the last task as if the break never happened."
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "isCompactSummary": true,
+    "is_meta": true,
+    "timestamp": "2026-11-30T20:31:27.940Z"
+  },
+  {
+    "type": "user",
+    "uuid": "05c2ee8c-caac-4483-a995-b4eac933d955",
+    "session_id": "67f3bf28-05c8-4a8c-8254-e6939dddfcdf",
+    "message": {
+      "role": "user",
+      "content": "<command-name>/compact</command-name>\n            <command-message>compact</command-message>\n            <command-args></command-args>"
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "isCompletedLocalCommand": true,
+    "timestamp": "2026-11-30T20:31:24.239Z"
+  },
+  {
+    "type": "user",
+    "uuid": "51b6a17a-9848-4434-a300-b7563b7aabee",
+    "session_id": "67f3bf28-05c8-4a8c-8254-e6939dddfcdf",
+    "message": {
+      "role": "user",
+      "content": "<local-command-stdout>Compacted (ctrl+o to see full summary)</local-command-stdout>"
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "isCompletedLocalCommand": true,
+    "timestamp": "2026-11-30T20:31:28.061Z"
+  },
+  {
+    "type": "user",
+    "uuid": "ec6ef15c-bb41-4353-b660-aa80cbf6da3d",
+    "session_id": "67f3bf28-05c8-4a8c-8254-e6939dddfcdf",
+    "message": {
+      "role": "user",
+      "content": "Réponds uniquement par le mot : fin"
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:29.102Z"
+  },
+  {
+    "type": "assistant",
+    "uuid": "5bc8476b-46c3-460d-8ce2-c59e6334aa79",
+    "session_id": "67f3bf28-05c8-4a8c-8254-e6939dddfcdf",
+    "message": {
+      "model": "claude-haiku-5-5",
+      "id": "msg_011ChZkKmLShaYxydWUet4gS",
+      "type": "message",
+      "role": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "fin"
+        }
+      ],
+      "container": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "stop_details": null,
+      "usage": {
+        "input_tokens": 2,
+        "cache_creation_input_tokens": 4990,
+        "cache_read_input_tokens": 14475,
+        "output_tokens": 4,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "server_tool_use": {
+          "web_search_requests": 0,
+          "web_fetch_requests": 0
+        },
+        "service_tier": "standard",
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 4990,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "inference_geo": "global",
+        "iterations": [
+          {
+            "input_tokens": 2,
+            "output_tokens": 4,
+            "cache_read_input_tokens": 14475,
+            "cache_creation_input_tokens": 4990,
+            "cache_creation": {
+              "ephemeral_5m_input_tokens": 0,
+              "ephemeral_1h_input_tokens": 4990
+            },
+            "type": "message"
+          }
+        ],
+        "speed": "standard",
+        "fallback_credit": null
+      },
+      "input_transformations": [],
+      "diagnostics": null,
+      "context_management": null
+    },
+    "parent_tool_use_id": null,
+    "parent_agent_id": null,
+    "timestamp": "2026-11-30T20:31:30.227Z"
+  }
+]

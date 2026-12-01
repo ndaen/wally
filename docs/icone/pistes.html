@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wally — pistes d'icône</title>
+<style>
+  :root {
+    --app: #111214;
+    --panel: #151619;
+    --card: #17181b;
+    --line: #292b30;
+    --ink-strong: #ececef;
+    --ink: #d7d8dc;
+    --ink-body: #b9bbc0;
+    --ink-muted: #777a81;
+    --ink-faint: #60636a;
+    --accent: #8e7be9;
+    --accent-ink: #b7aaff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--app);
+    color: var(--ink);
+    font: 14px/1.6 -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 32px 64px; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 600; color: var(--ink-strong); letter-spacing: -0.01em; }
+  header p { margin: 6px 0 0; color: var(--ink-muted); }
+  h2 {
+    margin: 56px 0 16px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* Les trois pistes en grand */
+  .pistes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 36px; }
+  .piste {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 28px 24px 24px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .piste img { width: 256px; height: 256px; display: block; }
+  .piste .num { margin-top: 18px; font-size: 10px; letter-spacing: 0.11em; text-transform: uppercase; color: var(--accent-ink); font-weight: 600; }
+  .piste h3 { margin: 2px 0 6px; font-size: 18px; font-weight: 600; color: var(--ink-strong); }
+  .piste p { margin: 0; color: var(--ink-body); max-width: 30ch; }
+
+  /* Bandeaux de tailles */
+  .band { border-radius: 14px; padding: 28px 32px; }
+  .band.clair { background: linear-gradient(160deg, #f4f4f7, #e3e4ea); color: #3a3b40; }
+  .band.sombre { background: radial-gradient(120% 140% at 20% 0%, #2f2a52 0%, #15141d 55%, #0b0b0e 100%); }
+  .rangee { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 24px; }
+  .rangee + .rangee { margin-top: 18px; }
+  .rangee .nom { font-weight: 600; font-size: 13px; }
+  .band.clair .nom { color: #2b2c31; }
+  .band.sombre .nom { color: var(--ink); }
+  .tailles { display: flex; align-items: flex-end; gap: 36px; padding: 14px 24px; border-radius: 22px; width: max-content; }
+  .band.sombre .tailles {
+    /* Simulation du Dock : verre fumé, liseré clair */
+    background: rgba(40, 40, 46, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .band.clair .tailles { background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(0, 0, 0, 0.06); }
+  figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  figure img { display: block; }
+  figcaption { font-size: 11px; font-variant-numeric: tabular-nums; }
+  .band.clair figcaption { color: #8a8b92; }
+  .band.sombre figcaption { color: var(--ink-faint); }
+
+  footer { margin-top: 40px; color: var(--ink-faint); font-size: 12px; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12px; color: var(--accent-ink); }
+
+  @media (max-width: 900px) {
+    .pistes { grid-template-columns: 1fr; }
+    .tailles { gap: 20px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Wally — icône du Dock</h1>
+    <p>Trois pistes, à comparer en grand puis aux tailles où l'icône vit vraiment (Dock, Finder, menus).</p>
+  </header>
+
+  <section class="pistes" aria-label="Les trois pistes">
+    <article class="piste">
+      <img src="piste-1.svg" alt="Piste 1, Bulle">
+      <div class="num">Piste 1</div>
+      <h3>Bulle</h3>
+      <p>La conversation d'abord : une bulle-fenêtre sombre, comme l'app, où le fil de Claude devient lisible.</p>
+    </article>
+    <article class="piste">
+      <img src="piste-2.svg" alt="Piste 2, Paravent">
+      <div class="num">Piste 2</div>
+      <h3>Paravent</h3>
+      <p>Le W de Wally plié en quatre panneaux, comme les colonnes de l'app dépliées côte à côte.</p>
+    </article>
+    <article class="piste">
+      <img src="piste-3.svg" alt="Piste 3, Hublot">
+      <div class="num">Piste 3</div>
+      <h3>Hublot</h3>
+      <p>Wally regarde sans toucher : un hublot ouvert sur les sessions qui tournent dans le terminal.</p>
+    </article>
+  </section>
+
+  <h2>Sur fond clair</h2>
+  <div class="band clair" id="clair"></div>
+
+  <h2>Sur fond sombre (Dock simulé)</h2>
+  <div class="band sombre" id="sombre"></div>
+
+  <footer>Sources : <code>piste-1.svg</code>, <code>piste-2.svg</code>, <code>piste-3.svg</code> (1024 × 1024, gabarit macOS : forme de 824 px centrée).</footer>
+</main>
+
+<script>
+  // Mêmes rangées pour les deux fonds : chaque piste en 128, 64, 32 et 16 px.
+  const pistes = [
+    ["piste-1.svg", "1 · Bulle"],
+    ["piste-2.svg", "2 · Paravent"],
+    ["piste-3.svg", "3 · Hublot"],
+  ];
+  const tailles = [128, 64, 32, 16];
+  for (const id of ["clair", "sombre"]) {
+    const band = document.getElementById(id);
+    for (const [src, nom] of pistes) {
+      const rangee = document.createElement("div");
+      rangee.className = "rangee";
+      const label = document.createElement("div");
+      label.className = "nom";
+      label.textContent = nom;
+      const ligne = document.createElement("div");
+      ligne.className = "tailles";
+      for (const t of tailles) {
+        const fig = document.createElement("figure");
+        const img = document.createElement("img");
+        img.src = src;
+        img.width = t;
+        img.height = t;
+        img.alt = "";
+        const cap = document.createElement("figcaption");
+        cap.textContent = t + " px";
+        fig.append(img, cap);
+        ligne.append(fig);
+      }
+      rangee.append(label, ligne);
+      band.append(rangee);
+    }
+  }
+</script>
+</body>
+</html>

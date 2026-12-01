@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { modelLabel, resumeCommand, tildify } from './format'
+
+describe('tildify', () => {
+  it('abrège le dossier personnel', () => {
+    expect(tildify('/Users/noah/app-idea/wally')).toBe('~/app-idea/wally')
+    expect(tildify('/Users/noah')).toBe('~')
+    expect(tildify('/tmp/x')).toBe('/tmp/x')
+  })
+})
+
+describe('modelLabel', () => {
+  it('donne un nom court', () => {
+    expect(modelLabel('claude-opus-4-5-20251101')).toBe('Opus 4.5')
+    expect(modelLabel('claude-haiku-4-5')).toBe('Haiku 4.5')
+    expect(modelLabel('claude-sonnet-4-20250514')).toBe('Sonnet 4')
+    expect(modelLabel('claude-fable-5-2')).toBe('Fable 5.2')
+  })
+  it('rend un identifiant inconnu tel quel, et rien sans modèle', () => {
+    expect(modelLabel('<synthetic>')).toBe('<synthetic>')
+    expect(modelLabel(undefined)).toBeNull()
+  })
+})
+
+describe('resumeCommand', () => {
+  it('cite le dossier', () => {
+    expect(resumeCommand('/Users/noah/mon projet', 'abc')).toBe(
+      'cd "/Users/noah/mon projet" && claude --resume abc',
+    )
+  })
+})

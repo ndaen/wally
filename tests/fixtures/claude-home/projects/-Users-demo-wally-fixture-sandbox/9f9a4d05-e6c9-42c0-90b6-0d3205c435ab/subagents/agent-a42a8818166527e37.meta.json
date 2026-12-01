@@ -1,0 +1,13 @@
+{
+  "agentType": "general-purpose",
+  "isBuiltIn": true,
+  "description": "Exécuter echo beta",
+  "toolUseId": "toolu_01RWfXyoP4b1GqP7g1irHn2G",
+  "parentAgentId": "a7623d4c07b8fe871",
+  "spawnDepth": 2,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "haiku",
+  "pickedEffortModel": "claude-haiku-5-5",
+  "finished": true
+}

@@ -1,0 +1,268 @@
+{
+  "global": {
+    "sessions": 25,
+    "sousAgentsSurDisque": 46,
+    "sousAgentsListes": 44,
+    "msTotalListSubagents": 38.8,
+    "msTotalGetSubagentMessages": 337.8,
+    "messagesSousAgents": 3301
+  },
+  "forme": {
+    "clesHaut": {
+      "type": 3301,
+      "uuid": 3301,
+      "session_id": 3301,
+      "message": 3301,
+      "parent_tool_use_id": 3301,
+      "parent_agent_id": 3301,
+      "timestamp": 3301,
+      "is_meta": 51,
+      "origin": 19,
+      "tool_result_meta": 11,
+      "isQueuedCommand": 13
+    },
+    "parType": {
+      "user": 1251,
+      "assistant": 2050
+    },
+    "blocs": {
+      "assistant:tool_use": 1270,
+      "user:tool_result": 1142,
+      "assistant:thinking": 721,
+      "user:text": 3,
+      "assistant:text": 59
+    },
+    "parentToolUseId": {
+      "nul": 0,
+      "egalToolUseIdDuMeta": 3301,
+      "autre": 0
+    },
+    "parentAgentIdNonNul": 8,
+    "timestamp": 3301
+  },
+  "rattachement": {
+    "metaAvecToolUseId": 44,
+    "toolUseTrouveDansLaSessionRenduSDK": 40,
+    "toolUseAbsentCarAvantCompaction": 2,
+    "toolUseIntrouvableAilleurs": 2,
+    "nomOutilParent": {
+      "Agent": 42
+    },
+    "toolResultRenduMentionneAgentId": 40,
+    "toolUseResultBrutAvecAgentId": 42
+  },
+  "imbrication": {
+    "spawnDepth": {
+      "1": 42,
+      "2": 1,
+      "3": 1
+    },
+    "clesMeta": {
+      "agentType": 44,
+      "isBuiltIn": 44,
+      "launchedWithDefaults": 35,
+      "description": 44,
+      "toolUseId": 44,
+      "spawnDepth": 44,
+      "requestShape": 44,
+      "requestNonInteractive": 44,
+      "pickedEffortModel": 44,
+      "finished": 42,
+      "model": 29,
+      "modelNotNamed": 15,
+      "stoppedByUser": 1,
+      "parentAgentId": 2
+    }
+  },
+  "couverture": {
+    "brutUA": 3536,
+    "rendus": 3301,
+    "ecartsParAgent": [
+      {
+        "agent": "a16e9f0c",
+        "brutUA": 12,
+        "rendus": 11
+      },
+      {
+        "agent": "a6e98b3b",
+        "brutUA": 14,
+        "rendus": 11
+      },
+      {
+        "agent": "a944e6b0",
+        "brutUA": 17,
+        "rendus": 16
+      },
+      {
+        "agent": "aa89e56a",
+        "brutUA": 31,
+        "rendus": 22
+      },
+      {
+        "agent": "a3593147",
+        "brutUA": 59,
+        "rendus": 55
+      },
+      {
+        "agent": "aad77cbb",
+        "brutUA": 191,
+        "rendus": 197
+      },
+      {
+        "agent": "a0641e9f",
+        "brutUA": 112,
+        "rendus": 108
+      },
+      {
+        "agent": "a3963bda",
+        "brutUA": 127,
+        "rendus": 124
+      },
+      {
+        "agent": "a40f67da",
+        "brutUA": 65,
+        "rendus": 63
+      },
+      {
+        "agent": "aa2a865e",
+        "brutUA": 110,
+        "rendus": 106
+      },
+      {
+        "agent": "aa9c8c3f",
+        "brutUA": 137,
+        "rendus": 134
+      },
+      {
+        "agent": "a5ba9cf8",
+        "brutUA": 84,
+        "rendus": 78
+      },
+      {
+        "agent": "ab2e1ba1",
+        "brutUA": 119,
+        "rendus": 115
+      },
+      {
+        "agent": "a69af124",
+        "brutUA": 100,
+        "rendus": 92
+      },
+      {
+        "agent": "aaac0a35",
+        "brutUA": 96,
+        "rendus": 90
+      },
+      {
+        "agent": "af7039be",
+        "brutUA": 216,
+        "rendus": 211
+      },
+      {
+        "agent": "a1976f4a",
+        "brutUA": 165,
+        "rendus": 154
+      },
+      {
+        "agent": "a487f570",
+        "brutUA": 116,
+        "rendus": 106
+      },
+      {
+        "agent": "a9105811",
+        "brutUA": 87,
+        "rendus": 81
+      },
+      {
+        "agent": "a9be70d9",
+        "brutUA": 89,
+        "rendus": 78
+      },
+      {
+        "agent": "ab3ebb9c",
+        "brutUA": 105,
+        "rendus": 97
+      },
+      {
+        "agent": "ae42eea3",
+        "brutUA": 9,
+        "rendus": 8
+      },
+      {
+        "agent": "a12b8019",
+        "brutUA": 108,
+        "rendus": 107
+      },
+      {
+        "agent": "aa303b25",
+        "brutUA": 63,
+        "rendus": 61
+      },
+      {
+        "agent": "aa2bb07d",
+        "brutUA": 126,
+        "rendus": 122
+      },
+      {
+        "agent": "a05b8f00",
+        "brutUA": 56,
+        "rendus": 40
+      },
+      {
+        "agent": "aebcc3a3",
+        "brutUA": 71,
+        "rendus": 39
+      },
+      {
+        "agent": "a7c39392",
+        "brutUA": 268,
+        "rendus": 257
+      },
+      {
+        "agent": "aa80ac1d",
+        "brutUA": 104,
+        "rendus": 83
+      },
+      {
+        "agent": "aaff2f6b",
+        "brutUA": 184,
+        "rendus": 153
+      },
+      {
+        "agent": "a6e901f3",
+        "brutUA": 101,
+        "rendus": 99
+      },
+      {
+        "agent": "affe4c69",
+        "brutUA": 72,
+        "rendus": 71
+      },
+      {
+        "agent": "a1ebc81f",
+        "brutUA": 7,
+        "rendus": 5
+      },
+      {
+        "agent": "ab422d6e",
+        "brutUA": 8,
+        "rendus": 6
+      },
+      {
+        "agent": "a5ae4a1c",
+        "brutUA": 8,
+        "rendus": 6
+      },
+      {
+        "agent": "abe87999",
+        "brutUA": 7,
+        "rendus": 5
+      },
+      {
+        "agent": "a7e9bda6",
+        "brutUA": 7,
+        "rendus": 5
+      }
+    ]
+  }
+}

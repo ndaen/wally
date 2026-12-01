@@ -1,0 +1,53 @@
+{"t":1796062294323.9,"evt":"note","etiquette":"lancement-1"}
+{"t":1796062304224,"evt":"touche","etiquette":"confiance","touche":"Down","tAvantEnvoi":1796062304211.6}
+{"t":1796062304485.9,"evt":"touche","etiquette":"confiance","touche":"Enter","tAvantEnvoi":1796062304476.8}
+{"t":1796062315525.1,"evt":"touche","etiquette":"mcp-refus","touche":"Enter","tAvantEnvoi":1796062315511.8}
+{"t":1796062341309.7,"evt":"texte","etiquette":"p1-texte","texte":"Sans utiliser aucun outil, écris un texte d'environ 250 mots sur les phares de Bretagne."}
+{"t":1796062341920.5,"evt":"entree","etiquette":"p1-texte","tAvantEnvoi":1796062341910.9}
+{"t":1796062413967.8,"evt":"texte","etiquette":"p2-bash-long","texte":"Exécute avec l'outil Bash exactement cette commande : sleep 8 && echo termine"}
+{"t":1796062414580.2,"evt":"entree","etiquette":"p2-bash-long","tAvantEnvoi":1796062414570.3}
+{"t":1796062450066.6,"evt":"texte","etiquette":"p3-write","texte":"Crée avec l'outil Write le fichier /Users/ndaen/wally-spike-sandboxes/h2/note.txt contenant uniquement le mot bonjour."}
+{"t":1796062450680.2,"evt":"entree","etiquette":"p3-write","tAvantEnvoi":1796062450669.3}
+{"t":1796062476839.8,"evt":"touche","etiquette":"p3-autoriser","touche":"Enter","tAvantEnvoi":1796062476831.4}
+{"t":1796062490799.2,"evt":"texte","etiquette":"p4-question","texte":"Utilise l'outil AskUserQuestion pour me demander si je préfère rouge ou bleu, puis réponds en une phrase."}
+{"t":1796062491411.2,"evt":"entree","etiquette":"p4-question","tAvantEnvoi":1796062491401.4}
+{"t":1796062508606.7,"evt":"touche","etiquette":"p4-repondre","touche":"Down","tAvantEnvoi":1796062508596.9}
+{"t":1796062508867.2,"evt":"touche","etiquette":"p4-repondre","touche":"Enter","tAvantEnvoi":1796062508859}
+{"t":1796062526099.9,"evt":"texte","etiquette":"p5-sous-agent","texte":"Lance un sous-agent avec l'outil Agent (subagent_type general-purpose) qui exécute d'abord ls -la /Users/ndaen/wally-spike-sandboxes/h2 avec Bash, puis sleep 4 avec Bash, puis te résume le résultat en une phrase."}
+{"t":1796062526712.8,"evt":"entree","etiquette":"p5-sous-agent","tAvantEnvoi":1796062526701.6}
+{"t":1796062569262.1,"evt":"texte","etiquette":"p6-gros-resultat","texte":"Exécute avec l'outil Bash exactement cette commande : seq 1 60000 — puis dis-moi seulement combien de lignes elle a affichées."}
+{"t":1796062569872.9,"evt":"entree","etiquette":"p6-gros-resultat","tAvantEnvoi":1796062569863.4}
+{"t":1796062588631.3,"evt":"texte","etiquette":"compact","texte":"/compact"}
+{"t":1796062589243.8,"evt":"entree","etiquette":"compact","tAvantEnvoi":1796062589233.8}
+{"t":1796062616312.7,"evt":"texte","etiquette":"clear","texte":"/clear"}
+{"t":1796062616924.9,"evt":"entree","etiquette":"clear","tAvantEnvoi":1796062616914.7}
+{"t":1796062630741.1,"evt":"texte","etiquette":"p7-apres-clear","texte":"Réponds juste : après clear."}
+{"t":1796062631355.1,"evt":"entree","etiquette":"p7-apres-clear","tAvantEnvoi":1796062631342.9}
+{"t":1796062638546.6,"evt":"texte","etiquette":"resume","texte":"/resume"}
+{"t":1796062639164.8,"evt":"entree","etiquette":"resume","tAvantEnvoi":1796062639148.2}
+{"t":1796062647967.3,"evt":"touche","etiquette":"resume-choix","touche":"Enter","tAvantEnvoi":1796062647957.2}
+{"t":1796062652150.7,"evt":"texte","etiquette":"p8-repris","texte":"Réponds juste : repris."}
+{"t":1796062652763,"evt":"entree","etiquette":"p8-repris","tAvantEnvoi":1796062652753}
+{"t":1796062671412.4,"evt":"texte","etiquette":"exit","texte":"/exit"}
+{"t":1796062672022.6,"evt":"entree","etiquette":"exit","tAvantEnvoi":1796062672014.1}
+{"t":1796062722176.5,"evt":"note","etiquette":"b1-lancement"}
+{"t":1796062735222.5,"evt":"touche","etiquette":"b1-ctrl-c","touche":"C-c","tAvantEnvoi":1796062735212.5}
+{"t":1796062735533.6,"evt":"touche","etiquette":"b1-ctrl-c","touche":"C-c","tAvantEnvoi":1796062735523.8}
+{"t":1796062735841.1,"evt":"touche","etiquette":"b1-ctrl-c","touche":"300","tAvantEnvoi":1796062735835.8}
+{"t":1796062749915.5,"evt":"note","etiquette":"b2-lancement"}
+{"t":1796062755096.2,"evt":"note","etiquette":"b2-sigterm","detail":"kill -TERM 29207"}
+{"t":1796062766100.3,"evt":"note","etiquette":"b3-lancement"}
+{"t":1796062771282.8,"evt":"note","etiquette":"b3-sighup","detail":"kill -HUP 30622"}
+{"t":1796062780273.7,"evt":"note","etiquette":"b4-lancement"}
+{"t":1796062785455.4,"evt":"note","etiquette":"b4-sigkill","detail":"kill -9 31847"}
+{"t":1796062822352.4,"evt":"note","etiquette":"b5-resume-lancement"}
+{"t":1796062838484.8,"evt":"note","etiquette":"b6-double-resume"}
+{"t":1796062851823.9,"evt":"texte","etiquette":"b6-prompt-B","texte":"Réponds juste : B."}
+{"t":1796062852434.1,"evt":"entree","etiquette":"b6-prompt-B","tAvantEnvoi":1796062852424.8}
+{"t":1796062874744.9,"evt":"texte","etiquette":"b6-exit-B","texte":"/exit"}
+{"t":1796062875356.3,"evt":"entree","etiquette":"b6-exit-B","tAvantEnvoi":1796062875346.9}
+{"t":1796062875503.9,"evt":"texte","etiquette":"b6-exit-A","texte":"/exit"}
+{"t":1796062876114.5,"evt":"entree","etiquette":"b6-exit-A","tAvantEnvoi":1796062876104.7}
+{"t":1796062886979.5,"evt":"note","etiquette":"c1-print"}
+{"t":1796062917485.7,"evt":"note","etiquette":"c2-sdk-debut"}
+{"t":1796062921126.2,"evt":"note","etiquette":"c2-sdk-fin","detail":"74d56c7a-814d-4a5d-9571-96fc4aa6ca6d"}

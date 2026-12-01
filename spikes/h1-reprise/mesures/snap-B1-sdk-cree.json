@@ -1,0 +1,30 @@
+{
+  "label": "B1-sdk-cree",
+  "sessionId": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
+  "exists": true,
+  "size": 237798,
+  "lines": 31,
+  "sha": "2bd35a4d7ebbea25",
+  "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/B1-sdk-cree--a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
+  "project": {
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl": {
+      "size": 479883,
+      "lines": 55,
+      "sha": "a8c376375326783c"
+    },
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl": {
+      "size": 483795,
+      "lines": 67,
+      "sha": "fc5b16f86bdaaf6b"
+    },
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl": {
+      "size": 237798,
+      "lines": 31,
+      "sha": "2bd35a4d7ebbea25"
+    },
+    "memory/": {
+      "dir": true,
+      "entries": []
+    }
+  }
+}

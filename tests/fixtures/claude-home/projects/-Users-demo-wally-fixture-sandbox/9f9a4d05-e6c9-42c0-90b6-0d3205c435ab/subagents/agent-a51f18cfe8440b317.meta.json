@@ -1,0 +1,12 @@
+{
+  "agentType": "general-purpose",
+  "isBuiltIn": true,
+  "description": "Test alpha agent",
+  "toolUseId": "toolu_01HkULrWjN4NC7scvLNnG5iW",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "haiku",
+  "pickedEffortModel": "claude-haiku-5-5",
+  "finished": true
+}

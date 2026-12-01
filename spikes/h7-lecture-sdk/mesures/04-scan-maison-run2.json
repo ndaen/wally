@@ -1,0 +1,63 @@
+{
+  "etiquette": "run2",
+  "date": "2026-11-30T18:07:39.819Z",
+  "inventaire": {
+    "ms": 5.2,
+    "fichiersHorsClaudeMem": 172
+  },
+  "statSeul": {
+    "ms": 1.8
+  },
+  "maisonTeteQueue64Kio": {
+    "ms": 110.6,
+    "n": 172
+  },
+  "maisonTeteQueue16Kio": {
+    "ms": 31.4,
+    "n": 172
+  },
+  "sdkListSessionsParDir": {
+    "ms": 197.7,
+    "appels": 16,
+    "n": 165
+  },
+  "sdkGetSessionInfoParFichier": {
+    "ms": 217.8,
+    "n": 168
+  },
+  "sdkListSessionsComplet": {
+    "ms": 1626.9,
+    "n": 165
+  },
+  "comparaison": {
+    "maisonVisibles": 163,
+    "sdk": 165,
+    "communes": 163,
+    "seulementMaison": [],
+    "seulementSdk": [
+      "55f2f51b",
+      "0432bb31"
+    ],
+    "memeTitre": 163,
+    "memeCwd": 163,
+    "memeBranche": 163,
+    "memeCreation": 149,
+    "origineSummarySdk": {
+      "titre": 37,
+      "dernierPrompt": 126,
+      "premierPrompt": 0,
+      "autre": 0
+    },
+    "dernierPromptDifferentDuPremier": 19,
+    "parDirIdentiqueAuComplet": true,
+    "getSessionInfoIdentiqueAuComplet": false,
+    "getSessionInfoRenvoieAussiLesContinuees": 3
+  },
+  "entrypointsHorsClaudeMem": {
+    "cli": 32,
+    "sdk-ts": 18,
+    "sdk-cli": 122
+  },
+  "plusAncienneSessionListee": "2026-11-05",
+  "maxRssMo": 217.1
+}

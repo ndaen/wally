@@ -1,0 +1,18 @@
+
+# 562bfabe-41b5-470b-be4e-274d9d75a8d2 : jsonl user/assistant = 8, getSessionMessages = 8
+  ok    22382c14 parent=null user      msg=       string
+  ok    c39b6c51 parent=5ebf6f49 assistant msg=okFByB tool_use:Agent[YUfpQa]
+  ok    a70574c3 parent=c39b6c51 user      msg=       tool_result→YUfpQa
+  ok    5a8e73aa parent=a70574c3 assistant msg=okFByB tool_use:Bash[Sxuj6V]
+  ok    74b6751f parent=5a8e73aa user      msg=       tool_result→Sxuj6V
+  ok    63e565a7 parent=8a51a06f user      msg=       text
+  ok    25b4013c parent=63e565a7 user      msg=       string
+  ok    09263676 parent=25b4013c assistant msg=tvZ91Z text
+
+# 4118ab5f-c5a9-4a1e-9584-b60fa35aadbf : jsonl user/assistant = 6, getSessionMessages = 6
+  ok    b8d3893e parent=null user      msg=       string
+  ok    4876f945 parent=3cc06127 assistant msg=YZAz9B thinking
+  ok    43f9f3f3 parent=4876f945 assistant msg=YZAz9B tool_use:Agent[kkR7Rb]
+  ok    c7e4fae1 parent=43f9f3f3 user      msg=       tool_result→kkR7Rb
+  ok    6fbdf07e parent=c7e4fae1 assistant msg=YZAz9B tool_use:Bash[TrCted]
+  ok    205f3218 parent=6fbdf07e user      msg=       tool_result→TrCted

@@ -1,0 +1,1142 @@
+{
+  "plusLongue": {
+    "id": "d728d006",
+    "tailleKo": 18643,
+    "brut": {
+      "entrees": 1620,
+      "userAssistant": 521,
+      "types": {
+        "mode": 84,
+        "file-history-snapshot": 17,
+        "attachment": 328,
+        "user": 194,
+        "system:local_command": 6,
+        "last-prompt": 91,
+        "atis-latch": 83,
+        "api-request-shape": 2,
+        "api-request-blob": 88,
+        "api-request": 140,
+        "ai-title": 81,
+        "tools-used": 13,
+        "assistant": 327,
+        "system:stop_hook_summary": 9,
+        "system:turn_duration": 9,
+        "system:away_summary": 5,
+        "file-history-delta": 3,
+        "cost-state": 8,
+        "permission-mode": 52,
+        "derived-from": 1,
+        "data-flow-incomplete": 3,
+        "data-flow-records": 70,
+        "queue-operation": 6
+      },
+      "indexDerniereCompaction": -1
+    },
+    "temps": {
+      "defautMs": 43.9,
+      "avecSystemeMs": 32.5,
+      "page50Ms": 30.2,
+      "derniere50Ms": 31.9
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 511,
+    "rendusAvecSysteme": 537,
+    "poidsJsonKo": 6698,
+    "couverture": {
+      "absents": {
+        "total": 11,
+        "sidechain": 0,
+        "isMeta": 11,
+        "avantDerniereCompaction": 0,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 1,
+      "premierPromptDuFichierRendu": true,
+      "inversionsDOrdreParRapportAuFichier": 4
+    },
+    "forme": {
+      "n": 511,
+      "parType": {
+        "user": 184,
+        "assistant": 327
+      },
+      "clesHaut": {
+        "type": 511,
+        "uuid": 511,
+        "session_id": 511,
+        "message": 511,
+        "parent_tool_use_id": 511,
+        "parent_agent_id": 511,
+        "isCompletedLocalCommand": 2,
+        "timestamp": 511,
+        "origin": 11,
+        "tool_result_meta": 6,
+        "isQueuedCommand": 1
+      },
+      "clesMessage": {
+        "user": {
+          "role": 184,
+          "content": 184
+        },
+        "assistant": {
+          "model": 327,
+          "id": 327,
+          "type": 327,
+          "role": 327,
+          "content": 327,
+          "container": 327,
+          "stop_reason": 327,
+          "stop_sequence": 327,
+          "stop_details": 327,
+          "usage": 327,
+          "input_transformations": 327,
+          "diagnostics": 327,
+          "context_management": 327
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 13,
+        "array": 498,
+        "autre": 0
+      },
+      "blocs": {
+        "assistant:thinking": 100,
+        "assistant:tool_use": 171,
+        "user:tool_result": 171,
+        "assistant:text": 56
+      },
+      "blocsDansToolResult": {
+        "string": 128,
+        "tool_reference": 7,
+        "text": 12,
+        "image": 30
+      },
+      "blocsParAssistant": {
+        "1": 327
+      },
+      "idsApiPartages": 95,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 30,
+      "imagesBase64Ko": 5733,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 511
+    },
+    "formeSysteme": {
+      "n": 26,
+      "parType": {
+        "system": 26
+      },
+      "clesHaut": {
+        "type": 26,
+        "uuid": 26,
+        "session_id": 26,
+        "message": 26,
+        "parent_tool_use_id": 26,
+        "parent_agent_id": 26,
+        "timestamp": 26
+      },
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {
+        "(sans subtype)": 26
+      },
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 26
+    }
+  },
+  "compacteeGrosse": {
+    "id": "6eb8ac64",
+    "tailleKo": 9740,
+    "brut": {
+      "entrees": 2159,
+      "userAssistant": 589,
+      "types": {
+        "last-prompt": 102,
+        "mode": 99,
+        "permission-mode": 99,
+        "atis-latch": 99,
+        "attachment": 621,
+        "file-history-snapshot": 3,
+        "user": 228,
+        "api-request-shape": 5,
+        "api-request-blob": 139,
+        "api-request": 160,
+        "ai-title": 98,
+        "tools-used": 17,
+        "assistant": 361,
+        "file-history-delta": 20,
+        "agent-name": 91,
+        "system:stop_hook_summary": 3,
+        "system:turn_duration": 2,
+        "system:away_summary": 2,
+        "system:compact_boundary": 1,
+        "system:informational": 1,
+        "cost-state": 3,
+        "queue-operation": 5
+      },
+      "indexDerniereCompaction": 1404
+    },
+    "temps": {
+      "defautMs": 26.7,
+      "avecSystemeMs": 22.9,
+      "page50Ms": 21.4,
+      "derniere50Ms": 22.5
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 193,
+    "rendusAvecSysteme": 201,
+    "poidsJsonKo": 990,
+    "couverture": {
+      "absents": {
+        "total": 396,
+        "sidechain": 0,
+        "isMeta": 2,
+        "avantDerniereCompaction": 394,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 0,
+      "premierPromptDuFichierRendu": false,
+      "inversionsDOrdreParRapportAuFichier": 1
+    },
+    "forme": {
+      "n": 193,
+      "parType": {
+        "user": 73,
+        "assistant": 120
+      },
+      "clesHaut": {
+        "type": 193,
+        "uuid": 193,
+        "session_id": 193,
+        "message": 193,
+        "parent_tool_use_id": 193,
+        "parent_agent_id": 193,
+        "isCompactSummary": 1,
+        "is_meta": 1,
+        "timestamp": 193,
+        "origin": 2,
+        "tool_result_meta": 1
+      },
+      "clesMessage": {
+        "user": {
+          "role": 73,
+          "content": 73
+        },
+        "assistant": {
+          "model": 120,
+          "id": 120,
+          "type": 120,
+          "role": 120,
+          "content": 120,
+          "container": 120,
+          "stop_reason": 120,
+          "stop_sequence": 120,
+          "stop_details": 120,
+          "usage": 120,
+          "input_transformations": 120,
+          "diagnostics": 120,
+          "context_management": 120
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 3,
+        "array": 190,
+        "autre": 0
+      },
+      "blocs": {
+        "assistant:thinking": 40,
+        "assistant:text": 11,
+        "assistant:tool_use": 69,
+        "user:tool_result": 69,
+        "user:text": 1
+      },
+      "blocsDansToolResult": {
+        "string": 45,
+        "tool_reference": 8,
+        "text": 19,
+        "image": 4
+      },
+      "blocsParAssistant": {
+        "1": 120
+      },
+      "idsApiPartages": 41,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 4,
+      "imagesBase64Ko": 603,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 193
+    },
+    "formeSysteme": {
+      "n": 8,
+      "parType": {
+        "system": 8
+      },
+      "clesHaut": {
+        "type": 8,
+        "uuid": 8,
+        "session_id": 8,
+        "message": 8,
+        "parent_tool_use_id": 8,
+        "parent_agent_id": 8,
+        "timestamp": 8
+      },
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {
+        "(sans subtype)": 8
+      },
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 8
+    }
+  },
+  "compacteePetite": {
+    "id": "5fdb5bd8",
+    "tailleKo": 4144,
+    "brut": {
+      "entrees": 1119,
+      "userAssistant": 303,
+      "types": {
+        "mode": 58,
+        "file-history-snapshot": 8,
+        "attachment": 240,
+        "user": 115,
+        "system:local_command": 5,
+        "last-prompt": 63,
+        "atis-latch": 56,
+        "api-request-shape": 5,
+        "api-request-blob": 58,
+        "api-request": 97,
+        "ai-title": 55,
+        "tools-used": 20,
+        "assistant": 188,
+        "file-history-delta": 3,
+        "system:stop_hook_summary": 7,
+        "system:turn_duration": 7,
+        "queue-operation": 8,
+        "system:away_summary": 5,
+        "system:compact_boundary": 1,
+        "system:informational": 1,
+        "derived-from": 2,
+        "data-flow-incomplete": 3,
+        "data-flow-records": 81,
+        "cost-state": 6,
+        "permission-mode": 27
+      },
+      "indexDerniereCompaction": 485
+    },
+    "temps": {
+      "defautMs": 12.3,
+      "avecSystemeMs": 10.5,
+      "page50Ms": 12.3,
+      "derniere50Ms": 11
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 160,
+    "rendusAvecSysteme": 175,
+    "poidsJsonKo": 442,
+    "couverture": {
+      "absents": {
+        "total": 144,
+        "sidechain": 0,
+        "isMeta": 4,
+        "avantDerniereCompaction": 140,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 1,
+      "premierPromptDuFichierRendu": false,
+      "inversionsDOrdreParRapportAuFichier": 1
+    },
+    "forme": {
+      "n": 160,
+      "parType": {
+        "user": 59,
+        "assistant": 101
+      },
+      "clesHaut": {
+        "type": 160,
+        "uuid": 160,
+        "session_id": 160,
+        "message": 160,
+        "parent_tool_use_id": 160,
+        "parent_agent_id": 160,
+        "isCompactSummary": 1,
+        "is_meta": 2,
+        "timestamp": 160,
+        "origin": 5,
+        "isQueuedCommand": 1,
+        "tool_result_meta": 1
+      },
+      "clesMessage": {
+        "user": {
+          "role": 59,
+          "content": 59
+        },
+        "assistant": {
+          "model": 101,
+          "id": 101,
+          "type": 101,
+          "role": 101,
+          "content": 101,
+          "container": 101,
+          "stop_reason": 101,
+          "stop_sequence": 101,
+          "stop_details": 101,
+          "usage": 101,
+          "input_transformations": 101,
+          "diagnostics": 101,
+          "context_management": 101
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 6,
+        "array": 154,
+        "autre": 0
+      },
+      "blocs": {
+        "assistant:text": 13,
+        "assistant:thinking": 35,
+        "assistant:tool_use": 53,
+        "user:tool_result": 53
+      },
+      "blocsDansToolResult": {
+        "string": 34,
+        "text": 17,
+        "tool_reference": 6,
+        "image": 1
+      },
+      "blocsParAssistant": {
+        "1": 101
+      },
+      "idsApiPartages": 32,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 1,
+      "imagesBase64Ko": 56,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 160
+    },
+    "formeSysteme": {
+      "n": 15,
+      "parType": {
+        "system": 15
+      },
+      "clesHaut": {
+        "type": 15,
+        "uuid": 15,
+        "session_id": 15,
+        "message": 15,
+        "parent_tool_use_id": 15,
+        "parent_agent_id": 15,
+        "timestamp": 15
+      },
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {
+        "(sans subtype)": 15
+      },
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 15
+    }
+  },
+  "sousAgents": {
+    "id": "1c55b17a",
+    "tailleKo": 6794,
+    "brut": {
+      "entrees": 2044,
+      "userAssistant": 512,
+      "types": {
+        "mode": 92,
+        "file-history-snapshot": 26,
+        "attachment": 408,
+        "user": 189,
+        "system:local_command": 7,
+        "last-prompt": 100,
+        "atis-latch": 90,
+        "api-request-shape": 4,
+        "api-request-blob": 133,
+        "api-request": 175,
+        "ai-title": 89,
+        "tools-used": 14,
+        "assistant": 323,
+        "system:stop_hook_summary": 22,
+        "system:turn_duration": 23,
+        "queue-operation": 30,
+        "system:away_summary": 6,
+        "file-history-delta": 6,
+        "cost-state": 7,
+        "permission-mode": 75,
+        "system:compact_boundary": 1,
+        "system:informational": 1,
+        "derived-from": 2,
+        "data-flow-incomplete": 2,
+        "data-flow-records": 219
+      },
+      "indexDerniereCompaction": 813
+    },
+    "temps": {
+      "defautMs": 19.1,
+      "avecSystemeMs": 21,
+      "page50Ms": 17.7,
+      "derniere50Ms": 17.4
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 288,
+    "rendusAvecSysteme": 320,
+    "poidsJsonKo": 1182,
+    "couverture": {
+      "absents": {
+        "total": 228,
+        "sidechain": 0,
+        "isMeta": 8,
+        "avantDerniereCompaction": 220,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 4,
+      "premierPromptDuFichierRendu": false,
+      "inversionsDOrdreParRapportAuFichier": 1
+    },
+    "forme": {
+      "n": 288,
+      "parType": {
+        "user": 107,
+        "assistant": 181
+      },
+      "clesHaut": {
+        "type": 288,
+        "uuid": 288,
+        "session_id": 288,
+        "message": 288,
+        "parent_tool_use_id": 288,
+        "parent_agent_id": 288,
+        "isCompactSummary": 1,
+        "is_meta": 5,
+        "timestamp": 288,
+        "origin": 20,
+        "isQueuedCommand": 4,
+        "tool_result_meta": 1
+      },
+      "clesMessage": {
+        "user": {
+          "role": 107,
+          "content": 107
+        },
+        "assistant": {
+          "model": 181,
+          "id": 181,
+          "type": 181,
+          "role": 181,
+          "content": 181,
+          "container": 181,
+          "stop_reason": 181,
+          "stop_sequence": 181,
+          "stop_details": 181,
+          "usage": 181,
+          "input_transformations": 180,
+          "diagnostics": 181,
+          "context_management": 181
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 21,
+        "array": 267,
+        "autre": 0
+      },
+      "blocs": {
+        "assistant:text": 27,
+        "assistant:thinking": 68,
+        "assistant:tool_use": 86,
+        "user:tool_result": 86
+      },
+      "blocsDansToolResult": {
+        "string": 76,
+        "text": 6,
+        "document": 1,
+        "tool_reference": 8,
+        "image": 3
+      },
+      "blocsParAssistant": {
+        "1": 181
+      },
+      "idsApiPartages": 66,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 3,
+      "imagesBase64Ko": 366,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 288
+    },
+    "formeSysteme": {
+      "n": 32,
+      "parType": {
+        "system": 32
+      },
+      "clesHaut": {
+        "type": 32,
+        "uuid": 32,
+        "session_id": 32,
+        "message": 32,
+        "parent_tool_use_id": 32,
+        "parent_agent_id": 32,
+        "timestamp": 32
+      },
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {
+        "(sans subtype)": 32
+      },
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 32
+    }
+  },
+  "images": {
+    "id": "356fa83e",
+    "tailleKo": 564,
+    "brut": {
+      "entrees": 131,
+      "userAssistant": 37,
+      "types": {
+        "queue-operation": 6,
+        "user": 16,
+        "attachment": 38,
+        "atis-latch": 6,
+        "api-request-shape": 1,
+        "api-request-blob": 9,
+        "api-request": 13,
+        "last-prompt": 8,
+        "ai-title": 5,
+        "tools-used": 3,
+        "assistant": 21,
+        "cost-state": 3,
+        "mode": 2
+      },
+      "indexDerniereCompaction": -1
+    },
+    "temps": {
+      "defautMs": 3.5,
+      "avecSystemeMs": 1.8,
+      "page50Ms": 1.4,
+      "derniere50Ms": 1.4
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 35,
+    "rendusAvecSysteme": 35,
+    "poidsJsonKo": 81,
+    "couverture": {
+      "absents": {
+        "total": 2,
+        "sidechain": 0,
+        "isMeta": 2,
+        "avantDerniereCompaction": 0,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 0,
+      "premierPromptDuFichierRendu": true,
+      "inversionsDOrdreParRapportAuFichier": 0
+    },
+    "forme": {
+      "n": 35,
+      "parType": {
+        "user": 14,
+        "assistant": 21
+      },
+      "clesHaut": {
+        "type": 35,
+        "uuid": 35,
+        "session_id": 35,
+        "message": 35,
+        "parent_tool_use_id": 35,
+        "parent_agent_id": 35,
+        "timestamp": 35
+      },
+      "clesMessage": {
+        "user": {
+          "role": 14,
+          "content": 14
+        },
+        "assistant": {
+          "model": 21,
+          "id": 21,
+          "type": 21,
+          "role": 21,
+          "content": 21,
+          "container": 21,
+          "stop_reason": 21,
+          "stop_sequence": 21,
+          "stop_details": 21,
+          "usage": 21,
+          "input_transformations": 21,
+          "diagnostics": 21,
+          "context_management": 21
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 35,
+        "autre": 0
+      },
+      "blocs": {
+        "user:text": 3,
+        "assistant:thinking": 7,
+        "assistant:tool_use": 11,
+        "user:tool_result": 11,
+        "assistant:text": 3
+      },
+      "blocsDansToolResult": {
+        "string": 10,
+        "image": 1
+      },
+      "blocsParAssistant": {
+        "1": 21
+      },
+      "idsApiPartages": 7,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 1,
+      "imagesBase64Ko": 5,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 35
+    },
+    "formeSysteme": {
+      "n": 0,
+      "parType": {},
+      "clesHaut": {},
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 0
+    }
+  },
+  "branches": {
+    "id": "6eb8ac64",
+    "tailleKo": 9740,
+    "brut": {
+      "entrees": 2159,
+      "userAssistant": 589,
+      "types": {
+        "last-prompt": 102,
+        "mode": 99,
+        "permission-mode": 99,
+        "atis-latch": 99,
+        "attachment": 621,
+        "file-history-snapshot": 3,
+        "user": 228,
+        "api-request-shape": 5,
+        "api-request-blob": 139,
+        "api-request": 160,
+        "ai-title": 98,
+        "tools-used": 17,
+        "assistant": 361,
+        "file-history-delta": 20,
+        "agent-name": 91,
+        "system:stop_hook_summary": 3,
+        "system:turn_duration": 2,
+        "system:away_summary": 2,
+        "system:compact_boundary": 1,
+        "system:informational": 1,
+        "cost-state": 3,
+        "queue-operation": 5
+      },
+      "indexDerniereCompaction": 1404
+    },
+    "temps": {
+      "defautMs": 27.1,
+      "avecSystemeMs": 23.8,
+      "page50Ms": 22.5,
+      "derniere50Ms": 22.9
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 193,
+    "rendusAvecSysteme": 201,
+    "poidsJsonKo": 990,
+    "couverture": {
+      "absents": {
+        "total": 396,
+        "sidechain": 0,
+        "isMeta": 2,
+        "avantDerniereCompaction": 394,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 0,
+      "premierPromptDuFichierRendu": false,
+      "inversionsDOrdreParRapportAuFichier": 1
+    },
+    "forme": {
+      "n": 193,
+      "parType": {
+        "user": 73,
+        "assistant": 120
+      },
+      "clesHaut": {
+        "type": 193,
+        "uuid": 193,
+        "session_id": 193,
+        "message": 193,
+        "parent_tool_use_id": 193,
+        "parent_agent_id": 193,
+        "isCompactSummary": 1,
+        "is_meta": 1,
+        "timestamp": 193,
+        "origin": 2,
+        "tool_result_meta": 1
+      },
+      "clesMessage": {
+        "user": {
+          "role": 73,
+          "content": 73
+        },
+        "assistant": {
+          "model": 120,
+          "id": 120,
+          "type": 120,
+          "role": 120,
+          "content": 120,
+          "container": 120,
+          "stop_reason": 120,
+          "stop_sequence": 120,
+          "stop_details": 120,
+          "usage": 120,
+          "input_transformations": 120,
+          "diagnostics": 120,
+          "context_management": 120
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 3,
+        "array": 190,
+        "autre": 0
+      },
+      "blocs": {
+        "assistant:thinking": 40,
+        "assistant:text": 11,
+        "assistant:tool_use": 69,
+        "user:tool_result": 69,
+        "user:text": 1
+      },
+      "blocsDansToolResult": {
+        "string": 45,
+        "tool_reference": 8,
+        "text": 19,
+        "image": 4
+      },
+      "blocsParAssistant": {
+        "1": 120
+      },
+      "idsApiPartages": 41,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 4,
+      "imagesBase64Ko": 603,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 193
+    },
+    "formeSysteme": {
+      "n": 8,
+      "parType": {
+        "system": 8
+      },
+      "clesHaut": {
+        "type": 8,
+        "uuid": 8,
+        "session_id": 8,
+        "message": 8,
+        "parent_tool_use_id": 8,
+        "parent_agent_id": 8,
+        "timestamp": 8
+      },
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {
+        "(sans subtype)": 8
+      },
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 8
+    }
+  },
+  "toolResults": {
+    "id": "887bfc37",
+    "tailleKo": 805,
+    "brut": {
+      "entrees": 71,
+      "userAssistant": 14,
+      "types": {
+        "queue-operation": 2,
+        "attachment": 31,
+        "user": 5,
+        "atis-latch": 4,
+        "api-request-shape": 1,
+        "api-request-blob": 7,
+        "api-request": 5,
+        "last-prompt": 4,
+        "tools-used": 1,
+        "assistant": 9,
+        "system:stop_hook_summary": 1,
+        "cost-state": 1
+      },
+      "indexDerniereCompaction": -1
+    },
+    "temps": {
+      "defautMs": 2.1,
+      "avecSystemeMs": 1.7,
+      "page50Ms": 2,
+      "derniere50Ms": 1.9
+    },
+    "pagination": {
+      "page1Identique": true,
+      "pageFinIdentique": true
+    },
+    "rendus": 14,
+    "rendusAvecSysteme": 14,
+    "poidsJsonKo": 45,
+    "couverture": {
+      "absents": {
+        "total": 0,
+        "sidechain": 0,
+        "isMeta": 0,
+        "avantDerniereCompaction": 0,
+        "resumeCompaction": 0,
+        "autre": 0
+      },
+      "rendusInconnusDuFichier": 0,
+      "premierPromptDuFichierRendu": true,
+      "inversionsDOrdreParRapportAuFichier": 0
+    },
+    "forme": {
+      "n": 14,
+      "parType": {
+        "user": 5,
+        "assistant": 9
+      },
+      "clesHaut": {
+        "type": 14,
+        "uuid": 14,
+        "session_id": 14,
+        "message": 14,
+        "parent_tool_use_id": 14,
+        "parent_agent_id": 14,
+        "timestamp": 14
+      },
+      "clesMessage": {
+        "user": {
+          "role": 5,
+          "content": 5
+        },
+        "assistant": {
+          "model": 9,
+          "id": 9,
+          "type": 9,
+          "role": 9,
+          "content": 9,
+          "container": 9,
+          "stop_reason": 9,
+          "stop_sequence": 9,
+          "stop_details": 9,
+          "usage": 9,
+          "input_transformations": 9,
+          "diagnostics": 9,
+          "context_management": 9
+        },
+        "system": {}
+      },
+      "contenu": {
+        "string": 1,
+        "array": 13,
+        "autre": 0
+      },
+      "blocs": {
+        "assistant:thinking": 4,
+        "assistant:tool_use": 4,
+        "user:tool_result": 4,
+        "assistant:text": 1
+      },
+      "blocsDansToolResult": {
+        "string": 4
+      },
+      "blocsParAssistant": {
+        "1": 9
+      },
+      "idsApiPartages": 4,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 1,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 14
+    },
+    "formeSysteme": {
+      "n": 0,
+      "parType": {},
+      "clesHaut": {},
+      "clesMessage": {
+        "user": {},
+        "assistant": {},
+        "system": {}
+      },
+      "contenu": {
+        "string": 0,
+        "array": 0,
+        "autre": 0
+      },
+      "blocs": {},
+      "blocsDansToolResult": {},
+      "blocsParAssistant": {},
+      "idsApiPartages": 0,
+      "parentToolUseIdNonNul": 0,
+      "parentAgentIdNonNul": 0,
+      "sousTypesSystem": {},
+      "images": 0,
+      "imagesBase64Ko": 0,
+      "sortiesPersistees": 0,
+      "toolUseResultPresent": 0,
+      "timestampPresent": 0
+    }
+  }
+}

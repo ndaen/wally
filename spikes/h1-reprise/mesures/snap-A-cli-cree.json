@@ -1,0 +1,20 @@
+{
+  "label": "A-cli-cree",
+  "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+  "exists": true,
+  "size": 444767,
+  "lines": 40,
+  "sha": "639a84fa23674c41",
+  "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/A-cli-cree--1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+  "project": {
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl": {
+      "size": 444767,
+      "lines": 40,
+      "sha": "639a84fa23674c41"
+    },
+    "memory/": {
+      "dir": true,
+      "entries": []
+    }
+  }
+}

@@ -1,0 +1,96 @@
+import { memo, useEffect, useState } from 'react'
+import { useChatActions } from '../context'
+import { CopyButton, cx } from '../ui'
+import { useHighlighted } from './highlight'
+import { useMermaid } from './mermaid'
+
+const BLOCK = 'my-3 overflow-hidden rounded-lg border border-line bg-card first:mt-0 last:mb-0'
+const HEADER = 'flex h-8 items-center gap-2 border-b border-line pr-1.5 pl-3'
+const LABEL = 'font-mono text-[11px] text-ink-faint'
+const CODE = 'overflow-x-auto px-3.5 py-2.5 font-mono text-[12px] leading-[1.7] text-ink-body'
+
+/** Bloc de code d'une réponse : étiquette du langage, bouton copier, coloration Shiki. */
+export const CodeBlock = memo(function CodeBlock({
+  code,
+  lang,
+}: {
+  code: string
+  lang?: string | undefined
+}) {
+  const tokens = useHighlighted(code, lang)
+  return (
+    <div className={BLOCK}>
+      <div className={HEADER}>
+        <span className={LABEL}>{lang || 'texte'}</span>
+        <CopyButton getText={() => code} className="ml-auto" />
+      </div>
+      <pre className={CODE}>
+        <code>
+          {tokens
+            ? tokens.map((line, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: lignes figées d'un bloc de code, la position est leur identité
+                <span key={i}>
+                  {line.map((token) => (
+                    <span
+                      key={token.offset}
+                      style={{
+                        color: token.color,
+                        // Drapeaux Shiki : 1 = italique, 2 = gras.
+                        fontStyle: token.fontStyle && token.fontStyle & 1 ? 'italic' : undefined,
+                        fontWeight: token.fontStyle && token.fontStyle & 2 ? 600 : undefined,
+                      }}
+                    >
+                      {token.content}
+                    </span>
+                  ))}
+                  {i < tokens.length - 1 ? '\n' : null}
+                </span>
+              ))
+            : code}
+        </code>
+      </pre>
+    </div>
+  )
+})
+
+/** Diagramme Mermaid rendu à la demande ; la source reste consultable (bouton « Code »). */
+export const MermaidBlock = memo(function MermaidBlock({ source }: { source: string }) {
+  const result = useMermaid(source)
+  const { contentResized } = useChatActions()
+  const [showCode, setShowCode] = useState(false)
+  const svg = result && 'svg' in result ? result.svg : null
+
+  // Le diagramme remplace la source : la hauteur change, la liste recolle au bas si elle y était.
+  useEffect(() => {
+    if (result) contentResized()
+  }, [result, contentResized])
+
+  return (
+    <div className={BLOCK}>
+      <div className={HEADER}>
+        <span className={LABEL}>mermaid</span>
+        {!result && <span className="text-[11px] text-ink-faint">rendu…</span>}
+        {result && 'error' in result && <span className="text-[11px] text-del">diagramme invalide</span>}
+        {svg && (
+          <button
+            type="button"
+            onClick={() => setShowCode((v) => !v)}
+            className="ml-auto rounded px-1.5 py-0.5 text-[11.5px] text-ink-muted hover:bg-hover hover:text-ink"
+          >
+            {showCode ? 'Diagramme' : 'Code'}
+          </button>
+        )}
+        <CopyButton getText={() => source} className={cx(!svg && 'ml-auto')} />
+      </div>
+      {svg && !showCode ? (
+        <div
+          className="flex justify-center overflow-x-auto px-4 py-5 [&_svg]:h-auto [&_svg]:max-w-full"
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG produit par Mermaid en securityLevel « strict » (assaini par DOMPurify)
+          dangerouslySetInnerHTML={{ __html: svg }}
+        />
+      ) : (
+        <pre className={CODE}>{source}</pre>
+      )}
+    </div>
+  )
+})

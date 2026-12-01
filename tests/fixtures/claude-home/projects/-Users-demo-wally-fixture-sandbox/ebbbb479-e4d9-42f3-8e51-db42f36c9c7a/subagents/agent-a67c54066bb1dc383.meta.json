@@ -1,0 +1,13 @@
+{
+  "agentType": "general-purpose",
+  "isBuiltIn": true,
+  "description": "Niveau 2",
+  "toolUseId": "toolu_014gZzPt57QmDaCCFnwH8kAX",
+  "parentAgentId": "ad9749fa2a7d084ac",
+  "spawnDepth": 2,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "haiku",
+  "pickedEffortModel": "claude-haiku-5-5",
+  "finished": true
+}

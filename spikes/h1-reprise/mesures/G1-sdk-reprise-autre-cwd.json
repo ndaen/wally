@@ -1,0 +1,207 @@
+{
+  "label": "G1-sdk-reprise-autre-cwd",
+  "date": "2026-11-30T18:15:28.759Z",
+  "sdkVersion": "0.3.332",
+  "sdkEntry": "/Users/ndaen/app-idea/wally/spikes/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs",
+  "options": {
+    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1/autre",
+    "model": "haiku",
+    "resume": "1a9908c4-2813-4906-908a-8f22060f1034",
+    "forkSession": false,
+    "pathToClaudeCodeExecutable": "(CLI embarqué du SDK)",
+    "prompt": "string",
+    "CLAUDE_CODE_ENTRYPOINT": "(défaut SDK : sdk-ts)",
+    "settingSources": "(non fourni : défaut du SDK = toutes les sources, comme le CLI)"
+  },
+  "promptText": "Le code ? Juste le code.",
+  "elapsed_ms": 3817,
+  "init": {
+    "session_id": "1a9908c4-2813-4906-908a-8f22060f1034",
+    "claude_code_version": "2.1.332",
+    "model": "claude-haiku-5-5",
+    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1/autre",
+    "permissionMode": "auto",
+    "apiKeySource": "none",
+    "output_style": "default",
+    "nb_tools": 26,
+    "plugins": "11 (liste retirée pour la publication)",
+    "mcp_servers": "12 (liste retirée pour la publication)"
+  },
+  "result": {
+    "subtype": "success",
+    "is_error": false,
+    "result": "WALLY-H1-A",
+    "session_id": "1a9908c4-2813-4906-908a-8f22060f1034",
+    "num_turns": 1,
+    "total_cost_usd": 0.01474103,
+    "duration_ms": 1433
+  },
+  "answer": "WALLY-H1-A",
+  "expected": "WALLY-H1-A",
+  "answerHasExpected": true,
+  "toolUses": [],
+  "messageTypes": {
+    "system/init": 1,
+    "assistant": 1,
+    "rate_limit_event": 1,
+    "result/success": 1
+  },
+  "sameSessionId": true,
+  "projectFilesBefore": [
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl",
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+    "581cc062-22f7-45b9-a4d6-1b170c8fb624.jsonl",
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
+    "memory/"
+  ],
+  "projectFilesAfter": [
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl",
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+    "581cc062-22f7-45b9-a4d6-1b170c8fb624.jsonl",
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
+    "memory/"
+  ],
+  "newProjectFiles": [],
+  "files": {
+    "1a9908c4-2813-4906-908a-8f22060f1034": {
+      "label": "G1-sdk-reprise-autre-cwd-apres",
+      "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+      "exists": true,
+      "size": 566625,
+      "lines": 114,
+      "sha": "c3741c5959288890",
+      "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/G1-sdk-reprise-autre-cwd-apres--1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+      "appendOnly": true,
+      "linesBefore": 102,
+      "newEntries": [
+        {
+          "i": 102,
+          "type": "queue-operation",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "operation": "enqueue",
+          "keys": "operation,sessionId,timestamp,type"
+        },
+        {
+          "i": 103,
+          "type": "queue-operation",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "operation": "dequeue",
+          "keys": "operation,sessionId,timestamp,type"
+        },
+        {
+          "i": 104,
+          "type": "user",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "3a211c34",
+          "parentUuid": "71a5ae78",
+          "isSidechain": false,
+          "userType": "external",
+          "content": "text:\"Le code ? Juste le code.\"",
+          "permissionMode": "auto",
+          "keys": "cwd,entrypoint,gitBranch,isSidechain,message,parentUuid,permissionMode,promptId,promptSource,rowSource,sentAtMs,sessionId,timestamp,turnOrigin,turnPosition,turnPromptId,type,userType,uuid,version"
+        },
+        {
+          "i": 105,
+          "type": "attachment",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "f505f06b",
+          "parentUuid": "3a211c34",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "environment",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 106,
+          "type": "attachment",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "6c22d5a9",
+          "parentUuid": "f505f06b",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "deferred_tools_delta",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 107,
+          "type": "attachment",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "978f8564",
+          "parentUuid": "6c22d5a9",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "mcp_instructions_delta",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 108,
+          "type": "attachment",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "3f9648db",
+          "parentUuid": "978f8564",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "total_tokens_reminder",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 109,
+          "type": "api-request-blob",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "content": "text:\"# Environment update\\n - Primary working directory: /Users/ndaen/wally-\"",
+          "keys": "hash,message,sessionId,type"
+        },
+        {
+          "i": 110,
+          "type": "api-request",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "version": "2.1.332",
+          "keys": "cacheControl,echoWireToolInputs,id,keep,params,querySource,requestDigest,sessionId,shapeHash,tail,thread,timestamp,type,version"
+        },
+        {
+          "i": 111,
+          "type": "assistant",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "entrypoint": "sdk-ts",
+          "version": "2.1.332",
+          "uuid": "5e7c6612",
+          "parentUuid": "3f9648db",
+          "isSidechain": false,
+          "userType": "external",
+          "content": "text:\"WALLY-H1-A\"",
+          "model": "claude-haiku-5-5",
+          "keys": "apiBlockIndex,cwd,effort,entrypoint,gitBranch,isSidechain,madeBy,message,parentUuid,perTurnEffort,promptCacheRequested,requestId,requestRef,requestedModel,serverClassifierRequest,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 112,
+          "type": "last-prompt",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "lastPrompt": "Le code ? Juste le code.",
+          "keys": "lastPrompt,leafUuid,sessionId,type"
+        },
+        {
+          "i": 113,
+          "type": "cost-state",
+          "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
+          "keys": "hasUnknownModelCost,modelUsage,sessionId,startTime,totalAPIDuration,totalAPIDurationWithoutRetries,totalCostUSD,totalDuration,totalLinesAdded,totalLinesRemoved,totalToolDuration,type"
+        }
+      ],
+      "sessionIdsInFile": [
+        "1a9908c4-2813-4906-908a-8f22060f1034",
+        null
+      ]
+    }
+  },
+  "warnings": [],
+  "stderr": ""
+}

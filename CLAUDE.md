@@ -1,0 +1,59 @@
+# wally
+
+> Les sessions Claude Code du terminal, lisibles dans une app Mac : chat mis en forme,
+> fichiers en onglets (lecture seule), sous-agents visibles. Ce n'est pas un terminal.
+
+**Avant tout travail : lire `docs/spec.md` (la spec validée), `docs/TODO.md` (le plan) et
+`docs/LESSONS.md`.** L'ancien code de Wally (août 2026) est archivé dans la branche
+`archive/v0` : ne jamais s'en inspirer ni le réutiliser.
+
+## Stack (décidée, spec §6)
+
+Electron + React + TypeScript + Vite + Tailwind. Claude Agent SDK
+(`@anthropic-ai/claude-agent-sdk`) dans le processus principal, qui pilote le CLI du terminal de Noah
+(`/Users/ndaen/.local/bin/claude`). Lecture des sessions par les fonctions du SDK (pas de SQLite),
+`fs.watch` sur les JSONL suivis, registre `~/.claude/sessions/` pour les sessions du terminal.
+CodeMirror 6 en lecture seule, Shiki, react-markdown (GFM, Mermaid). Interface en français.
+Détail et raisons : `docs/spec.md` §6 ; mesures : `spikes/*/RESULTAT.md`.
+
+Source de vérité des conversations : `~/.claude/projects/` (les mêmes fichiers que le CLI).
+Authentification : `CLAUDE_CODE_OAUTH_TOKEN`, fourni aux apps du Dock par le LaunchAgent
+`com.ndaen.claude-oauth-env` (pas de login dans l'app).
+
+## Commandes
+
+| But | Commande |
+|---|---|
+| Dev (rechargement à chaud) | `npm run dev` |
+| Build | `npm run build` (sortie dans `out/`) |
+| App Mac | `npm run package` → `dist/mac-arm64/Wally.app` |
+| Tests unitaires | `npm test` (Vitest) |
+| Test de bout en bout | `npm run test:e2e` (Playwright `_electron`, captures dans `.claude/screenshots/playwright/`) |
+| Bac à sable de la visionneuse | `npm run sandbox` puis `http://localhost:5180/viewer-sandbox.html?s=md` (Vite seul, sans Electron) |
+| Bac à sable de la barre de prompt | `npm run sandbox` puis `http://localhost:5180/composer-sandbox.html?s=perm-bash` |
+| e2e réel (vrai Claude, haiku, quota) | `npm run build && WALLY_E2E_REAL=1 spikes/clean-env.sh npx playwright test tests/e2e/runner.spec.ts` (sous-agents : `tests/e2e/agents.real.spec.ts`) |
+| Lint / format | `npm run lint` / `npm run format` (Biome ; les `.md` sont exclus) |
+| Typecheck | `npm run typecheck` (TypeScript 7) |
+
+**Avant toute commande Node : `export PATH=/opt/homebrew/bin:$PATH`.** Le `node` de
+`/usr/local/bin` est x86_64 et casse TypeScript 7 (binaire natif). Electron 45 télécharge
+son binaire au premier usage : `npx install-electron` après un `npm install` neuf.
+
+## Fichiers de suivi
+
+- `docs/spec.md` — la spec v1 validée par Noah (30 nov. 2026).
+- `docs/TODO.md` — le plan de travail, items cochables, section Review en fin de tâche.
+- `docs/LESSONS.md` — les leçons tirées des corrections. À relire en début de session.
+- `docs/cloudcli-inventaire.md` — l'inventaire de CloudCLI, d'où viennent les numéros de fonctions de la spec.
+- `docs/maquette.png` — la maquette de Noah.
+
+## Agents BMAD
+
+BMAD v7 est installé (modules `method` + `creative`). Les agents sont des skills Claude
+Code : `bmad-agent-analyst`, `bmad-agent-pm`, `bmad-agent-po`, `bmad-agent-architect`,
+`bmad-agent-ux-designer`, `bmad-agent-dev`, plus `bmad-build`, `bmad-code-review`,
+`bmad-review`, `bmad-retrospective`, `bmad-brainstorming`… En cas de doute : `bmad`.
+Le `bmad setup` (4 questions de config) n'a pas encore été fait.
+
+Les skills BMAD sont gitignorés ; `skills-lock.json` est versionné et permet de les
+réinstaller avec `npx bmad-method install -m method,creative -t claude-code -y`.

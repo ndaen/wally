@@ -1,0 +1,12 @@
+{
+  "agentType": "general-purpose",
+  "isBuiltIn": true,
+  "description": "Niveau 1",
+  "toolUseId": "toolu_01EdW6xfc3yKSwM5aTaNXYhX",
+  "spawnDepth": 1,
+  "requestShape": "foreground",
+  "requestNonInteractive": true,
+  "model": "haiku",
+  "pickedEffortModel": "claude-haiku-5-5",
+  "finished": true
+}

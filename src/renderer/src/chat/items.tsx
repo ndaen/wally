@@ -1,0 +1,213 @@
+import type { TranscriptItem } from '@shared/model'
+import { Info, ListCollapse, Sparkles, SquareTerminal } from 'lucide-react'
+import { memo, useMemo } from 'react'
+import { TurnBlocks } from './blocks'
+import { useExpanded } from './context'
+import { formatClock, formatModel, headLines, stripAnsi } from './lib/format'
+import { turnMarkdown } from './lib/tools'
+import { Markdown } from './markdown/Markdown'
+import { RenderBoundary } from './tools/shell'
+import { Chevron, CopyButton, ImageStrip, LinkifiedText, OutputBlock, ShowAllButton } from './ui'
+
+type Item<K extends TranscriptItem['kind']> = Extract<TranscriptItem, { kind: K }>
+
+function Meta({
+  who,
+  timestamp,
+  model,
+}: {
+  who: string
+  timestamp?: number | undefined
+  model?: string | null
+}) {
+  const time = formatClock(timestamp)
+  return (
+    <div className="flex items-center gap-2 leading-7">
+      <span className="text-[13px] font-semibold text-ink-strong">{who}</span>
+      {time && <time className="text-[11px] text-ink-faint">{time}</time>}
+      {model && (
+        <span className="rounded border border-line px-1.5 text-[10.5px] leading-4 text-ink-muted">
+          {model}
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** Texte tapé par l'utilisateur : retours à la ligne gardés, liens cliquables, replié s'il est très long. */
+function PromptText({ text, stateKey }: { text: string; stateKey: string }) {
+  const [all, toggle] = useExpanded(`all:${stateKey}`)
+  const max = 24
+  const { head, total } = useMemo(() => headLines(text, max), [text])
+  const foldable = total > max + 4
+  return (
+    <>
+      <p className="text-[14px] leading-[1.7] whitespace-pre-wrap text-ink-body [overflow-wrap:anywhere]">
+        <LinkifiedText text={all || !foldable ? text : head} />
+      </p>
+      {foldable && <ShowAllButton open={all} hidden={total - max} onClick={toggle} />}
+    </>
+  )
+}
+
+function PromptItem({ item, nested }: { item: Item<'prompt'>; nested: boolean }) {
+  const body = (
+    <>
+      {item.text.trim() && <PromptText text={item.text} stateKey={item.id} />}
+      {item.images.length > 0 && <ImageStrip images={item.images} className="mt-2.5" />}
+    </>
+  )
+  // Dans un agent, un « prompt » est un message de l'agent parent.
+  if (nested) {
+    return (
+      <div>
+        <div className="mb-1 text-[11.5px] font-medium text-ink-muted">Message reçu</div>
+        {body}
+      </div>
+    )
+  }
+  return (
+    <article className="flex gap-3.5">
+      <div className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-user-line bg-user text-[11px] font-semibold text-user-ink">
+        N
+      </div>
+      <div className="min-w-0 flex-1">
+        <Meta who="Toi" timestamp={item.timestamp} />
+        <div className="mt-1">{body}</div>
+      </div>
+    </article>
+  )
+}
+
+function TurnItem({ item, nested }: { item: Item<'turn'>; nested: boolean }) {
+  const hasText = item.blocks.some((b) => b.type === 'text' && b.text.trim())
+  if (nested) {
+    return (
+      <div className="flex min-w-0 flex-col gap-3">
+        <TurnBlocks blocks={item.blocks} itemId={item.id} />
+      </div>
+    )
+  }
+  return (
+    <article className="flex gap-3.5">
+      <div className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-accent-line bg-accent-bg text-accent-ink">
+        <Sparkles size={13} strokeWidth={1.75} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-3.5">
+        <Meta who="Claude" timestamp={item.timestamp} model={formatModel(item.model)} />
+        <TurnBlocks blocks={item.blocks} itemId={item.id} />
+        {hasText && (
+          <div className="border-t border-line pt-2">
+            <CopyButton getText={() => turnMarkdown(item.blocks)} className="-ml-1.5" />
+          </div>
+        )}
+      </div>
+    </article>
+  )
+}
+
+/** « Conversation compactée » sur une ligne ; dépliée, le résumé que Claude a gardé. */
+function CompactionItem({ item }: { item: Item<'compaction'> }) {
+  const [open, toggle] = useExpanded(`compaction:${item.id}`)
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <span className="h-px flex-1 bg-line" />
+        <button
+          type="button"
+          onClick={toggle}
+          aria-expanded={open}
+          className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] text-ink-muted hover:bg-hover hover:text-ink"
+        >
+          <ListCollapse size={12} strokeWidth={1.75} />
+          Conversation compactée
+          {formatClock(item.timestamp) && (
+            <span className="text-ink-faint">· {formatClock(item.timestamp)}</span>
+          )}
+          <Chevron open={open} />
+        </button>
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      {open && (
+        <div className="mt-3 rounded-lg border border-line bg-card px-4 py-3">
+          <Markdown text={item.summary} size="sm" />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Commande slash tapée par l'utilisateur : pastille, arguments, sortie repliée si longue. */
+function CommandItem({ item }: { item: Item<'command'> }) {
+  const name = item.name.startsWith('/') ? item.name : `/${item.name}`
+  const output = useMemo(() => (item.output ? stripAnsi(item.output).trimEnd() : ''), [item.output])
+  return (
+    <div className="flex gap-3.5">
+      <div className="grid size-7 shrink-0 place-items-center text-ink-faint">
+        <SquareTerminal size={14} strokeWidth={1.75} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-h-7 flex-wrap items-center gap-2">
+          <span className="inline-flex max-w-full items-baseline gap-1.5 rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[12px]">
+            <span className="text-accent-ink">{name}</span>
+            {item.args && <span className="truncate text-ink-body">{item.args}</span>}
+          </span>
+          {formatClock(item.timestamp) && (
+            <time className="text-[11px] text-ink-faint">{formatClock(item.timestamp)}</time>
+          )}
+        </div>
+        {output && (
+          <div className="mt-1.5 rounded-lg border border-line bg-card px-3 py-2">
+            <OutputBlock text={output} stateKey={`cmd:${item.id}`} maxLines={6} links />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function NoticeItem({ item }: { item: Item<'notice'> }) {
+  return (
+    <div className="flex items-center justify-center gap-1.5 text-[11.5px] text-ink-faint">
+      <Info size={12} strokeWidth={1.75} className="shrink-0" />
+      <span>{item.text}</span>
+      {formatClock(item.timestamp) && <span>· {formatClock(item.timestamp)}</span>}
+    </div>
+  )
+}
+
+/** Un élément du fil, au premier niveau ou (`nested`) dans la carte d'un agent. */
+export const ItemView = memo(function ItemView({
+  item,
+  nested = false,
+}: {
+  item: TranscriptItem
+  nested?: boolean
+}) {
+  return (
+    <RenderBoundary
+      fallback={(error) => (
+        <p className="text-center text-[11.5px] text-del">
+          Élément illisible ({item.kind}) : {error.message}
+        </p>
+      )}
+    >
+      {item.kind === 'prompt' && <PromptItem item={item} nested={nested} />}
+      {item.kind === 'turn' && <TurnItem item={item} nested={nested} />}
+      {item.kind === 'compaction' && <CompactionItem item={item} />}
+      {item.kind === 'command' && <CommandItem item={item} />}
+      {item.kind === 'notice' && <NoticeItem item={item} />}
+    </RenderBoundary>
+  )
+})
+
+/** Conversation d'un sous-agent, affichée dans sa carte (récursif : ses agents ont leurs cartes). */
+export function NestedItems({ items }: { items: TranscriptItem[] }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      {items.map((item) => (
+        <ItemView key={item.id} item={item} nested />
+      ))}
+    </div>
+  )
+}

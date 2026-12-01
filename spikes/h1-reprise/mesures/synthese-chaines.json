@@ -1,0 +1,262 @@
+{
+  "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl": {
+    "lines": 55,
+    "sessionIds": [
+      "01ea7593-3817-4e8d-ab52-27feec80b2e4"
+    ],
+    "chainEntries": 31,
+    "roots": [
+      "9a81e8b6"
+    ],
+    "dangling": [],
+    "branchPoints": [],
+    "turns": [
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "chaîne",
+        "prompt": "Retiens le code WALLY-H1-A et réponds juste OK."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Quel code t'ai-je donné ? Réponds juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Redonne-moi le code, juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Quel était le code ? Juste le code."
+      }
+    ],
+    "answers": [
+      "OK",
+      "WALLY-H1-A",
+      "WALLY-H1-A",
+      "WALLY-H1-A"
+    ],
+    "typeCounts": {
+      "ai-title": 3,
+      "mode": 3,
+      "permission-mode": 3,
+      "atis-latch": 3,
+      "queue-operation": 2,
+      "user": 4,
+      "attachment": 21,
+      "assistant": 5,
+      "system": 1,
+      "last-prompt": 3,
+      "api-request-shape": 1,
+      "api-request-blob": 4,
+      "api-request": 1,
+      "cost-state": 1
+    }
+  },
+  "1a9908c4-2813-4906-908a-8f22060f1034.jsonl": {
+    "lines": 114,
+    "sessionIds": [
+      "1a9908c4-2813-4906-908a-8f22060f1034"
+    ],
+    "chainEntries": 46,
+    "roots": [
+      "9a81e8b6"
+    ],
+    "dangling": [],
+    "branchPoints": [],
+    "turns": [
+      {
+        "entrypoint": "cli",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "chaîne",
+        "prompt": "Retiens le code WALLY-H1-A et réponds juste OK."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Quel code t'ai-je donné ? Réponds juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Redonne-moi le code, juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Le code, s'il te plaît. Juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.300",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Rappelle le code. Juste le code."
+      },
+      {
+        "entrypoint": "sdk-cli",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "chaîne",
+        "prompt": "Quel code ? Juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1/autre",
+        "contentForm": "blocs",
+        "prompt": "Le code ? Juste le code."
+      }
+    ],
+    "answers": [
+      "OK",
+      "WALLY-H1-A",
+      "WALLY-H1-A",
+      "WALLY-H1-A",
+      "WALLY-H1-A",
+      "Je n'ai que le code WALLY-H1-A dans cette conversation.",
+      "WALLY-H1-A"
+    ],
+    "typeCounts": {
+      "mode": 5,
+      "permission-mode": 5,
+      "atis-latch": 5,
+      "file-history-snapshot": 2,
+      "user": 7,
+      "attachment": 30,
+      "data-flow-records": 3,
+      "api-request-shape": 1,
+      "api-request-blob": 7,
+      "api-request": 7,
+      "last-prompt": 8,
+      "ai-title": 4,
+      "assistant": 8,
+      "system": 1,
+      "cost-state": 8,
+      "queue-operation": 12,
+      "data-flow-incomplete": 1
+    }
+  },
+  "581cc062-22f7-45b9-a4d6-1b170c8fb624.jsonl": {
+    "lines": 31,
+    "sessionIds": [
+      "581cc062-22f7-45b9-a4d6-1b170c8fb624"
+    ],
+    "chainEntries": 15,
+    "roots": [
+      "802c0ea9"
+    ],
+    "dangling": [],
+    "branchPoints": [],
+    "turns": [
+      {
+        "entrypoint": "wally",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Retiens le code WALLY-H1-F et réponds juste OK."
+      }
+    ],
+    "answers": [
+      "OK"
+    ],
+    "typeCounts": {
+      "queue-operation": 2,
+      "user": 1,
+      "attachment": 13,
+      "atis-latch": 4,
+      "last-prompt": 3,
+      "api-request-shape": 1,
+      "api-request-blob": 2,
+      "api-request": 1,
+      "ai-title": 2,
+      "assistant": 1,
+      "cost-state": 1
+    }
+  },
+  "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl": {
+    "lines": 89,
+    "sessionIds": [
+      "a439a72e-caa9-4a3a-8544-a7ba6e70c89c"
+    ],
+    "chainEntries": 38,
+    "roots": [
+      "f946a3b4"
+    ],
+    "dangling": [],
+    "branchPoints": [],
+    "turns": [
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "chaîne",
+        "prompt": "Retiens le code WALLY-H1-B et réponds juste OK."
+      },
+      {
+        "entrypoint": "cli",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "chaîne",
+        "prompt": "Quel code t'ai-je donné ? Réponds juste le code."
+      },
+      {
+        "entrypoint": "sdk-cli",
+        "version": "2.1.332",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "chaîne",
+        "prompt": "Rappelle-moi le code, juste le code."
+      },
+      {
+        "entrypoint": "sdk-ts",
+        "version": "2.1.330",
+        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "contentForm": "blocs",
+        "prompt": "Quel code ? Juste le code."
+      }
+    ],
+    "answers": [
+      "OK",
+      "WALLY-H1-B",
+      "WALLY-H1-B",
+      "WALLY-H1-B"
+    ],
+    "typeCounts": {
+      "queue-operation": 6,
+      "user": 4,
+      "attachment": 28,
+      "atis-latch": 6,
+      "last-prompt": 7,
+      "api-request-shape": 1,
+      "api-request-blob": 5,
+      "api-request": 4,
+      "ai-title": 4,
+      "assistant": 5,
+      "cost-state": 5,
+      "file-history-snapshot": 2,
+      "derived-from": 2,
+      "data-flow-incomplete": 2,
+      "data-flow-records": 3,
+      "mode": 2,
+      "permission-mode": 2,
+      "system": 1
+    }
+  }
+}

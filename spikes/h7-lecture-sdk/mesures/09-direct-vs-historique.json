@@ -1,0 +1,138 @@
+{
+  "sessionId": "7b51a0ab-4992-4232-a34b-ffc1e4ee0467",
+  "comparaison": [
+    {
+      "direct": "system/init",
+      "historique": "(pas un message de conversation)"
+    },
+    {
+      "direct": "system/thinking_tokens",
+      "historique": "(pas un message de conversation)"
+    },
+    {
+      "direct": "system/thinking_tokens",
+      "historique": "(pas un message de conversation)"
+    },
+    {
+      "direct": "assistant [thinking]",
+      "uuid": "d70cc042",
+      "historique": "même uuid",
+      "differencesDuMessage": [
+        "message.stop_reason : null en direct / string en historique",
+        "message.usage.output_tokens : valeur différente (number)",
+        "message.usage.output_tokens_details : absent en direct",
+        "message.usage.server_tool_use : absent en direct",
+        "message.usage.iterations : absent en direct",
+        "message.usage.fallback_credit : absent en direct"
+      ],
+      "clesWrapperSeulementEnDirect": [
+        "request_id",
+        "thinking_duration_ms",
+        "thinking_display"
+      ],
+      "clesWrapperSeulementEnHistorique": [
+        "parent_agent_id"
+      ]
+    },
+    {
+      "direct": "rate_limit_event/",
+      "historique": "(pas un message de conversation)"
+    },
+    {
+      "direct": "assistant [tool_use]",
+      "uuid": "0dd3af98",
+      "historique": "même uuid",
+      "differencesDuMessage": [
+        "message.stop_reason : null en direct / string en historique",
+        "message.usage.output_tokens : valeur différente (number)",
+        "message.usage.output_tokens_details : absent en direct",
+        "message.usage.server_tool_use : absent en direct",
+        "message.usage.iterations : absent en direct",
+        "message.usage.fallback_credit : absent en direct"
+      ],
+      "clesWrapperSeulementEnDirect": [
+        "request_id",
+        "wire_tool_inputs"
+      ],
+      "clesWrapperSeulementEnHistorique": [
+        "parent_agent_id"
+      ]
+    },
+    {
+      "direct": "assistant [tool_use]",
+      "uuid": "c583d3a7",
+      "historique": "même uuid",
+      "differencesDuMessage": [
+        "message.stop_reason : null en direct / string en historique",
+        "message.usage.output_tokens : valeur différente (number)",
+        "message.usage.output_tokens_details : absent en direct",
+        "message.usage.server_tool_use : absent en direct",
+        "message.usage.iterations : absent en direct",
+        "message.usage.fallback_credit : absent en direct"
+      ],
+      "clesWrapperSeulementEnDirect": [
+        "request_id",
+        "wire_tool_inputs"
+      ],
+      "clesWrapperSeulementEnHistorique": [
+        "parent_agent_id"
+      ]
+    },
+    {
+      "direct": "user [tool_result]",
+      "uuid": "0387eaee",
+      "historique": "même uuid",
+      "differencesDuMessage": [],
+      "clesWrapperSeulementEnDirect": [
+        "tool_use_result",
+        "tool_result_meta"
+      ],
+      "clesWrapperSeulementEnHistorique": [
+        "parent_agent_id"
+      ]
+    },
+    {
+      "direct": "user [tool_result]",
+      "uuid": "249c410a",
+      "historique": "même uuid",
+      "differencesDuMessage": [],
+      "clesWrapperSeulementEnDirect": [
+        "tool_use_result",
+        "tool_result_meta"
+      ],
+      "clesWrapperSeulementEnHistorique": [
+        "parent_agent_id"
+      ]
+    },
+    {
+      "direct": "assistant [text]",
+      "uuid": "0fc2c05e",
+      "historique": "même uuid",
+      "differencesDuMessage": [
+        "message.stop_reason : null en direct / string en historique",
+        "message.usage.output_tokens : valeur différente (number)",
+        "message.usage.output_tokens_details : absent en direct",
+        "message.usage.server_tool_use : absent en direct",
+        "message.usage.iterations : absent en direct",
+        "message.usage.fallback_credit : absent en direct"
+      ],
+      "clesWrapperSeulementEnDirect": [
+        "request_id"
+      ],
+      "clesWrapperSeulementEnHistorique": [
+        "parent_agent_id"
+      ]
+    },
+    {
+      "direct": "result/success",
+      "historique": "(pas un message de conversation)"
+    }
+  ],
+  "enPlusDansHistorique": [
+    "user [text] a7f8987f"
+  ],
+  "toolUseResultDirect": [
+    "type,file",
+    "stdout,stderr,interrupted,isImage,noOutputExpected"
+  ]
+}

@@ -1,0 +1,288 @@
+/**
+ * Le service qui pilote Claude, derrière les méthodes « Piloter Claude » de `WallyInvokeApi`
+ * (src/shared/ipc.ts, contrat src/shared/runner.ts). Pur Node comme SessionService :
+ * `src/main/index.ts` fait le lien avec Electron. Un run (src/main/runner/run.ts) par session pilotée.
+ */
+import { randomUUID } from 'node:crypto'
+import { EventEmitter } from 'node:events'
+import { existsSync } from 'node:fs'
+import { stat } from 'node:fs/promises'
+import type { Conversation, LiveState, SessionsUpdate } from '@shared/model'
+import type {
+  ComposerCatalog,
+  PermissionModeChoice,
+  RequestAnswer,
+  RunSettings,
+  RunState,
+  SendRequest,
+} from '@shared/runner'
+import { type CatalogSdk, type InitInfo, probeInit, readDefaults, toCatalog } from './catalog'
+import { buildPrompt, runnerEnv } from './prompt'
+import { Run } from './run'
+
+/** Ce que le runner demande au service des sessions (SessionService l'implémente). */
+export interface RunnerSessions {
+  /** Le `cwd` d'une session, celui à repasser à la reprise (LESSONS) ; `null` si elle n'existe pas. */
+  sessionCwd(sessionId: string): Promise<string | null>
+  /** Relit le registre, puis dit qui tient la session en ce moment (absent : personne). */
+  liveState(sessionId: string): Promise<LiveState | undefined>
+  /** Uuid du dernier message du fil dans le JSONL ; `null` si la session n'a aucun message. */
+  lastMessageUuid(sessionId: string): Promise<string | null>
+  /** Chaque relecture d'une conversation, changée ou non (SessionService `conversationRead`). */
+  on(event: 'conversationRead', listener: (conversation: Conversation) => void): unknown
+  /** Les changements de la liste, dont l'état vivant (`live`) venu du registre. */
+  on(event: 'sessionsUpdated', listener: (update: SessionsUpdate) => void): unknown
+}
+
+export interface RunnerServiceOptions {
+  sessions: RunnerSessions
+  /** CLI du terminal de Noah (absent du disque : CLI embarqué du SDK). */
+  cliPath?: string
+  homeDir: string
+  /** Le SDK (chargé paresseusement dans l'app ; un double dans les tests). */
+  loadSdk: () => Promise<CatalogSdk>
+  /** Environnement de base du CLI (défaut : celui du processus). */
+  baseEnv?: NodeJS.ProcessEnv
+  /** Inactivité avant de rendre la session au terminal (défaut : 10 min). */
+  idleCloseMs?: number
+  /** Intervalle minimal entre deux envois pendant le streaming (défaut : 50 ms). */
+  emitIntervalMs?: number
+  catalogTtlMs?: number
+  probeTimeoutMs?: number
+  newUuid?: () => string
+}
+
+type Events = { runUpdated: [state: RunState] }
+
+const isDirectory = async (path: string) => (await stat(path).catch(() => null))?.isDirectory() === true
+
+export class RunnerService extends EventEmitter<Events> {
+  private readonly options: RunnerServiceOptions
+  private readonly runs = new Map<string, Run>()
+  private readonly starting = new Map<string, Promise<Run>>()
+  private readonly catalogs = new Map<string, { at: number; catalog: Promise<ComposerCatalog> }>()
+  /** Derniers modèles connus : repli du catalogue si la sonde échoue. */
+  private lastModels: InitInfo['models'] = []
+
+  constructor(options: RunnerServiceOptions) {
+    super()
+    this.options = options
+    // La conversation relue (JSONL) contient-elle déjà le direct ? On l'élague. Toute relecture
+    // compte : l'ouverture par la fenêtre ne pousse rien, et le JSONL peut précéder le direct.
+    options.sessions.on('conversationRead', (conversation) =>
+      this.runs.get(conversation.sessionId)?.applyConversation(conversation.items),
+    )
+    // Le terminal (ou un autre programme) reprend une session que notre processus tient au repos :
+    // on la lui laisse. Notre processus garderait sinon un historique périmé (deux écrivains, H6).
+    options.sessions.on('sessionsUpdated', ({ upserted }) => {
+      for (const session of upserted) {
+        const run = this.runs.get(session.id)
+        if (run?.quiet && session.live && session.live.holder !== 'wally') run.close()
+      }
+    })
+  }
+
+  private get env() {
+    return runnerEnv(this.options.baseEnv ?? process.env)
+  }
+
+  /** Le CLI de Noah s'il est là, sinon rien : le SDK prend alors son CLI embarqué. */
+  private get cliPath(): { cliPath?: string } {
+    const path = this.options.cliPath
+    return path && existsSync(path) ? { cliPath: path } : {}
+  }
+
+  getRuns(): RunState[] {
+    return [...this.runs.values()].map((run) => run.state())
+  }
+
+  // ─── Envoi ────────────────────────────────────────────────────────────────
+
+  async sendPrompt(request: SendRequest): Promise<void> {
+    if (!request.text.trim() && request.attachments.length === 0) throw new Error('Le message est vide.')
+    const run = await this.runFor(request)
+    run.send(buildPrompt(request, (this.options.newUuid ?? randomUUID)()))
+  }
+
+  /** Le run de la session : celui qui vit, celui qui démarre, ou un nouveau. */
+  private async runFor(request: SendRequest): Promise<Run> {
+    const live = this.runs.get(request.sessionId)
+    if (live && !live.closing) {
+      if (!live.quiet || (await this.upToDate(live, request.sessionId))) return live
+      // Quelqu'un a écrit dans la session depuis notre dernier tour (reprise au terminal) : un
+      // nouveau processus la reprend avec tout son historique. `startRun` attend la fin de l'ancien.
+      live.close()
+    }
+    let starting = this.starting.get(request.sessionId)
+    if (!starting) {
+      starting = this.startRun(request).finally(() => this.starting.delete(request.sessionId))
+      this.starting.set(request.sessionId, starting)
+    }
+    return starting
+  }
+
+  /** Notre processus au repos connaît-il encore toute la session ? */
+  private async upToDate(run: Run, sessionId: string): Promise<boolean> {
+    const holder = (await this.options.sessions.liveState(sessionId))?.holder
+    if (holder === 'terminal' || holder === 'other') return false
+    const last = await this.options.sessions.lastMessageUuid(sessionId).catch(() => null)
+    return last === null || run.knows(last)
+  }
+
+  private async startRun(request: SendRequest): Promise<Run> {
+    const { sessionId } = request
+    // Un processus de cette session finit de s'arrêter (inactivité) : jamais deux écrivains.
+    await this.runs.get(sessionId)?.done
+    const known = await this.options.sessions.sessionCwd(sessionId)
+    let cwd: string
+    if (known) {
+      // Une reprise travaille TOUJOURS dans le dossier de la session, jamais celui de la fenêtre.
+      cwd = known
+      if (!(await isDirectory(cwd))) throw new Error(`Le dossier de cette session n’existe plus : ${cwd}`)
+      const live = await this.options.sessions.liveState(sessionId)
+      if (live?.holder === 'terminal')
+        throw new Error(
+          'Cette session est en cours dans le terminal : continue-la là-bas, ou quitte-la au terminal pour la reprendre ici.',
+        )
+      if (live?.holder === 'other')
+        throw new Error(
+          'Cette session est en cours dans un autre programme : réessaie quand elle sera terminée.',
+        )
+    } else {
+      if (!request.newSession) throw new Error('Cette session n’existe plus.')
+      if (!request.cwd) throw new Error('Choisis le dossier de la nouvelle session.')
+      cwd = request.cwd
+      if (!(await isDirectory(cwd))) throw new Error(`Ce dossier n’existe pas : ${cwd}`)
+    }
+    const sdk = await this.options.loadSdk()
+    const mode: PermissionModeChoice =
+      request.settings.mode ?? (await readDefaults(sdk, cwd)).mode ?? 'default'
+    // Une nouvelle session : dès que son JSONL existe, la liste doit la connaître, sans attendre
+    // la surveillance des dossiers (absente si `projects` n'existait pas encore). `sessionCwd`
+    // la cherche sur le disque et la pousse à la fenêtre.
+    let announced = known !== null
+    let looking = false
+    const announce = () => {
+      if (announced || looking) return
+      looking = true
+      this.options.sessions
+        .sessionCwd(sessionId)
+        .then((found) => {
+          if (found) announced = true
+        })
+        .catch(() => {})
+        .finally(() => {
+          looking = false
+        })
+    }
+    const run = new Run({
+      sessionId,
+      cwd,
+      resume: known !== null,
+      settings: { ...request.settings, mode },
+      query: sdk.query,
+      ...this.cliPath,
+      env: this.env,
+      homeDir: this.options.homeDir,
+      idleCloseMs: this.options.idleCloseMs ?? 10 * 60_000,
+      emitIntervalMs: this.options.emitIntervalMs ?? 50,
+      onState: (state) => {
+        this.emit('runUpdated', state)
+        if (state.phase !== 'starting') announce()
+      },
+      onClosed: () => {
+        if (this.runs.get(sessionId) === run) this.runs.delete(sessionId)
+      },
+    })
+    this.runs.set(sessionId, run)
+    return run
+  }
+
+  // ─── Pendant un run ───────────────────────────────────────────────────────
+
+  private liveRun(sessionId: string): Run {
+    const run = this.runs.get(sessionId)
+    if (!run || run.closing) throw new Error('Cette session n’est plus pilotée par Wally.')
+    return run
+  }
+
+  async stopRun(sessionId: string): Promise<void> {
+    await this.runs.get(sessionId)?.stop()
+  }
+
+  /** Arrête une tâche (agent ou Bash) du run ; sans effet s'il n'y a pas de run ou si elle est finie. */
+  async stopTask(sessionId: string, taskId: string): Promise<void> {
+    await this.runs.get(sessionId)?.stopTask(taskId)
+  }
+
+  /** Le tour (s'il tourne) puis chaque tâche en cours ; sans effet sans run. */
+  async stopAllTasks(sessionId: string): Promise<void> {
+    await this.runs.get(sessionId)?.stopAll()
+  }
+
+  async answerRequest(sessionId: string, requestId: string, answer: RequestAnswer): Promise<void> {
+    this.liveRun(sessionId).answer(requestId, answer)
+  }
+
+  async removeQueued(sessionId: string, queuedId: string): Promise<void> {
+    this.runs.get(sessionId)?.removeQueued(queuedId)
+  }
+
+  /** Sans run vivant, rien à faire : la fenêtre garde le choix pour le prochain envoi. */
+  async updateRunSettings(sessionId: string, settings: RunSettings): Promise<void> {
+    const run = this.runs.get(sessionId)
+    if (run && !run.closing) await run.updateSettings(settings)
+  }
+
+  /** En quittant l'app : chaque CLI s'arrête proprement (le SDK envoie SIGTERM, jamais SIGKILL de notre part). */
+  closeAll(): void {
+    for (const run of this.runs.values()) run.close()
+  }
+
+  // ─── Catalogue de la barre de prompt ──────────────────────────────────────
+
+  async getComposerCatalog(cwd: string): Promise<ComposerCatalog> {
+    const ttl = this.options.catalogTtlMs ?? 10 * 60_000
+    const live = [...this.runs.values()].find((r) => r.cwd === cwd && !r.closing)
+    if (live) {
+      try {
+        const sdk = await this.options.loadSdk()
+        const [init, defaults] = await Promise.all([
+          live.query.initializationResult(),
+          readDefaults(sdk, cwd),
+        ])
+        this.lastModels = init.models
+        const catalog = toCatalog(cwd, init, defaults)
+        this.catalogs.set(cwd, { at: Date.now(), catalog: Promise.resolve(catalog) })
+        return catalog
+      } catch {
+        // Run en train de s'arrêter : la sonde ou le cache prennent le relais.
+      }
+    }
+    const cached = this.catalogs.get(cwd)
+    if (cached && Date.now() - cached.at < ttl) return cached.catalog
+    const catalog = this.probeCatalog(cwd)
+    this.catalogs.set(cwd, { at: Date.now(), catalog })
+    return catalog
+  }
+
+  private async probeCatalog(cwd: string): Promise<ComposerCatalog> {
+    const sdk = await this.options.loadSdk()
+    const defaults = readDefaults(sdk, cwd)
+    try {
+      const init = await probeInit(sdk.query, {
+        cwd,
+        ...this.cliPath,
+        env: this.env,
+        timeoutMs: this.options.probeTimeoutMs ?? 20_000,
+      })
+      this.lastModels = init.models
+      return toCatalog(cwd, init, await defaults)
+    } catch (e) {
+      // Sonde impossible : pas de cache (on réessaiera), les derniers modèles connus, aucune commande.
+      this.catalogs.delete(cwd)
+      console.warn('[runner] catalogue indisponible :', e instanceof Error ? e.message : e)
+      return toCatalog(cwd, { models: this.lastModels, commands: [] }, await defaults)
+    }
+  }
+}

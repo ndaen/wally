@@ -1,0 +1,265 @@
+import { homedir } from 'node:os'
+import { join } from 'node:path'
+import { type AppSettings, EVENTS, HOME_DIR_ARG, INVOKE, type WallyInvokeApi } from '@shared/ipc'
+import { app, BrowserWindow, dialog, ipcMain, Menu, Notification, shell } from 'electron'
+import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
+import { absolutePathArg } from './files/paths'
+import { FilesService } from './files/service'
+import { buildAppMenu } from './menu'
+import { Notifier } from './notify'
+import { handleFileScheme, registerFileSchemePrivileges } from './protocol'
+import { requestAnswerArg, runSettingsArg, sendRequestArg } from './runner/args'
+import { RunnerService } from './runner/service'
+import { isSessionId } from './sessions/paths'
+import { loadSdk } from './sessions/sdk'
+import { SessionService } from './sessions/service'
+import { SettingsStore } from './settings'
+
+// Jamais le dossier de la vraie Wally hors paquet : tests → `WALLY_USER_DATA`, dev → `Wally-dev`.
+// À poser avant tout usage de `userData` (`localStorage`, réglages, verrou d'instance).
+const userData =
+  process.env.WALLY_USER_DATA || (app.isPackaged ? undefined : join(app.getPath('appData'), 'Wally-dev'))
+if (userData) app.setPath('userData', userData)
+
+// Le verrou d'instance suit `userData` : demandé APRÈS le `setPath` ci-dessus, les tests (dossier à
+// part) ne sont pas bloqués par la vraie Wally.
+const gotLock = app.requestSingleInstanceLock()
+if (!gotLock) app.quit()
+
+/** Session à afficher dès que la fenêtre sera chargée (clic sur une notification sans fenêtre). */
+let pendingSelection: string | null = null
+
+/** Fenêtre principale (la première créée), pour la ramener au premier plan. */
+let mainWindow: BrowserWindow | null = null
+
+function showWindow(): void {
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : BrowserWindow.getAllWindows()[0]
+  if (!win) {
+    createWindow()
+    return
+  }
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+  app.focus({ steal: true })
+}
+
+const isWebUrl = (url: string) => /^https?:\/\//i.test(url)
+
+/** Les sessions Claude Code (liste, conversation, recherche, suivi en direct). Pur Node. */
+const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH })
+/** Les fichiers des projets, en lecture seule (arborescence, recherche, Git, suivi). Pur Node. */
+const files = new FilesService({ cliPath: CLAUDE_CLI_PATH, homeDir: homedir() })
+/** Les sessions pilotées depuis la barre de prompt (une `query()` du SDK par session). Pur Node. */
+const runner = new RunnerService({ sessions, cliPath: CLAUDE_CLI_PATH, homeDir: homedir(), loadSdk })
+
+/** Réglages (`<userData>/settings.json`). Hors paquet (tests, dev), le démarrage de session reste en mémoire. */
+const settings = new SettingsStore(
+  join(app.getPath('userData'), 'settings.json'),
+  app.isPackaged
+    ? {
+        get: () => app.getLoginItemSettings().openAtLogin,
+        set: (openAtLogin) => app.setLoginItemSettings({ openAtLogin }),
+      }
+    : null,
+)
+
+const notifier = new Notifier({
+  create: (options) => new Notification(options),
+  enabled: () => settings.notificationsEnabled && Notification.isSupported(),
+  windowFocused: () => BrowserWindow.getFocusedWindow() !== null,
+  summary: (id) => sessions.summary(id),
+  open: (sessionId) => {
+    // Fenêtre fermée (app dans le Dock) : le renderer n'écoute pas encore, il réclamera la sélection.
+    const loaded = BrowserWindow.getAllWindows().some((w) => !w.isDestroyed() && !w.webContents.isLoading())
+    showWindow()
+    if (loaded) broadcast(EVENTS.selectSession, { sessionId })
+    else pendingSelection = sessionId
+  },
+  setBadge: (text) => app.dock?.setBadge(text),
+})
+
+// Avant `ready` : les images et les PDF de la visionneuse passent par `wally-file:`.
+registerFileSchemePrivileges()
+
+function broadcast(channel: string, payload: unknown): void {
+  for (const win of BrowserWindow.getAllWindows())
+    if (!win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload)
+}
+
+// La fenêtre n'est pas digne de confiance par principe : on vérifie chaque argument reçu.
+function sessionIdArg(value: unknown): string {
+  if (!isSessionId(value)) throw new Error('Identifiant de session invalide.')
+  return value
+}
+function stringArg(value: unknown): string {
+  if (typeof value !== 'string') throw new Error('Texte attendu.')
+  return value
+}
+function booleanArg(value: unknown): boolean {
+  if (typeof value !== 'boolean') throw new Error('Booléen attendu.')
+  return value
+}
+function shortIdArg(value: unknown): string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 200)
+    throw new Error('Identifiant invalide.')
+  return value
+}
+
+/** Sélecteur de dossier natif, attaché à la fenêtre qui le demande. */
+async function chooseFolder(): Promise<string | null> {
+  const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const options: Electron.OpenDialogOptions = {
+    title: 'Dossier de la nouvelle session',
+    buttonLabel: 'Choisir',
+    properties: ['openDirectory', 'createDirectory'],
+  }
+  const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
+  return result.canceled || !result.filePaths[0] ? null : absolutePathArg(result.filePaths[0])
+}
+
+/** Seuls les champs booléens connus passent. */
+function appSettingsPatchArg(value: unknown): Partial<AppSettings> {
+  if (typeof value !== 'object' || value === null) throw new Error('Réglages invalides.')
+  const { notifications, openAtLogin } = value as Record<string, unknown>
+  const patch: Partial<AppSettings> = {}
+  if (notifications !== undefined) patch.notifications = booleanArg(notifications)
+  if (openAtLogin !== undefined) patch.openAtLogin = booleanArg(openAtLogin)
+  return patch
+}
+
+type Handler<K extends keyof WallyInvokeApi> = (...args: unknown[]) => ReturnType<WallyInvokeApi[K]>
+
+/** Un handler par méthode du contrat : le type garantit qu'aucune n'est oubliée. */
+const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
+  getDiagnostic: () => getDiagnostic(),
+  listSessions: () => sessions.listSessions(),
+  getConversation: (id) => sessions.getConversation(sessionIdArg(id)),
+  searchSessions: (query) => sessions.searchSessions(stringArg(query)),
+  renameSession: (id, title) => sessions.renameSession(sessionIdArg(id), stringArg(title)),
+  setSessionArchived: (id, archived) => sessions.setSessionArchived(sessionIdArg(id), booleanArg(archived)),
+  watchConversation: (id) => sessions.watchConversation(id === null ? null : sessionIdArg(id)),
+  // Fichiers : chemins absolus, normalisés par `absolutePathArg`.
+  listDirectory: (dir) => files.listDirectory(absolutePathArg(dir)),
+  searchFiles: (root, query) => files.searchFiles(absolutePathArg(root), stringArg(query)),
+  readFile: (path) => files.readFile(absolutePathArg(path)),
+  getGitStatus: (root) => files.getGitStatus(absolutePathArg(root)),
+  getFileDiff: (path) => files.getFileDiff(absolutePathArg(path)),
+  watchProject: (root) => files.watchProject(root === null ? null : absolutePathArg(root)),
+  // Piloter Claude (phase 4).
+  getComposerCatalog: (cwd) => runner.getComposerCatalog(absolutePathArg(cwd)),
+  sendPrompt: (request) => runner.sendPrompt(sendRequestArg(request)),
+  stopRun: (id) => runner.stopRun(sessionIdArg(id)),
+  stopTask: (id, taskId) => runner.stopTask(sessionIdArg(id), shortIdArg(taskId)),
+  stopAllTasks: (id) => runner.stopAllTasks(sessionIdArg(id)),
+  answerRequest: (id, requestId, answer) =>
+    runner.answerRequest(sessionIdArg(id), shortIdArg(requestId), requestAnswerArg(answer)),
+  removeQueued: (id, queuedId) => runner.removeQueued(sessionIdArg(id), shortIdArg(queuedId)),
+  updateRunSettings: (id, settings) => runner.updateRunSettings(sessionIdArg(id), runSettingsArg(settings)),
+  getRuns: async () => runner.getRuns(),
+  chooseFolder: () => chooseFolder(),
+  takePendingSelection: async () => {
+    const id = pendingSelection
+    pendingSelection = null
+    return id
+  },
+  getAppSettings: async () => settings.get(),
+  setAppSettings: (patch) => settings.set(appSettingsPatchArg(patch)),
+}
+
+function registerIpc(): void {
+  for (const key of Object.keys(INVOKE) as (keyof WallyInvokeApi)[])
+    ipcMain.handle(INVOKE[key], (_event, ...args: unknown[]) => handlers[key](...args))
+  sessions.on('sessionsUpdated', (update) => {
+    broadcast(EVENTS.sessionsUpdated, update)
+    notifier.onSessions(update)
+  })
+  sessions.on('conversationUpdated', (conversation) => broadcast(EVENTS.conversationUpdated, conversation))
+  files.on('projectChanged', (change) => broadcast(EVENTS.projectChanged, change))
+  files.on('gitStatusUpdated', (update) => broadcast(EVENTS.gitStatusUpdated, update))
+  runner.on('runUpdated', (state) => {
+    broadcast(EVENTS.runUpdated, state)
+    notifier.onRun(state)
+  })
+}
+
+function createWindow(): void {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 980,
+    minHeight: 600,
+    title: 'Wally',
+    backgroundColor: '#111214',
+    titleBarStyle: 'hiddenInset',
+    trafficLightPosition: { x: 14, y: 12 },
+    show: false,
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      additionalArguments: [`${HOME_DIR_ARG}${homedir()}`],
+      sandbox: true,
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  })
+
+  mainWindow ??= win
+  win.once('ready-to-show', () => win.show())
+  // Plus de fenêtre pour l'afficher : inutile de suivre la conversation ni le projet.
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null
+    if (BrowserWindow.getAllWindows().length > 0) return
+    void sessions.watchConversation(null)
+    void files.watchProject(null)
+  })
+
+  // Les liens web s'ouvrent dans le navigateur, jamais dans la fenêtre de l'app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (isWebUrl(url)) void shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    if (url === win.webContents.getURL()) return
+    event.preventDefault()
+    if (isWebUrl(url)) void shell.openExternal(url)
+  })
+
+  const devServerUrl = process.env.ELECTRON_RENDERER_URL
+  if (devServerUrl) void win.loadURL(devServerUrl)
+  else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+}
+
+app.on('second-instance', () => showWindow())
+
+app.whenReady().then(async () => {
+  if (!gotLock) return
+  await settings.load()
+  // Hors paquet (dev, tests), le Dock montrerait l'icône d'Electron : le paquet, lui, prend build/icon.icns.
+  if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, '../../build/icon.png'))
+  handleFileScheme()
+  Menu.setApplicationMenu(buildAppMenu(showWindow))
+  registerIpc()
+  createWindow()
+  // Après la fenêtre : la surveillance démarre pendant que l'interface se charge.
+  sessions
+    .start()
+    // Amorce : les sessions déjà en attente comptent pour la pastille, sans notification.
+    .then(() => sessions.listSessions())
+    .then((list) => notifier.onSessions({ upserted: list, removed: [] }))
+    .catch((e: unknown) => console.error('[sessions] démarrage ou amorçage de la pastille impossible :', e))
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+// Aucun watcher, minuteur, ripgrep, git ni CLI de Claude ne doit survivre à l'app.
+app.on('will-quit', () => {
+  notifier.dispose()
+  runner.closeAll()
+  sessions.stop()
+  files.stop()
+})

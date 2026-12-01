@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Même CSP que index.html : le bac à sable vérifie aussi qu'elle laisse passer ce qu'il faut. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: wally-file: https:; frame-src wally-file:; font-src 'self' data:"
+    />
+    <title>Wally · bac à sable de la visionneuse</title>
+  </head>
+  <body>
+    <!-- Développement seulement : pas une entrée du build (electron-vite ne construit que index.html). -->
+    <div id="root"></div>
+    <script type="module" src="/src/viewer/sandbox/main.tsx"></script>
+  </body>
+</html>

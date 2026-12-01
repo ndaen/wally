@@ -1,0 +1,390 @@
+{
+  "label": "F1-sdk-cree-entrypoint-wally",
+  "date": "2026-11-30T18:14:16.437Z",
+  "sdkVersion": "0.3.332",
+  "sdkEntry": "/Users/ndaen/app-idea/wally/spikes/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs",
+  "options": {
+    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+    "model": "haiku",
+    "resume": null,
+    "forkSession": false,
+    "pathToClaudeCodeExecutable": "(CLI embarqué du SDK)",
+    "prompt": "string",
+    "CLAUDE_CODE_ENTRYPOINT": "wally",
+    "settingSources": "(non fourni : défaut du SDK = toutes les sources, comme le CLI)"
+  },
+  "promptText": "Retiens le code WALLY-H1-F et réponds juste OK.",
+  "elapsed_ms": 4135,
+  "init": {
+    "session_id": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+    "claude_code_version": "2.1.332",
+    "model": "claude-haiku-5-5",
+    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+    "permissionMode": "auto",
+    "apiKeySource": "none",
+    "output_style": "default",
+    "nb_tools": 29,
+    "plugins": "11 (liste retirée pour la publication)",
+    "mcp_servers": "12 (liste retirée pour la publication)"
+  },
+  "result": {
+    "subtype": "success",
+    "is_error": false,
+    "result": "OK",
+    "session_id": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+    "num_turns": 1,
+    "total_cost_usd": 0.0083789,
+    "duration_ms": 1673
+  },
+  "answer": "OK",
+  "expected": "OK",
+  "answerHasExpected": true,
+  "toolUses": [],
+  "messageTypes": {
+    "system/init": 1,
+    "rate_limit_event": 1,
+    "assistant": 1,
+    "result/success": 1
+  },
+  "sameSessionId": null,
+  "projectFilesBefore": [
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl",
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
+    "memory/"
+  ],
+  "projectFilesAfter": [
+    "01ea7593-3817-4e8d-ab52-27feec80b2e4.jsonl",
+    "1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+    "581cc062-22f7-45b9-a4d6-1b170c8fb624.jsonl",
+    "a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
+    "memory/"
+  ],
+  "newProjectFiles": [
+    "581cc062-22f7-45b9-a4d6-1b170c8fb624.jsonl"
+  ],
+  "files": {
+    "581cc062-22f7-45b9-a4d6-1b170c8fb624": {
+      "label": "F1-sdk-cree-entrypoint-wally-apres",
+      "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+      "exists": true,
+      "size": 341470,
+      "lines": 31,
+      "sha": "13d33a67ac554aa5",
+      "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/F1-sdk-cree-entrypoint-wally-apres--581cc062-22f7-45b9-a4d6-1b170c8fb624.jsonl",
+      "appendOnly": null,
+      "linesBefore": 0,
+      "newEntries": [
+        {
+          "i": 0,
+          "type": "queue-operation",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "operation": "enqueue",
+          "keys": "operation,sessionId,timestamp,type"
+        },
+        {
+          "i": 1,
+          "type": "queue-operation",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "operation": "dequeue",
+          "keys": "operation,sessionId,timestamp,type"
+        },
+        {
+          "i": 2,
+          "type": "user",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "802c0ea9",
+          "parentUuid": null,
+          "isSidechain": false,
+          "userType": "external",
+          "content": "text:\"Retiens le code WALLY-H1-F et réponds juste OK.\"",
+          "permissionMode": "auto",
+          "keys": "cwd,entrypoint,gitBranch,isSidechain,message,parentUuid,permissionMode,promptId,promptSource,rowSource,sentAtMs,sessionId,timestamp,turnOrigin,turnPosition,turnPromptId,type,userType,uuid,version"
+        },
+        {
+          "i": 3,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "04fdded9",
+          "parentUuid": "802c0ea9",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "environment",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 4,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "fd8ad0d9",
+          "parentUuid": "04fdded9",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "model",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 5,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "9cbca604",
+          "parentUuid": "fd8ad0d9",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "language",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 6,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "90d5786e",
+          "parentUuid": "9cbca604",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "deferred_tools_delta",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 7,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "f4b27a82",
+          "parentUuid": "90d5786e",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "agent_listing_delta",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 8,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "e2c98b4c",
+          "parentUuid": "f4b27a82",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "skill_listing",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 9,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "d4f343e4",
+          "parentUuid": "e2c98b4c",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "total_tokens_reminder",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 10,
+          "type": "atis-latch",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "keys": "atis,sessionId,type"
+        },
+        {
+          "i": 11,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "d4dd8517",
+          "parentUuid": "d4f343e4",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "instructions",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 12,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "2fa8ab1d",
+          "parentUuid": "d4dd8517",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "session_context",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 13,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "1cf0e35c",
+          "parentUuid": "2fa8ab1d",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "date",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 14,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "00589652",
+          "parentUuid": "1cf0e35c",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "remote_session_change",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,rendered,renderedBesideToolResult,renderedRole,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 15,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "29290bae",
+          "parentUuid": "00589652",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "prompt_snapshot",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 16,
+          "type": "last-prompt",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "lastPrompt": "Retiens le code WALLY-H1-F et réponds juste OK.",
+          "keys": "lastPrompt,leafUuid,sessionId,type"
+        },
+        {
+          "i": 17,
+          "type": "atis-latch",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "keys": "atis,sessionId,type"
+        },
+        {
+          "i": 18,
+          "type": "api-request-shape",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "version": "2.1.332",
+          "keys": "sessionId,shape,shapeHash,timestamp,type,version"
+        },
+        {
+          "i": 19,
+          "type": "api-request-blob",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "content": "text:\"<system-reminder>\\nCodebase and user instructions are shown below. Be s\" | text:\"<system-reminder>\\nAttribution for git commits and pull requests you cr\" | text:\"Retiens le code WALLY-H1-F et réponds juste OK.\"",
+          "keys": "hash,message,sessionId,type"
+        },
+        {
+          "i": 20,
+          "type": "api-request-blob",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "content": "text:\"# Environment\\nYou have been invoked in the following environment: \\n - \"",
+          "keys": "hash,message,sessionId,type"
+        },
+        {
+          "i": 21,
+          "type": "api-request",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "version": "2.1.332",
+          "keys": "cacheControl,echoWireToolInputs,id,keep,params,querySource,requestDigest,sessionId,shapeHash,tail,thread,timestamp,type,version"
+        },
+        {
+          "i": 22,
+          "type": "last-prompt",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "lastPrompt": "Retiens le code WALLY-H1-F et réponds juste OK.",
+          "keys": "lastPrompt,leafUuid,sessionId,type"
+        },
+        {
+          "i": 23,
+          "type": "atis-latch",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "keys": "atis,sessionId,type"
+        },
+        {
+          "i": 24,
+          "type": "ai-title",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "aiTitle": "Code WALLY-H1-F à retenir",
+          "keys": "aiTitle,sessionId,type"
+        },
+        {
+          "i": 25,
+          "type": "assistant",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "3249b16e",
+          "parentUuid": "29290bae",
+          "isSidechain": false,
+          "userType": "external",
+          "content": "text:\"OK\"",
+          "model": "claude-haiku-5-5",
+          "keys": "apiBlockIndex,cwd,effort,entrypoint,gitBranch,isSidechain,madeBy,message,parentUuid,perTurnEffort,promptCacheRequested,requestId,requestRef,requestedModel,serverClassifierRequest,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 26,
+          "type": "attachment",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "entrypoint": "wally",
+          "version": "2.1.332",
+          "uuid": "25683e08",
+          "parentUuid": "3249b16e",
+          "isSidechain": false,
+          "userType": "external",
+          "attachment": "prompt_snapshot",
+          "keys": "attachment,cwd,entrypoint,gitBranch,isSidechain,parentUuid,sessionId,timestamp,type,userType,uuid,version"
+        },
+        {
+          "i": 27,
+          "type": "last-prompt",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "lastPrompt": "Retiens le code WALLY-H1-F et réponds juste OK.",
+          "keys": "lastPrompt,leafUuid,sessionId,type"
+        },
+        {
+          "i": 28,
+          "type": "ai-title",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "aiTitle": "Code WALLY-H1-F à retenir",
+          "keys": "aiTitle,sessionId,type"
+        },
+        {
+          "i": 29,
+          "type": "atis-latch",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "keys": "atis,sessionId,type"
+        },
+        {
+          "i": 30,
+          "type": "cost-state",
+          "sessionId": "581cc062-22f7-45b9-a4d6-1b170c8fb624",
+          "keys": "hasUnknownModelCost,modelUsage,sessionId,startTime,totalAPIDuration,totalAPIDurationWithoutRetries,totalCostUSD,totalDuration,totalLinesAdded,totalLinesRemoved,totalToolDuration,type"
+        }
+      ],
+      "sessionIdsInFile": [
+        "581cc062-22f7-45b9-a4d6-1b170c8fb624"
+      ]
+    }
+  },
+  "warnings": [],
+  "stderr": ""
+}

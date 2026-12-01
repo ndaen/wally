@@ -1,0 +1,32 @@
+Observation de /Users/ndaen/.claude/sessions (filtre cwd : /Users/ndaen/wally-spike-sandboxes/h2, scrutation 50 ms)
+18:11:55.655 APPARU 89271.json sessionId=ee9bceb8-39fc-4cbc-ae90-404f5515a27d status=undefined kind=interactive entrypoint=cli
+18:11:55.745 VIE 89271.json non-verifie -> vivant
+18:11:55.995 MODIFIÉ 89271.json status: undefined -> "idle"
+18:12:22.001 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:12:32.815 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:13:34.682 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:13:46.014 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:14:10.787 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:14:12.024 MODIFIÉ 89271.json status: "busy" -> "waiting" ; waitingFor: undefined -> "permission prompt"
+18:14:36.909 MODIFIÉ 89271.json status: "waiting" -> "busy" ; waitingFor: "permission prompt" -> undefined
+18:14:38.142 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:14:51.473 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:14:52.839 MODIFIÉ 89271.json status: "busy" -> "waiting" ; waitingFor: undefined -> "input needed"
+18:15:08.933 MODIFIÉ 89271.json status: "waiting" -> "busy" ; waitingFor: "input needed" -> undefined
+18:15:09.795 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:15:26.796 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:15:37.661 MODIFIÉ 89271.json (horodatages seuls)
+18:15:38.894 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:16:09.959 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:16:14.973 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:16:29.319 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:16:37.822 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:16:56.976 MODIFIÉ 89271.json sessionId: "ee9bceb8-39fc-4cbc-ae90-404f5515a27d" -> "994b7ec6-1add-44a1-b873-c9c6ea0e3584"
+18:17:11.441 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:17:13.112 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:17:19.207 MODIFIÉ 89271.json status: "idle" -> "waiting" ; waitingFor: undefined -> "dialog open"
+18:17:28.066 MODIFIÉ 89271.json sessionId: "994b7ec6-1add-44a1-b873-c9c6ea0e3584" -> "ee9bceb8-39fc-4cbc-ae90-404f5515a27d"
+18:17:28.119 MODIFIÉ 89271.json status: "waiting" -> "idle" ; waitingFor: "dialog open" -> undefined
+18:17:32.806 MODIFIÉ 89271.json status: "idle" -> "busy"
+18:17:34.036 MODIFIÉ 89271.json status: "busy" -> "idle"
+18:17:52.067 DISPARU 89271.json (pid encore vivant : true)

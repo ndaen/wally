@@ -1,0 +1,2 @@
+40 lignes écrites (1 sur 10 fait ~300 Ko)
+chokidar                     vues= 40  médiane=0.5 ms  p95=1.2 ms  max=1.5 ms  lectures partielles=0

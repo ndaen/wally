@@ -1,0 +1,168 @@
+/**
+ * Contrat IPC entre le processus principal et la fenêtre.
+ * - Les méthodes de `WallyInvokeApi` sont des `ipcMain.handle` (canal dans `INVOKE`).
+ * - Les `on…` de `WallyApi` écoutent des événements poussés par le processus principal (canal dans `EVENTS`).
+ */
+
+import type {
+  DirEntry,
+  FileContent,
+  FileDiff,
+  FileSearchResult,
+  GitStatus,
+  GitStatusUpdate,
+  ProjectChange,
+} from './files'
+import type { Conversation, SearchHit, SessionSummary, SessionsUpdate } from './model'
+import type { ComposerCatalog, RequestAnswer, RunSettings, RunState, SendRequest } from './runner'
+
+export interface Diagnostic {
+  appVersion: string
+  electronVersion: string
+  platform: string
+  /** Vrai si `CLAUDE_CODE_OAUTH_TOKEN` est présent. La valeur ne quitte jamais le processus principal. */
+  tokenPresent: boolean
+  cli: { path: string; version: string | null }
+}
+
+/** Réglages de l'app (écran Réglages) : persistés par le processus principal. */
+export interface AppSettings {
+  /** Notifications « Claude attend / a fini » quand Wally n'est pas au premier plan. */
+  notifications: boolean
+  /** Lancer Wally à l'ouverture de session macOS. */
+  openAtLogin: boolean
+}
+
+export interface WallyInvokeApi {
+  getDiagnostic(): Promise<Diagnostic>
+  /** Toutes les sessions hors claude-mem, archivées et automatiques comprises (la fenêtre filtre). */
+  listSessions(): Promise<SessionSummary[]>
+  /** `null` si la session n'existe plus. */
+  getConversation(sessionId: string): Promise<Conversation | null>
+  searchSessions(query: string): Promise<SearchHit[]>
+  /** Refusé si la session est tenue par le terminal. */
+  renameSession(sessionId: string, title: string): Promise<void>
+  /** Refusé si la session est tenue par le terminal. */
+  setSessionArchived(sessionId: string, archived: boolean): Promise<void>
+  /** Suit une seule conversation à la fois (`null` pour arrêter) : chaque changement pousse `conversationUpdated`. */
+  watchConversation(sessionId: string | null): Promise<void>
+
+  // ─── Fichiers (lecture seule, phase 3) : chemins absolus et normalisés ───
+
+  /** Contenu d'un dossier, dossiers d'abord ; `.git` et `.DS_Store` exclus. Lève si ce n'est pas un dossier. */
+  listDirectory(dir: string): Promise<DirEntry[]>
+  /** Recherche floue sur les noms des fichiers du projet (non ignorés par Git). */
+  searchFiles(root: string, query: string): Promise<FileSearchResult>
+  readFile(path: string): Promise<FileContent>
+  /** `null` si `root` n'est pas dans un dépôt Git. */
+  getGitStatus(root: string): Promise<GitStatus | null>
+  /** Le fichier au HEAD et sur le disque, pour l'afficher en diff. */
+  getFileDiff(path: string): Promise<FileDiff>
+  /** Suit un seul dossier de projet à la fois (`null` pour arrêter) : pousse `projectChanged` et `gitStatusUpdated`. */
+  watchProject(root: string | null): Promise<void>
+
+  // ─── Piloter Claude (phase 4, src/shared/runner.ts) ───
+
+  /** Modèles et commandes `/` pour un dossier (mis en cache par le main). */
+  getComposerCatalog(cwd: string): Promise<ComposerCatalog>
+  /**
+   * Envoie un prompt : démarre ou reprend la session si besoin, sinon le met en file d'attente
+   * pendant un tour. Refusé si la session est tenue par le terminal ou un autre programme.
+   */
+  sendPrompt(request: SendRequest): Promise<void>
+  /** Arrête le tour en cours (Stop / Échap). Les agents de fond continuent (phase 5). */
+  stopRun(sessionId: string): Promise<void>
+  /** Arrête une tâche du run (agent ou Bash) sans toucher au tour. */
+  stopTask(sessionId: string, taskId: string): Promise<void>
+  /** Arrête le tour (si besoin) puis chaque tâche en cours. */
+  stopAllTasks(sessionId: string): Promise<void>
+  answerRequest(sessionId: string, requestId: string, answer: RequestAnswer): Promise<void>
+  removeQueued(sessionId: string, queuedId: string): Promise<void>
+  /** Change modèle, effort ou mode d'un run vivant ; sans run, rien à faire (la fenêtre garde le choix). */
+  updateRunSettings(sessionId: string, settings: RunSettings): Promise<void>
+  /** Les runs vivants (au chargement de la fenêtre) ; ensuite, `onRunUpdated`. */
+  getRuns(): Promise<RunState[]>
+  /** Sélecteur de dossier natif pour une nouvelle session ; `null` si annulé. */
+  chooseFolder(): Promise<string | null>
+
+  // ─── Réglages (phase 6) ───
+  getAppSettings(): Promise<AppSettings>
+  /** Applique les champs donnés et retourne les réglages complets. */
+  setAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>
+  /** Session choisie par un clic sur une notification pendant que la fenêtre n'était pas chargée ; vidée à la lecture. */
+  takePendingSelection(): Promise<string | null>
+}
+
+export interface WallyApi extends WallyInvokeApi {
+  /** Dossier personnel de l'utilisateur, pour développer les chemins `~/…`. */
+  readonly homeDir: string
+  /** Retourne la fonction de désabonnement. */
+  onSessionsUpdated(listener: (update: SessionsUpdate) => void): () => void
+  onConversationUpdated(listener: (conversation: Conversation) => void): () => void
+  onProjectChanged(listener: (change: ProjectChange) => void): () => void
+  onGitStatusUpdated(listener: (update: GitStatusUpdate) => void): () => void
+  onMenuCommand(listener: (command: MenuCommand) => void): () => void
+  /** Chaque changement d'un run ; `phase: 'closed'` est le dernier envoi pour ce run. */
+  onRunUpdated(listener: (state: RunState) => void): () => void
+  /** Clic sur une notification : la session à afficher. */
+  onSelectSession(listener: (payload: { sessionId: string }) => void): () => void
+  /** Chemin absolu d'un fichier déposé ou choisi (`webUtils.getPathForFile`) ; vide s'il n'en a pas. */
+  pathForFile(file: File): string
+}
+
+/**
+ * Commandes du menu de l'app. Leurs raccourcis sont affichés dans le menu mais gérés par la fenêtre
+ * (`registerAccelerator: false`) : un seul chemin pour le clavier, et les tests peuvent les taper.
+ */
+export type MenuCommand =
+  | 'close-tab'
+  | 'search-file'
+  | 'toggle-sessions'
+  | 'toggle-files'
+  | 'next-tab'
+  | 'previous-tab'
+  | 'new-session'
+  | 'open-settings'
+  | 'open-palette'
+
+export const INVOKE = {
+  getDiagnostic: 'wally:get-diagnostic',
+  listSessions: 'wally:list-sessions',
+  getConversation: 'wally:get-conversation',
+  searchSessions: 'wally:search-sessions',
+  renameSession: 'wally:rename-session',
+  setSessionArchived: 'wally:set-session-archived',
+  watchConversation: 'wally:watch-conversation',
+  listDirectory: 'wally:list-directory',
+  searchFiles: 'wally:search-files',
+  readFile: 'wally:read-file',
+  getGitStatus: 'wally:get-git-status',
+  getFileDiff: 'wally:get-file-diff',
+  watchProject: 'wally:watch-project',
+  getComposerCatalog: 'wally:get-composer-catalog',
+  sendPrompt: 'wally:send-prompt',
+  stopRun: 'wally:stop-run',
+  stopTask: 'wally:stop-task',
+  stopAllTasks: 'wally:stop-all-tasks',
+  answerRequest: 'wally:answer-request',
+  removeQueued: 'wally:remove-queued',
+  updateRunSettings: 'wally:update-run-settings',
+  getRuns: 'wally:get-runs',
+  chooseFolder: 'wally:choose-folder',
+  getAppSettings: 'wally:get-app-settings',
+  setAppSettings: 'wally:set-app-settings',
+  takePendingSelection: 'wally:take-pending-selection',
+} as const satisfies Record<keyof WallyInvokeApi, string>
+
+export const EVENTS = {
+  sessionsUpdated: 'wally:sessions-updated',
+  conversationUpdated: 'wally:conversation-updated',
+  projectChanged: 'wally:project-changed',
+  gitStatusUpdated: 'wally:git-status-updated',
+  menuCommand: 'wally:menu-command',
+  runUpdated: 'wally:run-updated',
+  selectSession: 'wally:select-session',
+} as const
+
+/** Argument de ligne de commande par lequel le processus principal passe `homeDir` au preload. */
+export const HOME_DIR_ARG = '--wally-home-dir='
