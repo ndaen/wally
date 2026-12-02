@@ -39,6 +39,7 @@ const api: WallyApi = {
     ipcRenderer.invoke(INVOKE.updateRunSettings, sessionId, settings),
   getRuns: () => ipcRenderer.invoke(INVOKE.getRuns),
   chooseFolder: () => ipcRenderer.invoke(INVOKE.chooseFolder),
+  popupMenu: (items) => ipcRenderer.invoke(INVOKE.popupMenu, items),
   getAppSettings: () => ipcRenderer.invoke(INVOKE.getAppSettings),
   setAppSettings: (patch) => ipcRenderer.invoke(INVOKE.setAppSettings, patch),
   takePendingSelection: () => ipcRenderer.invoke(INVOKE.takePendingSelection),

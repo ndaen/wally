@@ -26,6 +26,12 @@ export interface Diagnostic {
   cli: { path: string; version: string | null }
 }
 
+/** Un élément d'un menu contextuel natif (`popupMenu`). */
+export interface PopupMenuItem {
+  id: string
+  label: string
+}
+
 /** Réglages de l'app (écran Réglages) : persistés par le processus principal. */
 export interface AppSettings {
   /** Notifications « Claude attend / a fini » quand Wally n'est pas au premier plan. */
@@ -85,6 +91,8 @@ export interface WallyInvokeApi {
   getRuns(): Promise<RunState[]>
   /** Sélecteur de dossier natif pour une nouvelle session ; `null` si annulé. */
   chooseFolder(): Promise<string | null>
+  /** Menu contextuel natif sous la souris : l'`id` de l'élément choisi, `null` si fermé sans choix. */
+  popupMenu(items: PopupMenuItem[]): Promise<string | null>
 
   // ─── Réglages (phase 6) ───
   getAppSettings(): Promise<AppSettings>
@@ -99,9 +107,9 @@ export interface WallyInvokeApi {
   getLinky(): Promise<LinkyInfo | null>
   /** Les pages en ligne publiées depuis ce chemin. Lent (réseau) et fait le ménage de Linky. */
   linkyPagesFor(path: string): Promise<LinkyPage[]>
-  /** Lève si le chemin n'est ni un dossier ni une page HTML. */
+  /** Copie l'URL dans le presse-papier. Lève si le chemin n'est ni un dossier ni une page HTML. */
   linkyPublish(request: LinkyPublishRequest): Promise<LinkyPublished>
-  /** Renvoie les fichiers modifiés d'une page publiée ; l'URL ne change pas. */
+  /** Renvoie les fichiers modifiés d'une page publiée (l'URL ne change pas) et copie l'URL. */
   linkyPush(key: string): Promise<LinkyPushed>
 }
 
@@ -161,6 +169,7 @@ export const INVOKE = {
   updateRunSettings: 'wally:update-run-settings',
   getRuns: 'wally:get-runs',
   chooseFolder: 'wally:choose-folder',
+  popupMenu: 'wally:popup-menu',
   getAppSettings: 'wally:get-app-settings',
   setAppSettings: 'wally:set-app-settings',
   takePendingSelection: 'wally:take-pending-selection',

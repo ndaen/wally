@@ -362,3 +362,25 @@ bloc) ; son double de test reproduit la vraie séquence (un petit-enfant dans un
 et le test vérifie que ce petit-enfant est mort.
 
 *1er déc. 2026*
+
+### Un `autoFocus` React est perdu dans un `<dialog>` ouvert par `showModal()` dans un effet
+**Symptôme** (trouvé en review) : « Entrée publie » était faux, le focus tombait sur la première radio.
+**Cause** : React appelle `focus()` au commit, avant l'effet qui fait `showModal()` ; le dialogue est
+encore fermé, l'appel ne fait rien. **Règle** : donner le focus par `ref` juste après `showModal()`, et le
+vérifier dans un e2e (`toBeFocused()`). Un `autoFocus` sur un contenu rendu après l'ouverture, lui, marche.
+
+### Échap répétée ferme un `<dialog>` même si `cancel` est annulé
+Anti-abus de Chromium : sans nouvelle action de l'utilisateur, la 2ᵉ ou 3ᵉ Échap ferme le dialogue.
+**Règle** : une modal qui ne doit pas se fermer (envoi en cours) arrête Échap au `keydown`, en capture
+sur `window` (le focus peut être sur `body` quand le bouton actif est désactivé).
+
+### Un délai court de test ne vaut que pour le test de délai
+**Symptôme** : `linky.test.ts` rouge sous forte charge (300 ms pour lancer un bash). **Règle** : les
+appels qui doivent réussir gardent les vrais délais ; seul le test « délai dépassé » les raccourcit.
+
+### Relever le local avant le distant
+`linky ls` lisait l'état distant puis les pages locales : une page publiée entre les deux était
+« oubliée ». **Règle** : quand on compare un relevé local à un relevé distant, le local se relève en
+premier (tout ce qu'il contient est alors déjà enregistré à distance).
+
+*2 déc. 2026*

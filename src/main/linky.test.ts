@@ -65,6 +65,7 @@ const alive = (pid: number): boolean => {
   }
 }
 
+/** Pour les seuls tests de délai : un appel qui doit réussir garde les vrais délais (machine chargée). */
 const FAST: Partial<LinkyTimeouts> = { info: 300, pages: 300, publish: 300 }
 
 describe('CLI Linky', () => {
@@ -137,7 +138,8 @@ describe('LinkyService avec un faux linky', () => {
   let dir: string
   let cleanup: () => void
   let bin: string
-  const service = (fake: Fake) => new LinkyService({ cli: fakeLinky(bin, fake), timeouts: FAST })
+  const service = (fake: Fake, timeouts?: Partial<LinkyTimeouts>) =>
+    new LinkyService({ cli: fakeLinky(bin, fake), ...(timeouts ? { timeouts } : {}) })
 
   beforeEach(() => {
     ;({ dir, cleanup } = tempDir('linky'))
@@ -272,7 +274,7 @@ describe('LinkyService avec un faux linky', () => {
 
   it('délai dépassé : la CLI et ce qu’elle a lancé sont tués', async () => {
     const started = Date.now()
-    await expect(service({ hang: true }).push('3fa2c91b')).rejects.toThrow('Linky ne répond pas')
+    await expect(service({ hang: true }, FAST).push('3fa2c91b')).rejects.toThrow('Linky ne répond pas')
     expect(Date.now() - started).toBeLessThan(2000)
     // Le groupe tué, plus rien ne peut écrire `child` : absent, le petit-enfant n'a jamais été lancé.
     await waitFor(() => !existsSync(join(bin, 'child')) || !alive(childPid(bin)))

@@ -1,6 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react'
 import {
-  type ButtonHTMLAttributes,
   type ComponentPropsWithRef,
   type KeyboardEvent,
   type ReactNode,
@@ -325,7 +324,7 @@ export function ActionButton({
   className,
   children,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & {
+}: ComponentPropsWithRef<'button'> & {
   variant?: keyof typeof BUTTON_STYLES
   shortcut?: string
 }) {

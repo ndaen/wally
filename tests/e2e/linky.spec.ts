@@ -1,0 +1,264 @@
+import {
+  chmodSync,
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { type ElectronApplication, _electron as electron, expect, type Page, test } from '@playwright/test'
+import { FIXTURE_CWD, FIXTURE_FOLDER, FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
+import { isolatedEnv } from './isolated'
+
+const SCREENSHOTS = '.claude/screenshots/playwright'
+
+let app: ElectronApplication | undefined
+let home: string
+let project: string
+let fake: string
+let savedClipboard: string | undefined
+
+/** Remplace le dossier des sessions de fixture par `project`, dans les fichiers de session. */
+function retarget(dir: string): void {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name)
+    if (statSync(path).isDirectory()) retarget(path)
+    else if (/\.(jsonl|json)$/.test(name)) {
+      const text = readFileSync(path, 'utf8')
+      if (text.includes(FIXTURE_CWD)) writeFileSync(path, text.replaceAll(FIXTURE_CWD, project))
+    }
+  }
+}
+
+/**
+ * Un faux `linky` qui suit le contrat `--json` : deux domaines, `ls` rend la dernière page publiée,
+ * `push` la met à jour. Chaque appel est noté dans `calls` (arguments séparés par des tabulations).
+ */
+function fakeLinky(dir: string): string {
+  const cli = join(dir, 'linky')
+  writeFileSync(
+    cli,
+    `#!/bin/bash
+dir='${dir}'
+{ printf '%s\\t' "$@"; echo; } >> "$dir/calls"
+case "$1" in
+  domain) echo '[{"domain": "ndaen.test", "default": true}, {"domain": "autre.test", "default": false}]' ;;
+  ls) cat "$dir/pages.json" 2>/dev/null || echo '[]' ;;
+  push) printf '{"key": "%s", "url": "https://%s.ndaen.test", "sent": 1, "removed": 0, "unchanged": 2}\\n' "$2" "$2" ;;
+  *)
+    [ -f "$dir/slow" ] && sleep 2 # envoi qui dure : la modal doit tenir
+    target="$1"; domain=ndaen.test; expires=null; password=null; protected=false; folder=''; prev=''
+    for arg in "$@"; do
+      case "$prev" in
+        --on) domain="$arg" ;;
+        --for) case "$arg" in 1h) s=3600 ;; 24h) s=86400 ;; *) s=604800 ;; esac; expires=$(( $(date +%s) + s )) ;;
+      esac
+      case "$arg" in --lock) password='"mdp-genere-42"'; protected=true ;; --folder) folder=1 ;; esac
+      prev="$arg"
+    done
+    warnings='[]'
+    if [ -f "$target" ] && [ -z "$folder" ]; then warnings='["rapport.html utilise 1 fichier voisin non publié (style.css)."]'; fi
+    url="https://a1b2c3d4.$domain"
+    printf '[{"key": "a1b2c3d4", "url": "%s", "domain": "%s", "target": "%s", "protected": %s, "expiresAt": %s, "views": 3, "online": true}]\\n' \\
+      "$url" "$domain" "$target" "$protected" "$expires" > "$dir/pages.json"
+    printf '{"key": "a1b2c3d4", "url": "%s", "domain": "%s", "target": "%s", "files": 1, "expiresAt": %s, "password": %s, "warnings": %s}\\n' \\
+      "$url" "$domain" "$target" "$expires" "$password" "$warnings" ;;
+esac
+`,
+  )
+  chmodSync(cli, 0o755)
+  return cli
+}
+
+/** Les appels reçus par le faux `linky`, un tableau d'arguments par appel. */
+const calls = (): string[][] => {
+  try {
+    return readFileSync(join(fake, 'calls'), 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => line.split('\t').slice(0, -1))
+  } catch {
+    return []
+  }
+}
+
+/** Les menus contextuels natifs ne se pilotent pas : `popupMenu` note sa demande et choisit le 1er élément. */
+async function stubPopupMenu(electronApp: ElectronApplication): Promise<() => Promise<unknown[]>> {
+  await electronApp.evaluate(({ ipcMain }) => {
+    const shown: unknown[] = []
+    ;(globalThis as { shownMenus?: unknown[] }).shownMenus = shown
+    ipcMain.removeHandler('wally:popup-menu')
+    ipcMain.handle('wally:popup-menu', (_event, items: { id: string }[]) => {
+      shown.push(items)
+      return items[0]?.id ?? null
+    })
+  })
+  return () => electronApp.evaluate(() => (globalThis as { shownMenus?: unknown[] }).shownMenus ?? [])
+}
+
+async function launch(env: Record<string, string>): Promise<Page> {
+  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: home, ...env }) })
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1440, height: 900 })
+  await win.getByRole('navigation', { name: 'Liste des sessions' }).getByText(FIXTURE_TITLES.agents).click()
+  return win
+}
+
+test.beforeEach(() => {
+  project = realpathSync(mkdtempSync(join(tmpdir(), 'wally-e2e-linky-')))
+  writeFileSync(join(project, 'rapport.html'), '<link rel="stylesheet" href="style.css"><h1>Rapport</h1>\n')
+  writeFileSync(join(project, 'style.css'), 'h1 { color: tomato }\n')
+  writeFileSync(join(project, 'notes.txt'), 'Pas une page.\n')
+  home = mkdtempSync(join(tmpdir(), 'wally-e2e-linky-home-'))
+  cpSync(FIXTURE_HOME, home, { recursive: true })
+  retarget(home)
+  renameSync(
+    join(home, 'projects', FIXTURE_FOLDER),
+    join(home, 'projects', project.replace(/[^a-zA-Z0-9]/g, '-')),
+  )
+  fake = mkdtempSync(join(tmpdir(), 'wally-e2e-linky-cli-'))
+})
+
+test.afterEach(async () => {
+  if (app) {
+    // La copie de l'URL passe par le vrai presse-papier : on rend à Noah ce qu'il contenait.
+    if (savedClipboard !== undefined)
+      await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), savedClipboard)
+    await app.close()
+  }
+  app = undefined
+  savedClipboard = undefined
+  for (const dir of [home, project, fake]) rmSync(dir, { recursive: true, force: true })
+})
+
+test('Linky : publier une page depuis la colonne Fichiers, la mettre à jour, publier depuis ⌘K', async () => {
+  const win = await launch({ WALLY_LINKY_CLI: fakeLinky(fake) })
+  savedClipboard = await app?.evaluate(({ clipboard }) => clipboard.readText())
+  const shownMenus = await stubPopupMenu(app as ElectronApplication)
+  const tree = win.getByRole('tree', { name: 'Arborescence du projet' })
+  const dialog = win.getByRole('dialog', { name: /Publier avec Linky|Page en ligne|Page mise à jour/ })
+  const palette = win.getByRole('dialog', { name: 'Palette de commandes' })
+  mkdirSync(SCREENSHOTS, { recursive: true })
+
+  // Linky est lu au lancement : ⌘K propose de publier le projet, pas de fichier sans onglet de page HTML.
+  await win.keyboard.press('Meta+k')
+  await palette.getByRole('combobox').fill('linky')
+  await expect(palette.getByRole('option', { name: /Publier le projet avec Linky/ })).toBeVisible()
+  await expect(palette.getByRole('option', { name: /Publier le fichier avec Linky/ })).toHaveCount(0)
+  await win.keyboard.press('Escape')
+
+  // Un fichier qui n'est pas une page : pas de menu. Une page HTML : « Publier avec Linky… ».
+  await tree.getByRole('treeitem', { name: /notes\.txt/ }).click({ button: 'right' })
+  await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
+  await expect(dialog).toBeVisible()
+  expect(await shownMenus()).toEqual([[{ id: 'linky', label: 'Publier avec Linky…' }]])
+  // Le bouton par défaut a le focus : Entrée publierait.
+  await expect(dialog.getByRole('button', { name: 'Publier' })).toBeFocused()
+
+  // Aucune page en ligne pour ce chemin : la section disparaît une fois `ls` lu.
+  await expect.poll(() => calls().some((c) => c[0] === 'ls')).toBe(true)
+  await expect(dialog.getByRole('region', { name: 'Déjà en ligne' })).toHaveCount(0)
+  // Une page seule : « tout le dossier » proposé ; la monopage seulement si le dossier part.
+  const monopage = dialog.getByRole('switch', { name: 'Application monopage' })
+  await expect(monopage).toHaveCount(0)
+  await dialog.getByRole('switch', { name: 'Publier tout le dossier de la page' }).click()
+  await expect(monopage).toBeVisible()
+  await dialog.getByRole('switch', { name: 'Publier tout le dossier de la page' }).click()
+  await expect(monopage).toHaveCount(0)
+  await expect(dialog.getByRole('combobox')).toHaveValue('ndaen.test')
+  await expect(dialog.getByRole('radio', { name: '7 j' })).toBeChecked()
+
+  // ⌘K ne passe pas par-dessus la modal Linky.
+  await win.keyboard.press('Meta+k')
+  await expect(palette).toHaveCount(0)
+
+  // 1 h, mot de passe, puis Publier.
+  await dialog.getByText('1 h', { exact: true }).click()
+  await expect(dialog.getByRole('radio', { name: '1 h' })).toBeChecked()
+  await dialog.getByRole('switch', { name: 'Mot de passe' }).click()
+  await expect(dialog.getByRole('switch', { name: 'Mot de passe' })).toBeChecked()
+  await win.screenshot({ path: `${SCREENSHOTS}/linky-modal.png`, animations: 'disabled' })
+  writeFileSync(join(fake, 'slow'), '')
+  await dialog.getByRole('button', { name: 'Publier' }).click()
+  // Pendant l'envoi, Échap répétée ne ferme pas la modal (Chromium la fermerait à la 2e ou 3e).
+  await expect(dialog.getByRole('button', { name: 'Publication…' })).toBeDisabled()
+  for (let i = 0; i < 4; i++) await win.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  rmSync(join(fake, 'slow'))
+
+  await expect(dialog).toHaveAccessibleName('Page en ligne')
+  await expect(dialog.getByTestId('linky-url')).toHaveText('https://a1b2c3d4.ndaen.test')
+  await expect(dialog.getByTestId('linky-password')).toHaveText('mdp-genere-42')
+  await expect(dialog.getByText('URL copiée dans le presse-papier.', { exact: false })).toBeVisible()
+  await expect(dialog.getByText('1 fichier en ligne, expire dans 1 h.', { exact: false })).toBeVisible()
+  await expect(dialog.getByText(/utilise 1 fichier voisin non publié/)).toBeVisible()
+  const publish = calls().find((c) => c[0] === join(project, 'rapport.html'))
+  expect(publish).toEqual([
+    join(project, 'rapport.html'),
+    '--for',
+    '1h',
+    '--on',
+    'ndaen.test',
+    '--lock',
+    '--json',
+  ])
+  expect(await app?.evaluate(({ clipboard }) => clipboard.readText())).toBe('https://a1b2c3d4.ndaen.test')
+  await win.screenshot({ path: `${SCREENSHOTS}/linky-publiee.png`, animations: 'disabled' })
+  await dialog.getByRole('button', { name: 'Fermer' }).click()
+  await expect(dialog).toHaveCount(0)
+
+  // Même chemin : la page publiée est proposée à la mise à jour (`linky push`).
+  await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
+  const online = dialog.getByRole('region', { name: 'Déjà en ligne' })
+  await expect(online.getByText('a1b2c3d4.ndaen.test')).toBeVisible()
+  await expect(online.getByText('3 vues · expire dans 1 h')).toBeVisible()
+  await expect(online.getByLabel('Protégée par un mot de passe')).toBeVisible()
+  await expect(
+    online.getByText('« Mettre à jour » garde l’adresse ; « Publier » en crée une autre.'),
+  ).toBeVisible()
+  await win.screenshot({ path: `${SCREENSHOTS}/linky-deja-en-ligne.png`, animations: 'disabled' })
+  await online.getByRole('button', { name: 'Mettre à jour a1b2c3d4.ndaen.test' }).click()
+  await expect(dialog).toHaveAccessibleName('Page mise à jour')
+  await expect(dialog.getByText('1 fichier envoyé, 2 inchangés.', { exact: false })).toBeVisible()
+  expect(calls().at(-1)).toEqual(['push', 'a1b2c3d4', '--json'])
+  await win.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // La racine du projet (un dossier) : monopage proposée, pas « tout le dossier ».
+  await tree.getByRole('treeitem').first().click({ button: 'right' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('switch', { name: 'Application monopage' })).toBeVisible()
+  await expect(dialog.getByRole('switch', { name: 'Publier tout le dossier de la page' })).toHaveCount(0)
+  await win.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // ⌘K : le fichier quand l'onglet actif est une page HTML.
+  await tree.getByRole('treeitem', { name: /rapport\.html/ }).click()
+  await win.keyboard.press('Meta+k')
+  await palette.getByRole('combobox').fill('linky')
+  await palette.getByRole('option', { name: /Publier le fichier avec Linky/ }).click()
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByText('rapport.html', { exact: true })).toBeVisible()
+})
+
+test('sans Linky : ni menu contextuel ni action ⌘K', async () => {
+  const win = await launch({}) // `isolatedEnv` vide `WALLY_LINKY_CLI` : pas de Linky.
+  const shownMenus = await stubPopupMenu(app as ElectronApplication)
+  const tree = win.getByRole('tree', { name: 'Arborescence du projet' })
+  await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
+  await tree.getByRole('treeitem').first().click({ button: 'right' })
+
+  const palette = win.getByRole('dialog', { name: 'Palette de commandes' })
+  await win.keyboard.press('Meta+k')
+  await palette.getByRole('combobox').fill('linky')
+  await expect(palette.getByRole('option', { name: /Linky/ })).toHaveCount(0)
+  expect(await shownMenus()).toEqual([])
+  expect(calls()).toEqual([])
+})

@@ -1,4 +1,4 @@
-import type { GitChange, GitStatus } from '@shared/files'
+import type { DirEntry, GitChange, GitStatus } from '@shared/files'
 import type { SessionSummary } from '@shared/model'
 import {
   ArrowDown,
@@ -51,6 +51,8 @@ interface Props {
   /** Fichier de l'onglet actif : surligné et révélé dans l'arborescence. */
   activePath: string | null
   onOpen(path: string, request?: OpenRequest): void
+  /** Clic droit sur un fichier ou un dossier (menu contextuel, décidé par l'app). */
+  onContextMenu(path: string, kind: DirEntry['kind']): void
   ref?: Ref<FilesPanelHandle>
 }
 
@@ -58,7 +60,7 @@ const ROW_HEIGHT = 24
 const INDENT = 14
 
 /** Colonne des fichiers (spec §3) : arborescence du projet, recherche, changements Git et branche. */
-export function FilesPanel({ session, git, edited, activePath, onOpen, ref }: Props) {
+export function FilesPanel({ session, git, edited, activePath, onOpen, onContextMenu, ref }: Props) {
   const root = session?.cwd ?? null
   const [query, setQuery] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
@@ -145,6 +147,7 @@ export function FilesPanel({ session, git, edited, activePath, onOpen, ref }: Pr
             query={query}
             marks={marks}
             onOpen={onOpen}
+            onContextMenu={onContextMenu}
             onExit={() => searchRef.current?.focus()}
           />
         ) : (
@@ -155,12 +158,20 @@ export function FilesPanel({ session, git, edited, activePath, onOpen, ref }: Pr
             activePath={activePath}
             revealTarget={revealTarget}
             onOpen={onOpen}
+            onContextMenu={onContextMenu}
           />
         )}
       </div>
 
       {git && (
-        <ChangesSection git={git} root={root} edited={edited} activePath={activePath} onOpen={onOpen} />
+        <ChangesSection
+          git={git}
+          root={root}
+          edited={edited}
+          activePath={activePath}
+          onOpen={onOpen}
+          onContextMenu={onContextMenu}
+        />
       )}
       {git && <BranchFooter git={git} />}
     </aside>
@@ -175,12 +186,14 @@ function ProjectTree({
   activePath,
   revealTarget,
   onOpen,
+  onContextMenu,
 }: {
   root: string
   marks: GitMarks
   activePath: string | null
   revealTarget: { path: string; nonce: number } | null
   onOpen: Props['onOpen']
+  onContextMenu: Props['onContextMenu']
 }) {
   const { rows, toggle, reveal } = useFileTree(root)
   const [focused, setFocused] = useState<string | null>(null)
@@ -291,6 +304,11 @@ function ProjectTree({
                   : marks.files.get(row.path)
               }
               onClick={(e) => activate(row, e)}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setFocused(row.path)
+                onContextMenu(row.path, row.kind)
+              }}
             />
           )}
         />
@@ -307,12 +325,14 @@ function TreeItem({
   active,
   mark,
   onClick,
+  onContextMenu,
 }: {
   row: TreeRow
   focused: boolean
   active: boolean
   mark: GitChange['status'] | 'dir' | undefined
   onClick: (e: MouseEvent) => void
+  onContextMenu: (e: MouseEvent) => void
 }) {
   const isDir = row.kind === 'dir'
   const { Icon, tint } = isDir
@@ -330,6 +350,7 @@ function TreeItem({
       aria-selected={active}
       title={row.error ?? (row.symlink ? `${row.path} (lien symbolique)` : row.path)}
       onClick={onClick}
+      onContextMenu={onContextMenu}
       style={{ height: ROW_HEIGHT, paddingLeft: 8 + row.depth * INDENT }}
       className={`relative flex cursor-default items-center gap-1.5 pr-2.5 text-[12px] ${
         active ? 'bg-selected text-ink-strong' : 'text-ink-body hover:bg-hover'
@@ -376,6 +397,7 @@ function SearchResults({
   query,
   marks,
   onOpen,
+  onContextMenu,
   onExit,
   ref,
 }: {
@@ -383,6 +405,7 @@ function SearchResults({
   query: string
   marks: GitMarks
   onOpen: Props['onOpen']
+  onContextMenu: Props['onContextMenu']
   onExit(): void
   ref: Ref<ResultsHandle>
 }) {
@@ -442,6 +465,11 @@ function SearchResults({
             aria-selected={i === selected}
             title={path}
             onClick={(e) => onOpen(path, { quickLook: e.altKey })}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              setSelected(i)
+              onContextMenu(path, 'file')
+            }}
             onMouseMove={() => setSelected(i)}
             className={`flex h-[26px] cursor-default items-center gap-1.5 px-3 text-[12px] ${
               i === selected ? 'bg-hover group-focus/results:bg-active' : ''
@@ -472,12 +500,14 @@ function ChangesSection({
   edited,
   activePath,
   onOpen,
+  onContextMenu,
 }: {
   git: GitStatus
   root: string | null
   edited: ReadonlySet<string>
   activePath: string | null
   onOpen: Props['onOpen']
+  onContextMenu: Props['onContextMenu']
 }) {
   const [open, setOpen] = useState(true)
   const count = git.changes.length
@@ -517,6 +547,11 @@ function ChangesSection({
                   type="button"
                   title={`${badge.label} : ${change.relPath}${change.oldPath ? ` (avant : ${change.oldPath})` : ''}`}
                   onClick={(e) => onOpen(change.path, { mode: 'changes', quickLook: e.altKey })}
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    // Un fichier supprimé n'existe plus sur le disque : rien à en faire.
+                    if (change.status !== 'deleted') onContextMenu(change.path, 'file')
+                  }}
                   className={`flex h-[22px] w-full items-center gap-2 pr-3 pl-4 text-left font-mono text-[10.5px] ${
                     active ? 'bg-selected' : 'hover:bg-hover'
                   }`}

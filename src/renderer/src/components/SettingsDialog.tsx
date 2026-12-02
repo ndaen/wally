@@ -119,7 +119,8 @@ export function SettingsDialog({ showAutomatic, onShowAutomatic, onClose }: Prop
   )
 }
 
-function Row({
+/** Une ligne de réglage : titre, aide, interrupteur. */
+export function Row({
   title,
   hint,
   checked,

@@ -1,4 +1,6 @@
+import type { DirEntry } from '@shared/files'
 import type { MenuCommand } from '@shared/ipc'
+import { isHtmlPage, type LinkyInfo } from '@shared/linky'
 import type { SessionSummary } from '@shared/model'
 import {
   Archive,
@@ -6,6 +8,7 @@ import {
   Bot,
   Cpu,
   Gauge,
+  Globe,
   type LucideIcon,
   Octagon,
   PanelLeft,
@@ -23,6 +26,7 @@ import { ChatPane } from './components/ChatPane'
 import { CommandPalette, type PaletteAction } from './components/CommandPalette'
 import { FilesPanel, type FilesPanelHandle, type OpenRequest } from './components/FilesPanel'
 import { gitMarks } from './components/gitBadges'
+import { LinkyDialog } from './components/LinkyDialog'
 import { NewSessionDialog } from './components/NewSessionDialog'
 import { QuickLook, type QuickLookTarget } from './components/QuickLook'
 import { RightColumn, type RightPanel } from './components/RightColumn'
@@ -32,6 +36,7 @@ import { TitleBar } from './components/TitleBar'
 import { type SettingsControls, settingsActions } from './composer/lib/settings'
 import { resumeCommand } from './lib/format'
 import { ipcErrorMessage } from './lib/ipcError'
+import { type LinkyTarget, publishTarget } from './lib/linky'
 import { absolutePath, baseName } from './lib/path'
 import { useConversation } from './state/conversation'
 import { withLive, withLiveAgents } from './state/live'
@@ -79,6 +84,14 @@ export function App() {
   /** Après un choix dans la palette : le focus va à la barre de prompt de la session ouverte. */
   const [focusPrompt, setFocusPrompt] = useState(0)
   const [renameRequest, setRenameRequest] = useState<{ id: string; nonce: number } | null>(null)
+  /** Linky (facultatif) : `null` s'il est absent, et alors rien ne le montre. */
+  const [linky, setLinky] = useState<LinkyInfo | null>(null)
+  /** Ce que la modal Linky publie (ouverte tant que non `null`). */
+  const [linkyTarget, setLinkyTarget] = useState<LinkyTarget | null>(null)
+
+  useEffect(() => {
+    window.wally.getLinky().then(setLinky, (e: unknown) => console.error('[linky] état illisible :', e))
+  }, [])
 
   // À l'ouverture, la session la plus récente (hors archivées et automatiques).
   useEffect(() => {
@@ -227,6 +240,19 @@ export function App() {
     [openPath],
   )
 
+  // Clic droit dans la colonne Fichiers : « Publier avec Linky… » si Linky sait le publier, sinon rien.
+  const onFileContextMenu = useCallback(
+    (path: string, kind: DirEntry['kind']) => {
+      const target = linky ? publishTarget(path, kind) : null
+      if (!target) return
+      window.wally.popupMenu([{ id: 'linky', label: 'Publier avec Linky…' }]).then(
+        (choice) => choice === 'linky' && setLinkyTarget(target),
+        (e: unknown) => showFlash(ipcErrorMessage(e), true),
+      )
+    },
+    [linky, showFlash],
+  )
+
   // Un lien vers un dossier : pas d'onglet, on le montre dans l'arborescence.
   const onDirectory = useCallback(
     (path: string) => {
@@ -241,6 +267,8 @@ export function App() {
   // Une commande, qu'elle vienne du clavier ou du menu de l'app.
   const runCommand = useCallback(
     (command: MenuCommand) => {
+      // La modal Linky garde toute la main : elle peut envoyer, ou montrer un mot de passe affiché une fois.
+      if (linkyTarget) return
       // Une modale ouverte garde la main : seules ⌘K et ⌘, agissent (et ferment l'autre modale).
       if (command === 'open-palette' || command === 'open-settings') {
         setChoosingFolder(false)
@@ -275,7 +303,7 @@ export function App() {
           return window.close()
       }
     },
-    [onTabs, activePath, panel, paletteOpen, settingsOpen, choosingFolder],
+    [onTabs, activePath, panel, paletteOpen, settingsOpen, choosingFolder, linkyTarget],
   )
 
   useEffect(() => window.wally.onMenuCommand(runCommand), [runCommand])
@@ -378,9 +406,19 @@ export function App() {
           a.run,
         )
     }
+    if (linky && activePath && isHtmlPage(activePath)) {
+      add('linky-file', 'Publier le fichier avec Linky', Globe, () =>
+        setLinkyTarget({ path: activePath, kind: 'file' }),
+      )
+    }
+    if (linky && root) {
+      add('linky-project', 'Publier le projet avec Linky', Globe, () =>
+        setLinkyTarget({ path: root, kind: 'dir' }),
+      )
+    }
     add('settings', 'Réglages…', Settings, () => setSettingsOpen(true), '⌘,')
     return list
-  }, [active, listed, run, promptControls, showFlash])
+  }, [active, listed, run, promptControls, showFlash, linky, activePath, root])
 
   return (
     <AgentControlsContext.Provider value={controls}>
@@ -435,6 +473,7 @@ export function App() {
                   edited={edited}
                   activePath={activePath}
                   onOpen={onOpenFromPanel}
+                  onContextMenu={onFileContextMenu}
                 />
               }
               agents={
@@ -481,6 +520,9 @@ export function App() {
             onShowAutomatic={setShowAutomatic}
             onClose={() => setSettingsOpen(false)}
           />
+        )}
+        {linkyTarget && linky && (
+          <LinkyDialog target={linkyTarget} info={linky} onClose={() => setLinkyTarget(null)} />
         )}
         {flash && (
           <div

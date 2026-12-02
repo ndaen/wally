@@ -1,7 +1,14 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { type AppSettings, EVENTS, HOME_DIR_ARG, INVOKE, type WallyInvokeApi } from '@shared/ipc'
-import { app, BrowserWindow, dialog, ipcMain, Menu, Notification, shell } from 'electron'
+import {
+  type AppSettings,
+  EVENTS,
+  HOME_DIR_ARG,
+  INVOKE,
+  type PopupMenuItem,
+  type WallyInvokeApi,
+} from '@shared/ipc'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, shell } from 'electron'
 import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
 import { absolutePathArg } from './files/paths'
 import { FilesService } from './files/service'
@@ -109,9 +116,13 @@ function shortIdArg(value: unknown): string {
   return value
 }
 
+/** La fenêtre d'où vient une demande (dialogue, menu) : la fenêtre active, sinon la seule ouverte. */
+const requestingWindow = (): BrowserWindow | undefined =>
+  BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+
 /** Sélecteur de dossier natif, attaché à la fenêtre qui le demande. */
 async function chooseFolder(): Promise<string | null> {
-  const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
+  const win = requestingWindow()
   const options: Electron.OpenDialogOptions = {
     title: 'Dossier de la nouvelle session',
     buttonLabel: 'Choisir',
@@ -119,6 +130,29 @@ async function chooseFolder(): Promise<string | null> {
   }
   const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
   return result.canceled || !result.filePaths[0] ? null : absolutePathArg(result.filePaths[0])
+}
+
+/** Quelques éléments `{ id, label }` courts ; rien d'autre ne passe (pas de rôle ni d'accélérateur). */
+function popupMenuArg(value: unknown): PopupMenuItem[] {
+  const text = (v: unknown, max: number) => typeof v === 'string' && v.length > 0 && v.length <= max
+  if (!Array.isArray(value) || value.length === 0 || value.length > 20) throw new Error('Menu invalide.')
+  return value.map((item: unknown) => {
+    const { id, label } = (item ?? {}) as Record<string, unknown>
+    if (!text(id, 100) || !text(label, 200)) throw new Error('Élément de menu invalide.')
+    return { id: id as string, label: label as string }
+  })
+}
+
+/**
+ * Menu contextuel natif. Sous macOS, Electron annonce la fermeture du menu (`callback`) par une tâche
+ * postée après le clic : le `resolve(id)` du clic passe donc avant le `resolve(null)` de la fermeture.
+ */
+function popupMenu(items: PopupMenuItem[]): Promise<string | null> {
+  return new Promise((resolve) => {
+    const menu = Menu.buildFromTemplate(items.map(({ id, label }) => ({ label, click: () => resolve(id) })))
+    const win = requestingWindow()
+    menu.popup({ ...(win ? { window: win } : {}), callback: () => resolve(null) })
+  })
 }
 
 /** Seuls les champs booléens connus passent. */
@@ -129,6 +163,20 @@ function appSettingsPatchArg(value: unknown): Partial<AppSettings> {
   if (notifications !== undefined) patch.notifications = booleanArg(notifications)
   if (openAtLogin !== undefined) patch.openAtLogin = booleanArg(openAtLogin)
   return patch
+}
+
+/**
+ * Copie l'URL d'une page publiée. Côté main : `navigator.clipboard` exige que la fenêtre ait le focus,
+ * perdu si l'on est passé à une autre app pendant un long envoi.
+ */
+function copyUrl<T extends { url: string }>(result: T): T {
+  try {
+    clipboard.writeText(result.url)
+  } catch (e) {
+    // La page est en ligne : un échec de copie ne doit pas faire perdre le résultat (ni le mot de passe).
+    console.error('[linky] copie de l’URL impossible :', e)
+  }
+  return result
 }
 
 type Handler<K extends keyof WallyInvokeApi> = (...args: unknown[]) => ReturnType<WallyInvokeApi[K]>
@@ -161,6 +209,7 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   updateRunSettings: (id, settings) => runner.updateRunSettings(sessionIdArg(id), runSettingsArg(settings)),
   getRuns: async () => runner.getRuns(),
   chooseFolder: () => chooseFolder(),
+  popupMenu: (items) => popupMenu(popupMenuArg(items)),
   takePendingSelection: async () => {
     const id = pendingSelection
     pendingSelection = null
@@ -170,8 +219,8 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   setAppSettings: (patch) => settings.set(appSettingsPatchArg(patch)),
   getLinky: () => linky.info(),
   linkyPagesFor: (path) => linky.pagesFor(absolutePathArg(path)),
-  linkyPublish: (request) => linky.publish(linkyPublishArg(request)),
-  linkyPush: (key) => linky.push(linkyKeyArg(key)),
+  linkyPublish: (request) => linky.publish(linkyPublishArg(request)).then(copyUrl),
+  linkyPush: (key) => linky.push(linkyKeyArg(key)).then(copyUrl),
 }
 
 function registerIpc(): void {

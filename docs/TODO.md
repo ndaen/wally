@@ -18,8 +18,8 @@ rien n'apparaît (Wally est public, MIT).
 
 ### Contexte
 
-**Décisions de Noah** : périmètre « publier + mettre à jour » (pas de gestion des pages dans
-Wally) ; Wally lit une sortie `--json` ajoutée à la CLI `linky` ; la tâche 1 (CLI, repo
+**Décisions de Noah** : périmètre « publier + mettre à jour », plus « retirer une page » (ajouté le
+2 déc. après la tâche 3 ; le reste de la gestion des pages reste hors de Wally) ; Wally lit une sortie `--json` ajoutée à la CLI `linky` ; la tâche 1 (CLI, repo
 `~/app-idea/linky`) tourne en sous-agent **en parallèle** de la tâche 2 (Wally).
 
 **Décisions de Claude**
@@ -113,7 +113,7 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
     `tests/e2e/isolated.ts`, sinon les e2e verraient le Linky de Noah (palette, menus).
     Ouvert : l'e2e `palette.spec.ts` échoue parfois (`ENOTEMPTY` au `rmSync` de l'`afterEach`), antérieur.
 
-- [ ] **3. Publier depuis la colonne Fichiers et ⌘K** (Wally)
+- [x] **3. Publier depuis la colonne Fichiers et ⌘K** (Wally)
   - IPC `popupMenu(items) → id | null` (`Menu.popup`, attention à l'ordre clic / fermeture).
   - `FilesPanel.tsx` : clic droit sur une ligne de l'arbre (racine comprise), un résultat de
     recherche, un changement Git (pas un fichier supprimé) → « Publier avec Linky… » si publiable.
@@ -128,8 +128,46 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
   - Preuve réelle dans l'app : page jetable publiée (`1 h`, mot de passe), ouverte, mise à jour, puis
     `linky rm <clé>`.
   - Commit : `feat: publish files with linky from the files column`.
+  - *Fait le 2 déc. 2026.* Écarts et décisions :
+    - Pendant un envoi, la modal ne se ferme pas (rien ne l'annule ; le mot de passe ne se montre
+      qu'une fois) : Échap est arrêtée au `keydown`, en capture sur `window` (voir LESSONS). Tant que
+      la modal Linky est ouverte, `runCommand` ignore tout (⌘K, ⌘,, ⌘W…).
+    - L'URL est copiée par le main (`copyUrl` dans `src/main/index.ts`, `clipboard` d'Electron), pas
+      par `navigator.clipboard`, qui échoue si l'on a changé d'app pendant l'envoi.
+    - « Publier » a le focus par `ref` après `showModal()` (Entrée publie) ; `ActionButton` accepte
+      `ref` ; `Row` (interrupteur) est exporté de `SettingsDialog.tsx`.
+    - Repo linky, commit `30629a5` (`linky` seul) : `list()` relevait l'état distant avant les pages
+      locales, donc une page publiée pendant un `ls` (la modal en lance un à l'ouverture) était
+      oubliée, encore en ligne mais inconnue de `push`/`rm`.
+    - `src/main/linky.test.ts` : les délais de 300 ms sont réservés au test « délai dépassé » (le
+      test de publication échouait sous forte charge).
+    - Preuve réelle (PATH du Dock, sans `WALLY_LINKY_CLI`, `~/.local/bin/linky` trouvé seul) : publiée
+      1 h + mot de passe, URL au presse-papier, protégée puis lisible, v1 → v2 par « Mettre à jour »,
+      `linky rm`. Le clic dans le vrai menu natif n'a pas pu être automatisé (accessibilité
+      désactivée) : vérifié par Noah en `npm run dev`.
+    - Tests de linky : `/opt/homebrew/bin` en tête du PATH, sinon le node x86 de `/usr/local` fait
+      échouer la migration wrangler du `setUpClass`.
+    - Ouvert : sous forte charge, `ENOTEMPTY` au `rmSync` d'un `afterEach` e2e (aussi `linky.spec.ts`)
+      et `sessions/service.test.ts` « suit la conversation ouverte… » rouge une fois, non reproduits.
+    - **Pour la tâche 4** : la liste « Déjà en ligne » est `OnlinePages` dans `LinkyDialog.tsx`
+      (`busy` = la clé en cours, Échap tenue pendant) ; le faux CLI de `tests/e2e/linky.spec.ts`
+      garde la dernière page publiée dans `$dir/pages.json`.
 
-- [ ] **4. Liens `.html` du chat et onglets, docs** (Wally)
+- [ ] **4. Retirer une page** (repo linky, puis Wally) — demandé par Noah le 2 déc.
+  - Repo linky : `remove()` gère `--json` → `{"key": "<clé>"}` seul sur stdout. Aujourd'hui `rm`
+    n'appelle pas `no_json` et écrit son texte sur stdout même en `--json` (contrat cassé).
+    `Tests/test_cli_hosted.py` : un cas `rm --json` ; `README.md` : la ligne du tableau `--json`.
+    Commit linky (fichiers de la tâche seulement) : `feat: add json output to linky rm`.
+  - Wally : `LinkyService.remove(key)` (`rm <clé> --json`, délai `publish`, réponse vérifiée), IPC
+    `linkyRemove(key)` validé par `linkyKeyArg` ; test dans `src/main/linky.test.ts`.
+  - `LinkyDialog` : bouton « Retirer » à côté de « Mettre à jour » (désactivé si le domaine est
+    injoignable) ; 1er clic → confirmation sur place (« Retirer pour de bon ? »), 2e → retrait, la
+    ligne disparaît, message « Page retirée : son adresse répond désormais 404. ».
+  - e2e : le faux CLI gère `rm` (vide `pages.json`) ; retirer depuis « Déjà en ligne ».
+  - Preuve réelle : page jetable publiée puis retirée depuis Wally, URL en 404, absente de `linky ls`.
+  - Commit : `feat: remove published pages from the linky dialog`.
+
+- [ ] **5. Liens `.html` du chat et onglets, docs** (Wally)
   - `FileLink` : clic droit → même menu via `ChatActions` (chemin résolu comme `App.openPath`).
   - Onglet d'un fichier publiable : bouton « Publier » dans la barre d'outils (`actions`).
   - e2e étendu (clic droit sur un lien du chat) ; vérif réelle dans l'app.
