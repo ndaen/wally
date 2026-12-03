@@ -1,13 +1,15 @@
 import type { GitStatus } from '@shared/files'
+import { isHtmlPage } from '@shared/linky'
 import type { Conversation, LiveState, SessionSummary } from '@shared/model'
 import type { RunState } from '@shared/runner'
-import { Check, GitBranch, PanelLeft, PanelRight, Sparkles, SquareTerminal } from 'lucide-react'
+import { Check, GitBranch, Globe, PanelLeft, PanelRight, Sparkles, SquareTerminal } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { ChatTranscript } from '../chat/ChatTranscript'
 import type { OpenFileOptions } from '../chat/context'
 import type { SettingsControls } from '../composer/lib/settings'
 import { modelLabel, resumeCommand, tildify } from '../lib/format'
 import type { TabsAction, TabsState } from '../state/tabs'
+import { ToolbarButton } from '../viewer/FileViewer'
 import { FileTabView } from './FileTabView'
 import { SessionPrompt } from './SessionPrompt'
 import { TabBar } from './TabBar'
@@ -33,6 +35,8 @@ interface Props {
   onOpenFile(path: string, line?: number, options?: OpenFileOptions): void
   /** Un onglet ouvert sur un dossier : le montrer dans l'arborescence. */
   onDirectory(path: string): void
+  /** Linky est là : le bouton « Publier » des onglets d'une page HTML. */
+  onPublish?: (path: string) => void
   onPromptControls?: (controls: SettingsControls | null) => void
 }
 
@@ -53,6 +57,7 @@ export function ChatPane({
   changed,
   onOpenFile,
   onDirectory,
+  onPublish,
   onPromptControls,
 }: Props) {
   const model = useMemo(() => modelLabel(lastModel(conversation)), [conversation])
@@ -152,6 +157,17 @@ export function ChatPane({
                   hasChanges={changed.has(tab.path)}
                   onOpenFile={onOpenFile}
                   onDirectory={onDirectory}
+                  {...(onPublish && isHtmlPage(tab.path)
+                    ? {
+                        actions: (
+                          <ToolbarButton
+                            icon={Globe}
+                            label="Publier avec Linky…"
+                            onClick={() => onPublish(tab.path)}
+                          />
+                        ),
+                      }
+                    : {})}
                 />
               </div>
             )

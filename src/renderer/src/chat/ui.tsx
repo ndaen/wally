@@ -1,7 +1,7 @@
 import type { ImageRef } from '@shared/model'
 import { Ban, Check, ChevronRight, CircleDashed, Copy, Square, X } from 'lucide-react'
-import { type MouseEvent, memo, type ReactNode, useEffect, useMemo, useState } from 'react'
-import { useChatActions, useExpanded } from './context'
+import { type MouseEvent, memo, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
+import { FileMenuContext, useChatActions, useExpanded } from './context'
 import { headLines } from './lib/format'
 import { linkify } from './lib/paths'
 import type { ToolState } from './lib/tools'
@@ -37,16 +37,25 @@ export function FileLink({
   className?: string
   children?: ReactNode
 }) {
-  const { openFile } = useChatActions()
+  const { openFile, resolve } = useChatActions()
+  const fileMenu = useContext(FileMenuContext)
   const onClick = (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
     openFile(path, line, { quickLook: e.altKey })
   }
+  const onContextMenu = fileMenu
+    ? (e: MouseEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        fileMenu(resolve(path))
+      }
+    : undefined
   return (
     <a
       href={path}
       onClick={onClick}
+      onContextMenu={onContextMenu}
       title={`${line ? `Ouvrir ${path}, ligne ${line}` : `Ouvrir ${path}`} (⌥-clic : aperçu rapide)`}
       className={cx('cursor-pointer', FILE_LINK_STYLES[variant], className)}
     >

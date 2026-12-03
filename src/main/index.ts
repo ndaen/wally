@@ -261,7 +261,8 @@ function createWindow(): void {
   })
 
   mainWindow ??= win
-  win.once('ready-to-show', () => win.show())
+  // Tests e2e (`WALLY_E2E_HIDDEN=1`) : la fenêtre reste cachée, elle ne vole ni l'écran ni le focus.
+  if (process.env.WALLY_E2E_HIDDEN !== '1') win.once('ready-to-show', () => win.show())
   // Plus de fenêtre pour l'afficher : inutile de suivre la conversation ni le projet.
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null

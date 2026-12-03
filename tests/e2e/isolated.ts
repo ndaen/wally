@@ -2,6 +2,7 @@
  * Lance chaque instance de test avec son propre dossier de données (`WALLY_USER_DATA`) : sans ça,
  * l'app de test partage le `localStorage` (LevelDB) de la vraie Wally, ouverte ou non. Et sans Linky
  * (`WALLY_LINKY_CLI` vide) : un test n'a jamais accès au Linky de Noah, sauf s'il donne le sien.
+ * Fenêtre cachée (`WALLY_E2E_HIDDEN=1`) : les tests ne prennent pas l'écran de Noah ; `WALLY_E2E_HIDDEN=0` la montre.
  */
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -25,5 +26,5 @@ export function isolatedEnv(
   }
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
-  return { ...env, WALLY_USER_DATA: userData, WALLY_LINKY_CLI: '', ...extra }
+  return { ...env, WALLY_USER_DATA: userData, WALLY_LINKY_CLI: '', WALLY_E2E_HIDDEN: '1', ...extra }
 }

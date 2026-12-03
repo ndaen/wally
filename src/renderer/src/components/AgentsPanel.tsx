@@ -47,6 +47,7 @@ export function AgentsPanel({ conversation, selected, onSelect, onOpenFile }: Pr
   const actions = useMemo<ChatActions>(
     () => ({
       cwd,
+      resolve: (path) => resolvePath(path, cwd),
       openFile: (path, line, options) => onOpenFile(resolvePath(path, cwd), line, options),
       contentResized: () => {},
     }),

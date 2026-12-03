@@ -24,6 +24,8 @@ export interface ChatActions {
    * `quickLook` (⌥-clic) l'ouvre en aperçu rapide au lieu d'un onglet.
    */
   openFile: (path: string, line?: number, options?: OpenFileOptions) => void
+  /** Le chemin que `openFile` ouvrirait pour ce lien (absolu ou `~/…`). */
+  resolve: (path: string) => string
   /** Un contenu chargé après coup (diagramme, image) a pu grandir : la liste recolle au bas si elle y était. */
   contentResized: () => void
 }
@@ -33,8 +35,14 @@ const noop = () => {}
 export const ChatActionsContext = createContext<ChatActions>({
   cwd: '',
   openFile: noop,
+  resolve: (path) => path,
   contentResized: noop,
 })
+/**
+ * Clic droit sur un lien de fichier (chemin rendu par `ChatActions.resolve`) : l'appelant décide s'il y a un menu (Linky, facultatif).
+ * `null` hors de l'app (bacs à sable) : le lien n'écoute pas le clic droit.
+ */
+export const FileMenuContext = createContext<((path: string) => void) | null>(null)
 export const AgentsContext = createContext<Record<string, AgentNode>>({})
 /**
  * Ce que les cartes savent du run vivant de la session : l'arrêt d'une tâche et l'ouverture du

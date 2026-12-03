@@ -20,7 +20,13 @@ import {
   SquareTerminal,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { type AgentControls, AgentControlsContext, type OpenFileOptions, TasksStore } from './chat/context'
+import {
+  type AgentControls,
+  AgentControlsContext,
+  FileMenuContext,
+  type OpenFileOptions,
+  TasksStore,
+} from './chat/context'
 import { AgentsPanel } from './components/AgentsPanel'
 import { ChatPane } from './components/ChatPane'
 import { CommandPalette, type PaletteAction } from './components/CommandPalette'
@@ -253,6 +259,18 @@ export function App() {
     [linky, showFlash],
   )
 
+  // Clic droit sur un lien de fichier du chat : même menu (chemin résolu comme à l'ouverture).
+  const onLinkContextMenu = useMemo(
+    () =>
+      linky ? (raw: string) => onFileContextMenu(absolutePath(raw, window.wally.homeDir), 'file') : null,
+    [linky, onFileContextMenu],
+  )
+  // Bouton « Publier » de la barre d'outils d'un onglet : sans menu, la modal s'ouvre directement.
+  const onPublishTab = useCallback((path: string) => {
+    const target = publishTarget(path, 'file')
+    if (target) setLinkyTarget(target)
+  }, [])
+
   // Un lien vers un dossier : pas d'onglet, on le montre dans l'arborescence.
   const onDirectory = useCallback(
     (path: string) => {
@@ -422,131 +440,134 @@ export function App() {
 
   return (
     <AgentControlsContext.Provider value={controls}>
-      <div className="flex h-full flex-col">
-        <TitleBar />
-        <div className="flex min-h-0 flex-1">
-          {showSessions && (
-            <SessionsSidebar
-              sessions={sessions}
-              status={status}
-              error={error}
-              activeId={activeId}
-              onSelect={selectSession}
-              onNew={() => setChoosingFolder(true)}
-              showAutomatic={showAutomatic}
-              onShowAutomatic={setShowAutomatic}
-              onOpenSettings={() => setSettingsOpen(true)}
-              renameRequest={renameRequest}
-              onRenameHandled={onRenameHandled}
+      <FileMenuContext.Provider value={onLinkContextMenu}>
+        <div className="flex h-full flex-col">
+          <TitleBar />
+          <div className="flex min-h-0 flex-1">
+            {showSessions && (
+              <SessionsSidebar
+                sessions={sessions}
+                status={status}
+                error={error}
+                activeId={activeId}
+                onSelect={selectSession}
+                onNew={() => setChoosingFolder(true)}
+                showAutomatic={showAutomatic}
+                onShowAutomatic={setShowAutomatic}
+                onOpenSettings={() => setSettingsOpen(true)}
+                renameRequest={renameRequest}
+                onRenameHandled={onRenameHandled}
+              />
+            )}
+            <ChatPane
+              session={active}
+              isNew={Boolean(active) && !listed}
+              run={run}
+              conversation={conversation}
+              loading={loading}
+              error={conversationError}
+              showSessions={showSessions}
+              showFiles={showFiles}
+              onToggleSessions={() => setShowSessions((v) => !v)}
+              onToggleFiles={() => setShowFiles((v) => !v)}
+              tabs={tabs}
+              onTabs={onTabs}
+              git={git}
+              changed={changed}
+              onOpenFile={onOpenFromChat}
+              onDirectory={onDirectory}
+              {...(linky ? { onPublish: onPublishTab } : {})}
+              onPromptControls={setPromptControls}
+            />
+            {showFiles && (
+              <RightColumn
+                panel={panel}
+                onPanel={setPanel}
+                agentCount={agentCounts.total}
+                runningCount={agentCounts.running}
+                files={
+                  <FilesPanel
+                    ref={filesPanel}
+                    session={active}
+                    git={git}
+                    edited={edited}
+                    activePath={activePath}
+                    onOpen={onOpenFromPanel}
+                    onContextMenu={onFileContextMenu}
+                  />
+                }
+                agents={
+                  <AgentsPanel
+                    conversation={conversation}
+                    selected={selectedAgent}
+                    onSelect={setSelectedAgent}
+                    onOpenFile={onOpenFromChat}
+                  />
+                }
+              />
+            )}
+          </div>
+          {choosingFolder && (
+            <NewSessionDialog
+              recent={recentFolders}
+              onClose={() => setChoosingFolder(false)}
+              onChoose={(cwd) => {
+                const sessionId = crypto.randomUUID()
+                setDraft({ sessionId, cwd: cwd.normalize('NFC') })
+                setActiveId(sessionId)
+                setChoosingFolder(false)
+              }}
             />
           )}
-          <ChatPane
-            session={active}
-            isNew={Boolean(active) && !listed}
-            run={run}
-            conversation={conversation}
-            loading={loading}
-            error={conversationError}
-            showSessions={showSessions}
-            showFiles={showFiles}
-            onToggleSessions={() => setShowSessions((v) => !v)}
-            onToggleFiles={() => setShowFiles((v) => !v)}
-            tabs={tabs}
-            onTabs={onTabs}
-            git={git}
-            changed={changed}
-            onOpenFile={onOpenFromChat}
-            onDirectory={onDirectory}
-            onPromptControls={setPromptControls}
-          />
-          {showFiles && (
-            <RightColumn
-              panel={panel}
-              onPanel={setPanel}
-              agentCount={agentCounts.total}
-              runningCount={agentCounts.running}
-              files={
-                <FilesPanel
-                  ref={filesPanel}
-                  session={active}
-                  git={git}
-                  edited={edited}
-                  activePath={activePath}
-                  onOpen={onOpenFromPanel}
-                  onContextMenu={onFileContextMenu}
-                />
-              }
-              agents={
-                <AgentsPanel
-                  conversation={conversation}
-                  selected={selectedAgent}
-                  onSelect={setSelectedAgent}
-                  onOpenFile={onOpenFromChat}
-                />
-              }
+          {paletteOpen && (
+            <CommandPalette
+              actions={paletteActions}
+              sessions={sessions}
+              activeId={activeId}
+              showAutomatic={showAutomatic}
+              root={root}
+              onClose={() => setPaletteOpen(false)}
+              onSelectSession={(id) => {
+                selectSession(id)
+                setFocusPrompt((n) => n + 1)
+              }}
+              onOpenFile={(path) => openPath(path, {})}
+            />
+          )}
+          {settingsOpen && (
+            <SettingsDialog
+              showAutomatic={showAutomatic}
+              onShowAutomatic={setShowAutomatic}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
+          {linkyTarget && linky && (
+            <LinkyDialog target={linkyTarget} info={linky} onClose={() => setLinkyTarget(null)} />
+          )}
+          {flash && (
+            <div
+              role={flash.error ? 'alert' : 'status'}
+              className={`pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-md border border-line-strong bg-raised px-3 py-1.5 text-[12px] shadow-lg ${
+                flash.error ? 'text-del' : 'text-ink'
+              }`}
+            >
+              {flash.text}
+            </div>
+          )}
+          {quickLook && active && (
+            <QuickLook
+              target={quickLook}
+              cwd={active.cwd}
+              watchedRoot={root}
+              git={git}
+              hasChanges={changed.has(quickLook.path)}
+              onClose={() => setQuickLook(null)}
+              onOpenInTab={(path, mode, line) => openPath(path, { mode, ...(line ? { line } : {}) })}
+              onOpenFile={(path, line) => openPath(path, line ? { line } : {})}
             />
           )}
         </div>
-        {choosingFolder && (
-          <NewSessionDialog
-            recent={recentFolders}
-            onClose={() => setChoosingFolder(false)}
-            onChoose={(cwd) => {
-              const sessionId = crypto.randomUUID()
-              setDraft({ sessionId, cwd: cwd.normalize('NFC') })
-              setActiveId(sessionId)
-              setChoosingFolder(false)
-            }}
-          />
-        )}
-        {paletteOpen && (
-          <CommandPalette
-            actions={paletteActions}
-            sessions={sessions}
-            activeId={activeId}
-            showAutomatic={showAutomatic}
-            root={root}
-            onClose={() => setPaletteOpen(false)}
-            onSelectSession={(id) => {
-              selectSession(id)
-              setFocusPrompt((n) => n + 1)
-            }}
-            onOpenFile={(path) => openPath(path, {})}
-          />
-        )}
-        {settingsOpen && (
-          <SettingsDialog
-            showAutomatic={showAutomatic}
-            onShowAutomatic={setShowAutomatic}
-            onClose={() => setSettingsOpen(false)}
-          />
-        )}
-        {linkyTarget && linky && (
-          <LinkyDialog target={linkyTarget} info={linky} onClose={() => setLinkyTarget(null)} />
-        )}
-        {flash && (
-          <div
-            role={flash.error ? 'alert' : 'status'}
-            className={`pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-md border border-line-strong bg-raised px-3 py-1.5 text-[12px] shadow-lg ${
-              flash.error ? 'text-del' : 'text-ink'
-            }`}
-          >
-            {flash.text}
-          </div>
-        )}
-        {quickLook && active && (
-          <QuickLook
-            target={quickLook}
-            cwd={active.cwd}
-            watchedRoot={root}
-            git={git}
-            hasChanges={changed.has(quickLook.path)}
-            onClose={() => setQuickLook(null)}
-            onOpenInTab={(path, mode, line) => openPath(path, { mode, ...(line ? { line } : {}) })}
-            onOpenFile={(path, line) => openPath(path, line ? { line } : {})}
-          />
-        )}
-      </div>
+      </FileMenuContext.Provider>
     </AgentControlsContext.Provider>
   )
 }

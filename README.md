@@ -36,6 +36,10 @@ with the terminal at any time: both write to the same session file.
 - **Subagents as first-class citizens** — each agent is a live card (type, prompt, model, status,
   timer, steps), nested inside its parent. An **Agents** panel lists them all with their full thread, a
   strip shows background tasks, and stopping an agent really stops its processes.
+- **Publish a page (optional)** — with the Linky CLI installed, right-click an HTML file or a folder in
+  the Files column, or an HTML file linked in the chat, or use the Publish button of an HTML file's tab
+  (also in ⌘K), and get a shareable URL: duration, generated password, update or remove an already
+  published page. Without Linky, nothing appears.
 - **Command palette (⌘K)** — actions, sessions (by title or content) and project files in one place.
 - **Desktop notifications** — when Claude is waiting for you or has finished, only when Wally is not in
   front. The Dock badge counts the sessions waiting for an answer.

@@ -103,6 +103,7 @@ function TranscriptList({
   const actions = useMemo<ChatActions>(
     () => ({
       cwd,
+      resolve: (path) => resolvePath(path, cwd),
       openFile: (path, line, options) => openFileRef.current(resolvePath(path, cwd), line, options),
       contentResized: toBottom,
     }),

@@ -91,6 +91,14 @@ Les numéros renvoient à `cloudcli-inventaire.md`. C'est la proposition de Clau
 - Thème sombre de la maquette (98, sans thème clair en v1).
 - Respect de CLAUDE.md, des hooks, des agents, des skills et des MCP de l'utilisateur, exactement comme au terminal (83).
 
+### Après la v1 : Linky (ajouté le 2 déc. 2026, facultatif)
+- Publier un dossier ou une page `.html` / `.htm` avec la CLI `linky` (sans elle, rien n'apparaît) : clic
+  droit dans la colonne Fichiers ou sur un lien de fichier du chat, bouton « Publier » de l'onglet, ⌘K.
+- Une modal règle la durée, le mot de passe (généré) et le domaine ; l'URL est copiée. Une page déjà en
+  ligne pour le chemin se met à jour (`push`) ou se retire (`rm`, avec confirmation). Le reste de la
+  gestion des pages (liste complète, domaines) reste dans la CLI.
+- Les fichiers du projet restent en lecture seule : Wally n'y écrit rien.
+
 ### Hors v1 (plus tard, ou jamais)
 - **v2 probable** : steer (39), questions à côté (40), éditer et renvoyer un message (42), export (51), forks (14), épingles (13), workflows (59), accès depuis le téléphone (94, c'est la partie « futur Wally »).
 - **Exclu** : terminal intégré (77), gestion MCP, skills et permissions dans l'UI (79–82 : le CLI le fait déjà), Git complet (71–76), autres agents comme Codex ou Cursor (84–88), TaskMaster, plugins, comptes et login, API REST, voix.

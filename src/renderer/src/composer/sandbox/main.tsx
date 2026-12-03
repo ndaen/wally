@@ -343,7 +343,12 @@ function Stage({ scenario }: { scenario: Scenario }) {
           <div className="selectable relative min-h-0 flex-1 overflow-y-auto">
             {scenario.cards ? (
               <ChatActionsContext.Provider
-                value={{ cwd: agentStatesSample.cwd, openFile: () => {}, contentResized: () => {} }}
+                value={{
+                  cwd: agentStatesSample.cwd,
+                  openFile: () => {},
+                  resolve: (p) => p,
+                  contentResized: () => {},
+                }}
               >
                 <AgentsContext.Provider value={agentStatesSample.agents}>
                   <ExpansionContext.Provider value={expansion}>

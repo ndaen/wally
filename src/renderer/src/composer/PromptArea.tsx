@@ -66,6 +66,7 @@ export function PromptArea({
   const actions = useMemo<ChatActions>(
     () => ({
       cwd,
+      resolve: (path) => resolvePath(path, cwd),
       openFile: (path, line, options) => openFile.current?.(resolvePath(path, cwd), line, options),
       contentResized: () => {},
     }),

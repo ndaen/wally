@@ -96,17 +96,16 @@ export function MarkdownPreview({
   useLayoutEffect(() => {
     openFileRef.current = onOpenFile
   })
-  const actions = useMemo<ChatActions>(
-    () => ({
+  const actions = useMemo<ChatActions>(() => {
+    const resolve = (target: string) =>
+      resolvePath(target, target.startsWith('./') || target.startsWith('../') ? dir : cwd || dir)
+    return {
       cwd,
-      openFile: (target, line) => {
-        const fromDocument = target.startsWith('./') || target.startsWith('../')
-        openFileRef.current(resolvePath(target, fromDocument ? dir : cwd || dir), line)
-      },
+      resolve,
+      openFile: (target, line) => openFileRef.current(resolve(target), line),
       contentResized: noop,
-    }),
-    [dir, cwd],
-  )
+    }
+  }, [dir, cwd])
   const renderImage = useCallback(
     (image: MarkdownImageProps) => <DocumentImage image={image} dir={dir} />,
     [dir],

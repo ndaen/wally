@@ -14,7 +14,13 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, type Page, test } from '@playwright/test'
-import { FIXTURE_CWD, FIXTURE_FOLDER, FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
+import {
+  FIXTURE_CWD,
+  FIXTURE_FOLDER,
+  FIXTURE_HOME,
+  FIXTURE_SESSIONS,
+  FIXTURE_TITLES,
+} from '../fixtures/sessions'
 import { isolatedEnv } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
@@ -108,6 +114,23 @@ async function stubPopupMenu(electronApp: ElectronApplication): Promise<() => Pr
   return () => electronApp.evaluate(() => (globalThis as { shownMenus?: unknown[] }).shownMenus ?? [])
 }
 
+/** Ajoute en fin de session un dernier message de Claude, pour avoir des liens de fichier dans le chat. */
+function addAssistantMessage(file: string, text: string): void {
+  const last = readFileSync(file, 'utf8').trimEnd().split('\n').at(-1) ?? '{}'
+  const parentUuid = (JSON.parse(last) as { uuid?: string }).uuid ?? null
+  const line = {
+    parentUuid,
+    isSidechain: false,
+    type: 'assistant',
+    uuid: crypto.randomUUID(),
+    timestamp: new Date().toISOString(),
+    sessionId: FIXTURE_SESSIONS.agents,
+    cwd: project,
+    message: { role: 'assistant', model: 'claude-haiku-5-5', content: [{ type: 'text', text }] },
+  }
+  writeFileSync(file, `${readFileSync(file, 'utf8').trimEnd()}\n${JSON.stringify(line)}\n`)
+}
+
 async function launch(env: Record<string, string>): Promise<Page> {
   app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: home, ...env }) })
   const win = await app.firstWindow()
@@ -121,6 +144,9 @@ test.beforeEach(() => {
   writeFileSync(join(project, 'rapport.html'), '<link rel="stylesheet" href="style.css"><h1>Rapport</h1>\n')
   writeFileSync(join(project, 'style.css'), 'h1 { color: tomato }\n')
   writeFileSync(join(project, 'notes.txt'), 'Pas une page.\n')
+  mkdirSync(join(project, 'docs'))
+  writeFileSync(join(project, 'docs', 'page.html'), '<h1>Page</h1>\n')
+  writeFileSync(join(project, 'docs', 'guide.md'), '[La page](page.html)\n')
   home = mkdtempSync(join(tmpdir(), 'wally-e2e-linky-home-'))
   cpSync(FIXTURE_HOME, home, { recursive: true })
   retarget(home)
@@ -129,6 +155,10 @@ test.beforeEach(() => {
     join(home, 'projects', project.replace(/[^a-zA-Z0-9]/g, '-')),
   )
   fake = mkdtempSync(join(tmpdir(), 'wally-e2e-linky-cli-'))
+  addAssistantMessage(
+    join(home, 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), `${FIXTURE_SESSIONS.agents}.jsonl`),
+    'Le rapport est prêt : `rapport.html`, les notes : `notes.txt`, le guide : `docs/guide.md`.',
+  )
 })
 
 test.afterEach(async () => {
@@ -335,12 +365,56 @@ test('Linky : retirer une page déjà en ligne, après confirmation', async () =
   await expect(online).toHaveCount(0)
 })
 
+test("Linky : clic droit sur un lien du chat et bouton « Publier » de l'onglet", async () => {
+  const win = await launch({ WALLY_LINKY_CLI: fakeLinky(fake) })
+  savedClipboard = await app?.evaluate(({ clipboard }) => clipboard.readText())
+  const shownMenus = await stubPopupMenu(app as ElectronApplication)
+  const dialog = win.getByRole('dialog', { name: /Publier avec Linky|Page en ligne|Page mise à jour/ })
+  const main = win.getByRole('main')
+
+  // Un lien vers une page HTML : même menu ; un lien vers autre chose : rien.
+  await main.getByRole('link', { name: 'notes.txt' }).last().click({ button: 'right' })
+  expect(await shownMenus()).toEqual([])
+  await main.getByRole('link', { name: 'rapport.html' }).last().click({ button: 'right' })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByTitle(join(project, 'rapport.html'))).toBeVisible()
+  expect(await shownMenus()).toEqual([[{ id: 'linky', label: 'Publier avec Linky…' }]])
+  await win.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+
+  // L'onglet d'une page HTML a son bouton ; celui d'un autre fichier, non.
+  await main.getByRole('link', { name: 'notes.txt' }).last().click()
+  await expect(win.getByRole('button', { name: 'Copier le chemin' }).last()).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Publier avec Linky…' })).toHaveCount(0)
+  // Un lien relatif d'un Markdown part du dossier du document, comme à l'ouverture.
+  await win.getByRole('tab', { name: 'Chat' }).click()
+  await main.getByRole('link', { name: 'docs/guide.md' }).last().click()
+  await win
+    .getByRole('tabpanel')
+    .and(win.locator(':not([aria-hidden="true"])'))
+    .getByRole('link', { name: 'La page' })
+    .click({ button: 'right' })
+  await expect(dialog.getByTitle(join(project, 'docs', 'page.html'))).toBeVisible()
+  await win.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await win.getByRole('tab', { name: 'Chat' }).click()
+  await main.getByRole('link', { name: 'rapport.html' }).last().click()
+  await win.getByRole('button', { name: 'Publier avec Linky…' }).click()
+  await expect(dialog).toBeVisible()
+  expect(await shownMenus()).toHaveLength(2) // les deux clics droits ; le bouton n'est pas passé par un menu
+  await win.screenshot({ path: `${SCREENSHOTS}/linky-onglet.png`, animations: 'disabled' })
+})
+
 test('sans Linky : ni menu contextuel ni action ⌘K', async () => {
   const win = await launch({}) // `isolatedEnv` vide `WALLY_LINKY_CLI` : pas de Linky.
   const shownMenus = await stubPopupMenu(app as ElectronApplication)
   const tree = win.getByRole('tree', { name: 'Arborescence du projet' })
   await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
   await tree.getByRole('treeitem').first().click({ button: 'right' })
+  await win.getByRole('main').getByRole('link', { name: 'rapport.html' }).last().click({ button: 'right' })
+  await tree.getByRole('treeitem', { name: /rapport\.html/ }).dblclick()
+  await expect(win.getByRole('button', { name: 'Copier le chemin' }).last()).toBeVisible()
+  await expect(win.getByRole('button', { name: 'Publier avec Linky…' })).toHaveCount(0)
 
   const palette = win.getByRole('dialog', { name: 'Palette de commandes' })
   await win.keyboard.press('Meta+k')
