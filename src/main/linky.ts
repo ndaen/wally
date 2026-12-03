@@ -183,7 +183,7 @@ export interface LinkyTimeouts {
   info: number
   /** `ls` : une requête par domaine, jusqu'à 60 s chacune si l'API ne répond pas. */
   pages: number
-  /** Publier ou mettre à jour : jusqu'à 2 000 fichiers et 100 Mo à envoyer. */
+  /** Publier, mettre à jour ou retirer : jusqu'à 2 000 fichiers et 100 Mo à envoyer. */
   publish: number
 }
 
@@ -237,6 +237,12 @@ export class LinkyService {
 
   async push(key: string): Promise<LinkyPushed> {
     return parsePushed(await this.call(['push', key, '--json'], this.timeouts.publish))
+  }
+
+  /** Retire une page : son adresse répond 404, Linky l'oublie ; les fichiers restent sur le Mac. */
+  async remove(key: string): Promise<void> {
+    const reply = rec(await this.call(['rm', key, '--json'], this.timeouts.publish))
+    if (str(reply.key) !== key) throw unreadable()
   }
 
   /** Arrêt de l'app : tout appel en cours est tué, les suivants refusés. */

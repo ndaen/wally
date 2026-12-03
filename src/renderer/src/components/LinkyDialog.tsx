@@ -7,7 +7,7 @@ import {
 } from '@shared/linky'
 import { ExternalLink as ExternalIcon, FileCode2, Folder, Globe, Lock } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import { CopyButton } from '../chat/ui'
+import { CopyButton, cx } from '../chat/ui'
 import { ActionButton } from '../composer/parts'
 import { tildify } from '../lib/format'
 import { ipcErrorMessage } from '../lib/ipcError'
@@ -36,11 +36,14 @@ interface Props {
 
 type Outcome = { kind: 'published'; result: LinkyPublished } | { kind: 'pushed'; result: LinkyPushed }
 
+/** L'envoi en cours : la publication, ou la mise à jour / le retrait de la page de cette clé. */
+type Busy = 'publish' | `push:${string}` | `remove:${string}`
+
 /**
  * Publier un dossier ou une page HTML avec Linky : les pages déjà en ligne pour ce chemin (à mettre
- * à jour), sinon une nouvelle publication. Le processus principal copie l'URL dès qu'elle existe.
- * Pendant l'envoi, la modal ne se ferme pas : rien ne l'annule, et un mot de passe généré ne se
- * montre qu'une fois.
+ * à jour ou à retirer), sinon une nouvelle publication. Le processus principal copie l'URL dès
+ * qu'elle existe. Pendant l'envoi, la modal ne se ferme pas : rien ne l'annule, et un mot de passe
+ * généré ne se montre qu'une fois.
  */
 export function LinkyDialog({ target, info, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -48,9 +51,10 @@ export function LinkyDialog({ target, info, onClose }: Props) {
   /** `null` : liste en cours de lecture (elle ne bloque pas la publication). */
   const [pages, setPages] = useState<LinkyPage[] | null>(null)
   const [pagesError, setPagesError] = useState<string | null>(null)
-  /** `'publish'`, ou la clé de la page en cours de mise à jour. */
-  const [busy, setBusy] = useState<string | null>(null)
+  const [busy, setBusy] = useState<Busy | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** Compte rendu d'une action qui laisse la modal ouverte (une page retirée). */
+  const [notice, setNotice] = useState<string | null>(null)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
   const publishButton = useRef<HTMLButtonElement>(null)
 
@@ -94,34 +98,46 @@ export function LinkyDialog({ target, info, onClose }: Props) {
     return () => window.removeEventListener('keydown', hold, true)
   }, [busy])
 
-  // Après un échec, le bouton désactivé pendant l'envoi a perdu le focus : il le reprend.
+  // Après un échec ou un retrait, le bouton désactivé pendant l'envoi (ou disparu avec sa ligne) a
+  // perdu le focus : « Publier » le reprend.
   useEffect(() => {
-    if (error) publishButton.current?.focus()
-  }, [error])
+    if (error || notice) publishButton.current?.focus()
+  }, [error, notice])
 
   const close = () => {
     if (!busy) onClose()
   }
 
-  /** Lance la publication ou la mise à jour (l'URL est copiée par le main), puis montre le résultat. */
-  const run = async (key: string, action: () => Promise<Outcome>) => {
-    setBusy(key)
+  /** Lance un envoi ; son échec s'affiche en pied. */
+  const run = async (what: Busy, action: () => Promise<void>) => {
+    setBusy(what)
     setError(null)
+    setNotice(null)
     try {
-      setOutcome(await action())
+      await action()
     } catch (e) {
       setError(ipcErrorMessage(e))
     } finally {
       setBusy(null)
     }
   }
+  // Publier ou mettre à jour : le main copie l'URL, la modal montre le résultat.
   const publish = () =>
-    run('publish', async () => ({
-      kind: 'published',
-      result: await window.wally.linkyPublish(publishRequest(target, form)),
-    }))
+    run('publish', async () =>
+      setOutcome({
+        kind: 'published',
+        result: await window.wally.linkyPublish(publishRequest(target, form)),
+      }),
+    )
   const push = (key: string) =>
-    run(key, async () => ({ kind: 'pushed', result: await window.wally.linkyPush(key) }))
+    run(`push:${key}`, async () => setOutcome({ kind: 'pushed', result: await window.wally.linkyPush(key) }))
+  // Retirer : la ligne disparaît, la modal reste ouverte (on peut republier).
+  const remove = (key: string) =>
+    run(`remove:${key}`, async () => {
+      await window.wally.linkyRemove(key)
+      setPages((list) => list?.filter((page) => page.key !== key) ?? null)
+      setNotice('Page retirée : son adresse répond désormais 404.')
+    })
 
   const set = (patch: Partial<LinkyForm>) => setForm((f) => ({ ...f, ...patch }))
   const TargetIcon = target.kind === 'dir' ? Folder : FileCode2
@@ -159,7 +175,13 @@ export function LinkyDialog({ target, info, onClose }: Props) {
         <Result outcome={outcome} />
       ) : (
         <div className="px-4">
-          <OnlinePages pages={pages} error={pagesError} busy={busy} onPush={(key) => void push(key)} />
+          <OnlinePages
+            pages={pages}
+            error={pagesError}
+            busy={busy}
+            onPush={(key) => void push(key)}
+            onRemove={(key) => void remove(key)}
+          />
           <fieldset className="py-3">
             <legend className="float-left mb-2 text-[12.5px] text-ink">Durée</legend>
             <div className="clear-left flex gap-1 rounded-md border border-line bg-app p-0.5">
@@ -225,8 +247,11 @@ export function LinkyDialog({ target, info, onClose }: Props) {
       )}
 
       <div className="flex items-center gap-2 border-t border-line px-4 py-3">
-        <p role={error ? 'alert' : undefined} className="min-w-0 flex-1 text-[12px] leading-snug text-del">
-          {error}
+        <p
+          role={error ? 'alert' : notice ? 'status' : undefined}
+          className={cx('min-w-0 flex-1 text-[12px] leading-snug', error ? 'text-del' : 'text-ink-muted')}
+        >
+          {error ?? notice}
         </p>
         {outcome ? (
           // Le contenu vient de changer : « Fermer » est l'action suivante.
@@ -257,14 +282,11 @@ export function LinkyDialog({ target, info, onClose }: Props) {
 function OnlinePages({
   pages,
   error,
-  busy,
-  onPush,
+  ...row
 }: {
   pages: LinkyPage[] | null
   error: string | null
-  busy: string | null
-  onPush(key: string): void
-}) {
+} & Omit<PageRowProps, 'page'>) {
   if (pages && pages.length === 0 && !error) return null
   return (
     <section aria-label="Déjà en ligne" className="pt-3 pb-1">
@@ -274,40 +296,7 @@ function OnlinePages({
       {pages && pages.length > 0 && (
         <ul className="divide-y divide-line rounded-md border border-line">
           {pages.map((page) => (
-            <li key={page.key} className="flex items-center gap-2 px-2.5 py-1.5">
-              <div className="min-w-0 flex-1">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  {page.protected && (
-                    <Lock
-                      size={11}
-                      strokeWidth={2}
-                      aria-label="Protégée par un mot de passe"
-                      className="shrink-0 text-ink-muted"
-                    />
-                  )}
-                  <a
-                    href={page.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="min-w-0 truncate font-mono text-[11.5px] text-accent-ink hover:underline"
-                  >
-                    {hostOf(page.url)}
-                  </a>
-                </div>
-                <div className="text-[11px] text-ink-faint">
-                  {page.online
-                    ? `${viewsLabel(page.views)} · ${expiryLabel(page.expiresAt)}`
-                    : 'Domaine injoignable pour l’instant'}
-                </div>
-              </div>
-              <ActionButton
-                disabled={busy !== null || !page.online}
-                onClick={() => onPush(page.key)}
-                aria-label={`Mettre à jour ${hostOf(page.url)}`}
-              >
-                {busy === page.key ? 'Envoi…' : 'Mettre à jour'}
-              </ActionButton>
-            </li>
+            <PageRow key={page.key} page={page} {...row} />
           ))}
         </ul>
       )}
@@ -317,6 +306,72 @@ function OnlinePages({
         </p>
       )}
     </section>
+  )
+}
+
+interface PageRowProps {
+  page: LinkyPage
+  busy: Busy | null
+  onPush(key: string): void
+  onRemove(key: string): void
+}
+
+/**
+ * Une page en ligne. « Retirer » se confirme sur place (2e clic) ; la confirmation tombe dès que le
+ * bouton perd le focus. Domaine injoignable : rien n'est possible.
+ */
+function PageRow({ page, busy, onPush, onRemove }: PageRowProps) {
+  const [confirm, setConfirm] = useState(false)
+  const host = hostOf(page.url)
+  const disabled = busy !== null || !page.online
+  return (
+    <li className="flex items-center gap-2 px-2.5 py-1.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {page.protected && (
+            <Lock
+              size={11}
+              strokeWidth={2}
+              aria-label="Protégée par un mot de passe"
+              className="shrink-0 text-ink-muted"
+            />
+          )}
+          <a
+            href={page.url}
+            target="_blank"
+            rel="noreferrer"
+            className="min-w-0 truncate font-mono text-[11.5px] text-accent-ink hover:underline"
+          >
+            {host}
+          </a>
+        </div>
+        <div className="text-[11px] text-ink-faint">
+          {page.online
+            ? `${viewsLabel(page.views)} · ${expiryLabel(page.expiresAt)}`
+            : 'Domaine injoignable pour l’instant'}
+        </div>
+      </div>
+      <ActionButton disabled={disabled} onClick={() => onPush(page.key)} aria-label={`Mettre à jour ${host}`}>
+        {busy === `push:${page.key}` ? 'Envoi…' : 'Mettre à jour'}
+      </ActionButton>
+      <ActionButton
+        variant={confirm ? 'danger' : 'secondary'}
+        disabled={disabled}
+        title="Met la page hors ligne ; les fichiers restent sur le Mac."
+        onClick={(e) => {
+          if (!confirm) setConfirm(true)
+          // Le 2e clic d'un double clic ne vaut pas confirmation (`detail` : 0 au clavier, 1 au clic simple).
+          else if (e.detail < 2) {
+            setConfirm(false)
+            onRemove(page.key)
+          }
+        }}
+        onBlur={() => setConfirm(false)}
+        aria-label={confirm ? `Retirer pour de bon ? ${host}` : `Retirer ${host}`}
+      >
+        {busy === `remove:${page.key}` ? 'Retrait…' : confirm ? 'Retirer pour de bon ?' : 'Retirer'}
+      </ActionButton>
+    </li>
   )
 }
 

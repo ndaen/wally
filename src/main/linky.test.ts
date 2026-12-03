@@ -250,6 +250,18 @@ describe('LinkyService avec un faux linky', () => {
     expect(argsOf(bin)).toEqual(['push', '3fa2c91b', '--json'])
   })
 
+  it('retire une page ; la réponse doit nommer la même clé', async () => {
+    await expect(service({ stdout: '{"key": "3fa2c91b"}\n' }).remove('3fa2c91b')).resolves.toBeUndefined()
+    expect(argsOf(bin)).toEqual(['rm', '3fa2c91b', '--json'])
+    await expect(service({ stdout: '{"key": "aaaa0000"}' }).remove('3fa2c91b')).rejects.toThrow(
+      'Réponse de Linky illisible.',
+    )
+    await expect(service({ stdout: '' }).remove('3fa2c91b')).rejects.toThrow('Réponse de Linky illisible.')
+    await expect(
+      service({ stderr: 'API de ndaen.xyz injoignable\n', code: 1 }).remove('3fa2c91b'),
+    ).rejects.toThrow('API de ndaen.xyz injoignable')
+  })
+
   it('pages d’un chemin : comparées liens résolus, comme Linky les enregistre', async () => {
     const site = join(dir, 'site')
     mkdirSync(site)

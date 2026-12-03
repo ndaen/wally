@@ -39,7 +39,8 @@ function retarget(dir: string): void {
 
 /**
  * Un faux `linky` qui suit le contrat `--json` : deux domaines, `ls` rend la dernière page publiée,
- * `push` la met à jour. Chaque appel est noté dans `calls` (arguments séparés par des tabulations).
+ * `push` la met à jour, `rm` vide la liste (ou échoue si `$dir/rm-fails` existe). Chaque appel est
+ * noté dans `calls` (arguments séparés par des tabulations).
  */
 function fakeLinky(dir: string): string {
   const cli = join(dir, 'linky')
@@ -52,6 +53,10 @@ case "$1" in
   domain) echo '[{"domain": "ndaen.test", "default": true}, {"domain": "autre.test", "default": false}]' ;;
   ls) cat "$dir/pages.json" 2>/dev/null || echo '[]' ;;
   push) printf '{"key": "%s", "url": "https://%s.ndaen.test", "sent": 1, "removed": 0, "unchanged": 2}\\n' "$2" "$2" ;;
+  rm)
+    if [ -f "$dir/rm-fails" ]; then echo 'Suppression refusée (500) : erreur interne' >&2; exit 1; fi
+    echo '[]' > "$dir/pages.json"
+    printf '{"key": "%s"}\\n' "$2" ;;
   *)
     [ -f "$dir/slow" ] && sleep 2 # envoi qui dure : la modal doit tenir
     target="$1"; domain=ndaen.test; expires=null; password=null; protected=false; folder=''; prev=''
@@ -246,6 +251,88 @@ test('Linky : publier une page depuis la colonne Fichiers, la mettre à jour, pu
   await palette.getByRole('option', { name: /Publier le fichier avec Linky/ }).click()
   await expect(dialog).toBeVisible()
   await expect(dialog.getByText('rapport.html', { exact: true })).toBeVisible()
+})
+
+test('Linky : retirer une page déjà en ligne, après confirmation', async () => {
+  const cli = fakeLinky(fake)
+  const page = (key: string, domain: string, online: boolean) => ({
+    key,
+    url: `https://${key}.${domain}`,
+    domain,
+    target: join(project, 'rapport.html'),
+    protected: false,
+    expiresAt: null,
+    views: 5,
+    online,
+  })
+  writeFileSync(
+    join(fake, 'pages.json'),
+    JSON.stringify([page('a1b2c3d4', 'ndaen.test', true), page('e5f6a7b8', 'autre.test', false)]),
+  )
+  const win = await launch({ WALLY_LINKY_CLI: cli })
+  await stubPopupMenu(app as ElectronApplication)
+  const tree = win.getByRole('tree', { name: 'Arborescence du projet' })
+  const dialog = win.getByRole('dialog', { name: 'Publier avec Linky' })
+  const online = dialog.getByRole('region', { name: 'Déjà en ligne' })
+  const removes = () => calls().filter((c) => c[0] === 'rm')
+  mkdirSync(SCREENSHOTS, { recursive: true })
+
+  // Linky est lu au lancement : pas de menu tant que sa réponse n'est pas arrivée.
+  await expect(async () => {
+    await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
+    await expect(dialog).toBeVisible({ timeout: 500 })
+  }).toPass()
+  // Domaine injoignable : ni mise à jour ni retrait.
+  await expect(online.getByText('Domaine injoignable pour l’instant')).toBeVisible()
+  await expect(online.getByRole('button', { name: 'Retirer e5f6a7b8.autre.test' })).toBeDisabled()
+  await expect(online.getByRole('button', { name: 'Mettre à jour e5f6a7b8.autre.test' })).toBeDisabled()
+
+  // 1er clic : confirmation sur place, qui tombe dès que le bouton perd le focus.
+  const remove = online.getByRole('button', { name: 'Retirer a1b2c3d4.ndaen.test' })
+  const confirm = online.getByRole('button', { name: 'Retirer pour de bon ? a1b2c3d4.ndaen.test' })
+  await remove.click()
+  await expect(confirm).toBeFocused()
+  await win.keyboard.press('Shift+Tab')
+  await expect(remove).toBeVisible()
+  await expect(confirm).toHaveCount(0)
+  expect(removes()).toEqual([])
+  // Un double clic arme la confirmation, il ne retire rien.
+  await remove.dblclick()
+  await expect(confirm).toBeFocused()
+  expect(removes()).toEqual([])
+  await win.keyboard.press('Shift+Tab')
+  await expect(remove).toBeVisible()
+
+  // Un échec : message en pied, la page reste.
+  writeFileSync(join(fake, 'rm-fails'), '')
+  await remove.click()
+  await confirm.click()
+  await expect(dialog.getByRole('alert')).toHaveText('Suppression refusée (500) : erreur interne')
+  await expect(remove).toBeVisible()
+  rmSync(join(fake, 'rm-fails'))
+
+  // 2e clic confirmé : la ligne disparaît, la modal reste ouverte (on peut republier).
+  await remove.click()
+  await win.screenshot({ path: `${SCREENSHOTS}/linky-retirer-confirmation.png`, animations: 'disabled' })
+  await confirm.click()
+  await expect(dialog.getByRole('status')).toHaveText('Page retirée : son adresse répond désormais 404.')
+  await expect(online.getByText('a1b2c3d4.ndaen.test')).toHaveCount(0)
+  await expect(online.getByText('e5f6a7b8.autre.test')).toBeVisible()
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+  await expect(dialog.getByRole('button', { name: 'Publier' })).toBeFocused()
+  expect(removes()).toEqual([
+    ['rm', 'a1b2c3d4', '--json'],
+    ['rm', 'a1b2c3d4', '--json'],
+  ])
+  await win.screenshot({ path: `${SCREENSHOTS}/linky-retiree.png`, animations: 'disabled' })
+
+  // Rouverte : plus rien en ligne pour ce chemin.
+  await win.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
+  await expect(dialog).toBeVisible()
+  await expect.poll(() => calls().filter((c) => c[0] === 'ls').length).toBe(2)
+  await expect(online).toHaveCount(0)
 })
 
 test('sans Linky : ni menu contextuel ni action ⌘K', async () => {

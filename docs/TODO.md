@@ -153,7 +153,7 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
       (`busy` = la clé en cours, Échap tenue pendant) ; le faux CLI de `tests/e2e/linky.spec.ts`
       garde la dernière page publiée dans `$dir/pages.json`.
 
-- [ ] **4. Retirer une page** (repo linky, puis Wally) — demandé par Noah le 2 déc.
+- [x] **4. Retirer une page** (repo linky, puis Wally) — demandé par Noah le 2 déc.
   - Repo linky : `remove()` gère `--json` → `{"key": "<clé>"}` seul sur stdout. Aujourd'hui `rm`
     n'appelle pas `no_json` et écrit son texte sur stdout même en `--json` (contrat cassé).
     `Tests/test_cli_hosted.py` : un cas `rm --json` ; `README.md` : la ligne du tableau `--json`.
@@ -166,6 +166,19 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
   - e2e : le faux CLI gère `rm` (vide `pages.json`) ; retirer depuis « Déjà en ligne ».
   - Preuve réelle : page jetable publiée puis retirée depuis Wally, URL en 404, absente de `linky ls`.
   - Commit : `feat: remove published pages from the linky dialog`.
+  - *Fait le 3 déc. 2026.* Écarts et décisions :
+    - Repo linky : `rm` appelait déjà `no_json`, donc `rm --json` était refusé (et non « texte sur
+      stdout » comme écrit plus haut). `rm` gère maintenant `--json` ; cas hors ligne testé (page gardée).
+      Le `CLAUDE.md` de linky est dans le commit (sa liste `--json`).
+    - Un double clic sur « Retirer » retirait sans confirmation (trouvé en review) : le retrait exige
+      `e.detail < 2` ; l'e2e fait un `dblclick()`. `ActionButton` a une variante `danger`.
+    - La ligne d'une page est le composant `PageRow` (confirmation = état local, annulée au `blur`).
+    - Preuve réelle (PATH du Dock, sans `WALLY_LINKY_CLI`) : page jetable 1 h publiée par la CLI,
+      retirée depuis Wally ; URL en 404, absente de `linky ls`. Le clic dans le menu natif : par Noah.
+    - Non retenu (suggestions de la review) : Échap qui désarme la confirmation, `aria-label` « Retrait… »,
+      `aria-live` permanent sur le pied de modal.
+    - Ouvert : `ENOTEMPTY` au `rmSync` de l'`afterEach` e2e, ~1 fois sur 6 même sur « sans Linky » seul
+      (`maxRetries` l'absorberait) ; tests `files/service` et `sessions/service` instables sous charge.
 
 - [ ] **5. Liens `.html` du chat et onglets, docs** (Wally)
   - `FileLink` : clic droit → même menu via `ChatActions` (chemin résolu comme `App.openPath`).

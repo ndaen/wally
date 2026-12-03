@@ -221,6 +221,7 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   linkyPagesFor: (path) => linky.pagesFor(absolutePathArg(path)),
   linkyPublish: (request) => linky.publish(linkyPublishArg(request)).then(copyUrl),
   linkyPush: (key) => linky.push(linkyKeyArg(key)).then(copyUrl),
+  linkyRemove: (key) => linky.remove(linkyKeyArg(key)),
 }
 
 function registerIpc(): void {

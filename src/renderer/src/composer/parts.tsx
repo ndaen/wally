@@ -315,6 +315,8 @@ const BUTTON_STYLES = {
   primary: 'bg-accent-strong text-[#ded9ff] enabled:hover:brightness-110',
   secondary: 'border border-line-strong bg-control text-ink enabled:hover:bg-hover',
   quiet: 'text-ink-muted enabled:hover:bg-hover enabled:hover:text-ink',
+  /** Une action sans retour, au moment de la confirmer. */
+  danger: 'border border-del/50 bg-del/10 text-del enabled:hover:bg-del/20',
 } as const
 
 /** Bouton d'action d'une carte de demande ; `shortcut` : la touche qui le déclenche, affichée à droite. */

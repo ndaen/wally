@@ -384,3 +384,15 @@ appels qui doivent réussir gardent les vrais délais ; seul le test « délai d
 premier (tout ce qu'il contient est alors déjà enregistré à distance).
 
 *2 déc. 2026*
+
+### `rtk` réécrit `npx vitest` et laisse un dossier `.vitest/` qui fait échouer Biome
+**Symptôme** : `biome check .` rouge sur `.vitest/json/output.json` après un `npx vitest run`, et la sortie
+de Vitest illisible. **Règle** : lancer `rtk proxy npx vitest run …` ; si `.vitest/` existe, le supprimer
+avant Biome.
+
+### Une confirmation « 2ᵉ clic » doit ignorer le 2ᵉ clic d'un double clic
+Le 1ᵉʳ clic arme, React redessine, le 2ᵉ clic du double clic confirme : le garde-fou ne protégeait pas du
+geste le plus courant (trouvé en review). **Règle** : confirmer seulement si `event.detail < 2`, et tester
+avec `dblclick()`.
+
+*3 déc. 2026*

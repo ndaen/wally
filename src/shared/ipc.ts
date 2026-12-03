@@ -111,6 +111,8 @@ export interface WallyInvokeApi {
   linkyPublish(request: LinkyPublishRequest): Promise<LinkyPublished>
   /** Renvoie les fichiers modifiés d'une page publiée (l'URL ne change pas) et copie l'URL. */
   linkyPush(key: string): Promise<LinkyPushed>
+  /** Met une page hors ligne (404) et la fait oublier à Linky ; les fichiers restent sur le Mac. */
+  linkyRemove(key: string): Promise<void>
 }
 
 export interface WallyApi extends WallyInvokeApi {
@@ -177,6 +179,7 @@ export const INVOKE = {
   linkyPagesFor: 'wally:linky-pages-for',
   linkyPublish: 'wally:linky-publish',
   linkyPush: 'wally:linky-push',
+  linkyRemove: 'wally:linky-remove',
 } as const satisfies Record<keyof WallyInvokeApi, string>
 
 export const EVENTS = {
