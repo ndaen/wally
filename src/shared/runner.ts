@@ -228,6 +228,8 @@ export interface RunTask {
 
 export interface RunState {
   sessionId: string
+  /** Présent une seule fois, juste après un `/clear` : l'ancien id de session, que ce run remplace. */
+  replaces?: string
   cwd: string
   phase: RunPhase
   /** Réglages en vigueur (après application). */

@@ -32,6 +32,11 @@ class FakeSessions
   async liveState(id: string) {
     return this.live.get(id)
   }
+  summary() {
+    return undefined
+  }
+  async renameSession() {}
+  async setSessionArchived() {}
 }
 
 const ENV = {

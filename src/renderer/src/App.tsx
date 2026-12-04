@@ -2,6 +2,7 @@ import type { DirEntry } from '@shared/files'
 import type { MenuCommand } from '@shared/ipc'
 import { isHtmlPage, type LinkyInfo } from '@shared/linky'
 import type { SessionSummary } from '@shared/model'
+import type { RunState } from '@shared/runner'
 import {
   Archive,
   ArchiveRestore,
@@ -64,9 +65,19 @@ export function App() {
   const [activeId, setActiveId] = useState<string | null>(null)
   const [tabsBySession, dispatchTabs] = useReducer(tabsBySessionReducer, {})
   const [quickLook, setQuickLook] = useState<QuickLookTarget | null>(null)
-  const runs = useRuns()
+  /** `/clear` dans la barre de prompt : l'onglet suit le run sur la nouvelle session. */
   /** Session neuve pas encore écrite sur le disque (jusqu'à ce que son JSONL apparaisse). */
   const [draft, setDraft] = useState<{ sessionId: string; cwd: string } | null>(null)
+  const activeIdRef = useRef(activeId)
+  activeIdRef.current = activeId
+  const followClear = useCallback((previous: string, next: RunState) => {
+    if (activeIdRef.current !== previous) return
+    // Le JSONL de la nouvelle session peut ne pas être encore listé : un brouillon tient la place.
+    setDraft({ sessionId: next.sessionId, cwd: next.cwd })
+    setActiveId(next.sessionId)
+    setSelectedAgent(null)
+  }, [])
+  const runs = useRuns(followClear)
   const [choosingFolder, setChoosingFolder] = useState(false)
   const filesPanel = useRef<FilesPanelHandle>(null)
   const nonce = useRef(0)

@@ -396,3 +396,14 @@ geste le plus courant (trouvé en review). **Règle** : confirmer seulement si `
 avec `dblclick()`.
 
 *3 déc. 2026*
+
+### `/clear` : le problème perçu n'était pas celui du code
+Premier correctif (l'onglet suit le run) techniquement juste, mais Noah voyait toujours « un nouvel onglet » :
+la liste gagnait une entrée « /clear ». **Règle** : devant un bug d'interface, faire dire à Noah ce qu'il voit
+et ce qu'il attend (ou le reproduire en e2e avec capture) avant de corriger ; la bonne cible était la liste, pas l'état interne.
+
+### Un id de session n'est pas stable dans un run
+`/clear` (et la sortie du plan avec effacement) change le `session_id` dans le même processus. **Règle** : ne jamais
+capturer `sessionId` dans une fermeture ; lire `run.sessionId`, et se fier au `session_id` du `init`.
+
+*4 déc. 2026*

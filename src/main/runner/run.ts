@@ -67,6 +67,8 @@ export interface RunConfig {
   idleCloseMs: number
   emitIntervalMs: number
   onState: (state: RunState) => void
+  /** `/clear` (ou sortie du plan avec effacement) : le run continue sous un autre id de session. */
+  onSessionChanged: (previous: string) => void
   onClosed: () => void
   now?: () => number
 }
@@ -177,7 +179,8 @@ const activityFor = (started: string, toolName?: string): Activity | undefined =
 }
 
 export class Run {
-  readonly sessionId: string
+  /** Change quand le CLI ouvre une nouvelle session dans le même processus (`/clear`, spike `clear`). */
+  sessionId: string
   readonly cwd: string
   readonly query: Query
   /** Résolue quand le processus est arrêté et l'état `closed` envoyé. */
@@ -213,6 +216,8 @@ export class Run {
   private stderrTail: string[] = []
   private isClosing = false
   private closed = false
+  /** Id d'avant un `/clear`, annoncé une seule fois au renderer (le prochain état émis). */
+  private replacedFrom: string | undefined
   private emitTimer: NodeJS.Timeout | null = null
   private idleTimer: NodeJS.Timeout | null = null
   private queueSeq = 0
@@ -430,6 +435,7 @@ export class Run {
     if (this.context) state.context = this.context
     if (this.rateLimits.size > 0) state.rateLimits = [...this.rateLimits.values()]
     if (this.error) state.error = this.error
+    if (this.replacedFrom) state.replaces = this.replacedFrom
     return state
   }
 
@@ -443,6 +449,7 @@ export class Run {
     if (this.emitTimer) clearTimeout(this.emitTimer)
     this.emitTimer = null
     this.config.onState(this.state())
+    this.replacedFrom = undefined
   }
 
   // ─── Tours ────────────────────────────────────────────────────────────────
@@ -579,6 +586,7 @@ export class Run {
   private onSystem(m: Extract<SDKMessage, { type: 'system' }>): void {
     switch (m.subtype) {
       case 'init':
+        if (m.session_id !== this.sessionId) this.adoptSession(m.session_id)
         this.ready = true
         this.applyMode(m.permissionMode)
         this.changed(true)
@@ -616,6 +624,18 @@ export class Run {
     else if (hadBackground || m.subtype === 'background_tasks_changed') this.scheduleIdle()
     // Début ou fin de tâche : tout de suite ; une simple progression suit le rythme normal.
     this.changed(taskShape(before) !== taskShape(this.tasks))
+  }
+
+  /** Nouvelle session dans le même processus : l'historique de l'ancienne ne vaut plus pour celle-ci. */
+  private adoptSession(next: string): void {
+    const previous = this.sessionId
+    this.sessionId = next
+    this.replacedFrom = previous
+    this.written = {}
+    this.writtenIds = new Set()
+    this.seenUuids.clear()
+    this.pendingPrompt = undefined
+    this.config.onSessionChanged(previous)
   }
 
   private applyMode(mode: unknown): void {

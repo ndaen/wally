@@ -28,6 +28,10 @@ export interface RunnerSessions {
   liveState(sessionId: string): Promise<LiveState | undefined>
   /** Uuid du dernier message du fil dans le JSONL ; `null` si la session n'a aucun message. */
   lastMessageUuid(sessionId: string): Promise<string | null>
+  /** Résumé d'une session déjà indexée (son titre) ; `undefined` sinon. */
+  summary(sessionId: string): { title: string } | undefined
+  renameSession(sessionId: string, title: string): Promise<void>
+  setSessionArchived(sessionId: string, archived: boolean): Promise<void>
   /** Chaque relecture d'une conversation, changée ou non (SessionService `conversationRead`). */
   on(event: 'conversationRead', listener: (conversation: Conversation) => void): unknown
   /** Les changements de la liste, dont l'état vivant (`live`) venu du registre. */
@@ -166,7 +170,7 @@ export class RunnerService extends EventEmitter<Events> {
       if (announced || looking) return
       looking = true
       this.options.sessions
-        .sessionCwd(sessionId)
+        .sessionCwd(run.sessionId)
         .then((found) => {
           if (found) announced = true
         })
@@ -190,12 +194,37 @@ export class RunnerService extends EventEmitter<Events> {
         this.emit('runUpdated', state)
         if (state.phase !== 'starting') announce()
       },
+      onSessionChanged: (previous) => {
+        if (this.runs.get(previous) === run) this.runs.delete(previous)
+        this.runs.set(run.sessionId, run)
+        announced = false // le JSONL de la nouvelle session : la liste doit la connaître
+        void this.carryOver(previous, run.sessionId)
+      },
       onClosed: () => {
-        if (this.runs.get(sessionId) === run) this.runs.delete(sessionId)
+        if (this.runs.get(run.sessionId) === run) this.runs.delete(run.sessionId)
       },
     })
     this.runs.set(sessionId, run)
     return run
+  }
+
+  /**
+   * `/clear` : la nouvelle session prend la place de l'ancienne dans la liste (même titre), qui part
+   * aux archives, intacte. Sans effet bloquant : un échec laisse simplement les deux sessions.
+   */
+  private async carryOver(previous: string, next: string): Promise<void> {
+    try {
+      const title = this.options.sessions.summary(previous)?.title
+      // Le JSONL de la nouvelle session n'existe peut-être pas encore : on l'attend un peu.
+      for (let attempt = 0; attempt < 20; attempt++) {
+        if (await this.options.sessions.sessionCwd(next)) break
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+      if (title) await this.options.sessions.renameSession(next, title)
+      await this.options.sessions.setSessionArchived(previous, true)
+    } catch (e) {
+      console.warn('[runner] /clear : le titre n’a pas pu passer à la nouvelle session :', e)
+    }
   }
 
   // ─── Pendant un run ───────────────────────────────────────────────────────

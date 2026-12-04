@@ -258,6 +258,7 @@ voient à l'usage inclus. Rythme : lots en parallèle par zone de fichiers, une 
 
 ## Fait
 
+- [x] **`/clear` dans la barre de prompt garde l'onglet** : le run adopte le nouvel id de session, l'onglet le suit, la nouvelle session reprend le titre de l'ancienne qui part aux archives — 4 déc. 2026 (Review en fin de fichier)
 - [x] **Linky dans Wally** : publier, mettre à jour et retirer une page depuis la colonne Fichiers, les liens du chat, les onglets et ⌘K ; CLI `linky --json` — 3 déc. 2026 (Review ci-dessous, plan détaillé en fin de fichier)
 - [x] Dépôt public `ndaen/wally` : README (anglais) avec captures de démo, licence MIT, audit de confidentialité (prompt système retiré des fixtures, empreinte de config retirée des spikes, réglages perso hors dépôt), CLI cherché aux emplacements courants ; historique neuf (l'historique de développement reste en local dans `archive/dev-history`) — 1er déc. 2026
 - [x] **v1 livrée** : Wally installée dans `/Applications`, recette finale de Noah sans écart (« c'est parfait ») — 1er déc. 2026
@@ -568,3 +569,20 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
       déclenche aucun menu ; « sans Linky » vérifie aussi l'absence du bouton.
     - Ouvert : un raté de l'e2e de publication sous charge (titre de la modal encore « Publier » à 228),
       non reproduit.
+
+## Review — `/clear` dans Wally (4 déc. 2026)
+
+**Livré**
+- Spike `spikes/clear/` : le SDK garde le même processus après `/clear` ; `conversation_reset` puis `init` avec le nouvel id.
+- `Run.sessionId` mutable (adopté à `init`), `RunState.replaces` annoncé une seule fois ; `RunnerService` re-clé `runs`.
+- Renderer : `useRuns(onReplaced)`, `App.followClear` (sélection + brouillon le temps que le JSONL soit listé).
+- `RunnerService.carryOver` : la nouvelle session reprend le titre de l'ancienne, qui est archivée (réversible).
+- Tests : `clear.test.ts`, `runs.test.ts`, e2e réel `tests/e2e/clear.real.spec.ts` (échoue sans le correctif).
+
+**Écarté**
+- Migration des onglets de fichiers vers la nouvelle session : elle repart à zéro, comme une conversation neuve.
+- `/clear` tapé au terminal : le registre `~/.claude/sessions/` change de `sessionId`, mais Wally ne pilote pas ce processus ; non traité.
+
+**Ouvert**
+- Entrer `/clear` valide d'abord le menu des commandes (2ᵉ Entrée nécessaire) ; le texte devient « /clear /clear ».
+- `carryOver` n'a pas de test unitaire (couvert par l'e2e réel).
