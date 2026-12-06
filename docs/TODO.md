@@ -5,7 +5,39 @@ Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoien
 **Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
 preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
 
-La v1 est livrée (voir « Fait »). Aucun plan en cours ; le plan de la v1 suit.
+La v1 est livrée (voir « Fait »). Plan en cours : mise à jour automatique (juste dessous) ; le plan de la v1 suit.
+
+---
+
+## Plan en cours — Mise à jour automatique de Wally (6 déc. 2026)
+
+### Objectif
+Wally détecte une nouvelle version (GitHub Releases), propose « Mettre à jour » (bannière + ⌘K, en français), télécharge le zip, remplace `/Applications/Wally.app` et relance, sans couper une session Claude en cours.
+
+### Contexte
+- Dépôt `ndaen/wally` public ; app signée **ad hoc** : `electron-updater`/Squirrel.Mac exclu (exige Developer ID). On fait un updater maison.
+- Téléchargement par Node (`fetch`) : pas de xattr de quarantaine, donc pas de blocage Gatekeeper.
+- Patterns à suivre : service pur Node injectable (`src/main/linky.ts`, `notify.ts`), handlers + `INVOKE`/`EVENTS` dans `src/shared/ipc.ts` et `src/main/index.ts`, `RunnerService.getRuns()` (phase d'un run) pour savoir si Claude travaille, palette `CommandPalette.tsx`/`App.tsx` (`paletteActions`), `SettingsStore`.
+- `scripts/install-app.sh` : modèle du remplacement (ditto à côté, puis échange, `lsregister`).
+- Vérif : `npm test`, `npm run typecheck`, `npm run lint`, e2e Playwright (`tests/e2e/`).
+
+### Tâches (une par session, un commit chacune)
+- [x] **1. Script de release** : `scripts/release.sh` + `npm run release` : refuse si arbre sale ou version déjà taguée, build, `ditto -c -k --keepParent Wally.app Wally-<v>-arm64.zip`, `gh release create v<version>` avec le zip (crée le tag côté GitHub). Vérif : essai à blanc (`--dry-run`), zip dézippable et lançable. *Fait : `npm run release --dry-run` marche aussi sans `--` (npm_config_dry_run). Le test réel du chemin de publication = la première release v0.1.0. Lancer l'app extraite exige `--user-data-dir` (verrou d'instance unique).*
+- [ ] **2. Service de détection** `src/main/updater.ts` (pur, `fetch` injecté) : `GET api.github.com/repos/ndaen/wally/releases/latest`, comparaison semver, choix de l'asset `.zip`, état `idle | available | downloading | ready | error`. Échec réseau/API = silencieux (état inchangé, log console). Vérif : tests Vitest sans réseau (fetch factice : plus récente, identique, plus ancienne, 404, 403 rate-limit, JSON invalide, hors ligne).
+- [ ] **3. Téléchargement + installation** : zip dans `userData/updates/`, `ditto -x -k` dans un dossier neuf, contrôle (`Info.plist` : id `com.ndaen.wally`, version attendue), puis script détaché qui attend la sortie de Wally, échange `/Applications/Wally.app` via copie à côté (comme `install-app.sh`), `lsregister`, `open`. Seulement si l'app est packagée et installée dans `/Applications`. Vérif : tests avec dossiers temporaires et faux `ditto`/script ; essai réel sur une copie.
+- [ ] **4. IPC + planification** : canaux `getUpdateState`, `checkForUpdate`, `installUpdate`, événement `updateState` ; vérification au lancement (+ ~30 s) puis toutes les 6 h ; `installUpdate` demande confirmation si `runner.getRuns()` contient un run actif (sinon quitte directement) ; `will-quit` nettoie. Vérif : tests des arguments IPC et de la garde « run actif ».
+- [ ] **5. Interface** : bannière discrète en haut (« Wally 0.2.0 est disponible — Mettre à jour / Plus tard »), progression, erreur de téléchargement visible (seule l'erreur de détection reste silencieuse), actions ⌘K « Rechercher une mise à jour » / « Mettre à jour Wally » et ligne dans Réglages. Vérif : e2e Playwright avec un faux serveur de release local (`WALLY_UPDATE_URL`), capture de la bannière.
+- [ ] **6. Documentation** : `CLAUDE.md` (commande `release`, flux), `docs/LESSONS.md`, Review du plan. Vérif : relecture.
+
+### Décisions
+- Source : GitHub Releases (API publique sans token, 60 requêtes/h/IP suffisent). Installation à la demande de Noah, au redémarrage ; jamais de coupure silencieuse d'une session.
+- Les sessions Claude sont des fichiers JSONL reprenables : relancer l'app ne perd rien, mais on confirme quand même si un run est actif.
+- Hors périmètre : signature/notarisation, canal bêta, mise à jour différentielle, Intel.
+
+### Risques
+- Gatekeeper sur l'app remplacée (ad hoc) : à vérifier en réel à la tâche 3 (`spctl`, lancement via `open`).
+- Rate limit GitHub : échec silencieux, nouvel essai à la prochaine échéance.
+
 
 ---
 
