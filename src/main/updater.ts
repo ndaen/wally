@@ -7,16 +7,13 @@ import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
+import type { RunState } from '@shared/runner'
+import type { UpdateState } from '@shared/update'
 import type { RunResult } from './files/exec'
 
 export const RELEASES_URL = 'https://api.github.com/repos/ndaen/wally/releases/latest'
 
-export type UpdateState =
-  | { status: 'idle' }
-  | { status: 'available'; version: string; assetUrl: string; assetName: string; notes: string }
-  | { status: 'downloading'; version: string; progress: number }
-  | { status: 'ready'; version: string; appPath: string }
-  | { status: 'error'; version: string; message: string }
+export type { UpdateState }
 
 export type AvailableUpdate = Extract<UpdateState, { status: 'available' }>
 
@@ -46,6 +43,8 @@ const ASSET_PREFIX = '/ndaen/wally/releases/download/'
 /** Script détaché : attend la sortie de Wally (`$1` = pid), échange l'app (`$2` → `$3`), relance. */
 export const INSTALL_SCRIPT = `#!/bin/bash
 set -u
+exec >> "$(dirname "$0")/install.log" 2>&1
+echo "--- $(date) : $2 -> $3"
 pid="$1"; src="$2"; target="$3"
 for _ in $(seq 1 120); do kill -0 "$pid" 2>/dev/null || break; sleep 0.5; done
 kill -0 "$pid" 2>/dev/null && exit 1
@@ -81,7 +80,8 @@ export interface InstallDeps {
   appBundlePath: string
   pid: number
   fetch: DownloadFetch
-  run: (file: string, args: string[]) => Promise<RunResult>
+  /** `signal` : abandon quand l'app quitte (tue `ditto`/`plutil`). */
+  run: (file: string, args: string[], signal: AbortSignal) => Promise<RunResult>
   /** Lance le script sans attendre ; ne doit pas lever. */
   spawnDetached: (file: string, args: string[]) => void
 }
@@ -155,6 +155,8 @@ export function pickUpdate(payload: unknown, currentVersion: string): AvailableU
 export class Updater {
   private current: UpdateState = { status: 'idle' }
   private installing = false
+  private disposed = false
+  private readonly abort = new AbortController()
   private checking: Promise<UpdateState> | null = null
 
   constructor(private readonly deps: UpdaterDeps) {}
@@ -243,30 +245,38 @@ export class Updater {
       await rm(dir, { recursive: true, force: true })
       await mkdir(dir, { recursive: true })
       const zip = join(dir, 'Wally.zip')
-      const res = await i.fetch(assetUrl, {})
+      const res = await i.fetch(assetUrl, { signal: this.abort.signal })
       if (!res.ok || !res.body) throw new Error(`téléchargement refusé (HTTP ${res.status})`)
       const total = Number(res.headers.get('content-length')) || 0
       let got = 0
+      let lastPercent = 0
       const body = Readable.fromWeb(res.body as never)
       body.on('data', (chunk: Buffer) => {
         got += chunk.length
-        if (total && this.statusNow() === 'downloading') {
-          this.setState({ status: 'downloading', version, progress: Math.min(got / total, 1) })
+        // Un événement par pourcent entier : la fenêtre ne se redessine pas à chaque morceau reçu.
+        const percent = total ? Math.min(Math.floor((got / total) * 100), 100) : 0
+        if (percent > lastPercent && this.statusNow() === 'downloading') {
+          lastPercent = percent
+          this.setState({ status: 'downloading', version, progress: percent / 100 })
         }
       })
-      await pipeline(body, createWriteStream(`${zip}.part`))
+      await pipeline(body, createWriteStream(`${zip}.part`), { signal: this.abort.signal })
       if (total && got !== total) throw new Error('fichier incomplet')
       await rename(`${zip}.part`, zip)
       const out = join(dir, 'app')
       await mkdir(out)
-      const ditto = await i.run('/usr/bin/ditto', ['-x', '-k', zip, out])
+      const ditto = await i.run('/usr/bin/ditto', ['-x', '-k', zip, out], this.abort.signal)
       if (ditto.code !== 0) throw new Error('archive illisible')
       const app = (await readdir(out)).find((n) => n === 'Wally.app')
       if (!app) throw new Error('Wally.app absente de l’archive')
       const appPath = join(out, app)
       const plist = join(appPath, 'Contents/Info.plist')
       const read = async (key: string) => {
-        const r = await i.run('/usr/bin/plutil', ['-extract', key, 'raw', '-o', '-', plist])
+        const r = await i.run(
+          '/usr/bin/plutil',
+          ['-extract', key, 'raw', '-o', '-', plist],
+          this.abort.signal,
+        )
         return r.code === 0 ? r.stdout.toString().trim() : null
       }
       if ((await read('CFBundleIdentifier')) !== BUNDLE_ID) throw new Error('identifiant d’app inattendu')
@@ -276,9 +286,29 @@ export class Updater {
       this.setState({ status: 'ready', version, appPath })
     } catch (e) {
       await rm(dir, { recursive: true, force: true }).catch(() => {})
+      if (this.disposed) return this.current
       return this.fail(version, e instanceof Error ? e.message : String(e))
     }
     return this.current
+  }
+
+  /** Quitter l'app : coupe un téléchargement en cours (le dossier partiel est retiré au prochain lancement). */
+  dispose(): void {
+    this.disposed = true
+    this.abort.abort()
+  }
+
+  /** Au lancement : vide `updates/` (restes d'un téléchargement interrompu ou d'une installation faite), sauf le journal. */
+  async cleanup(): Promise<void> {
+    const dir = this.deps.install?.updatesDir
+    if (!dir) return
+    try {
+      for (const name of await readdir(dir)) {
+        if (name !== 'install.log') await rm(join(dir, name), { recursive: true, force: true })
+      }
+    } catch {
+      // Dossier absent : rien à nettoyer.
+    }
   }
 
   /**
@@ -301,4 +331,65 @@ export class Updater {
       return false
     }
   }
+}
+
+export interface UpdateChecksOptions {
+  firstMs?: number
+  everyMs?: number
+}
+
+/** Vérifie au lancement (+ 30 s) puis toutes les 6 h ; les minuteurs ne retiennent pas le processus. Retourne l'arrêt. */
+export function startUpdateChecks(
+  updater: Pick<Updater, 'check'>,
+  opts: UpdateChecksOptions = {},
+): () => void {
+  const first = setTimeout(() => void updater.check(), opts.firstMs ?? 30_000)
+  const every = setInterval(() => void updater.check(), opts.everyMs ?? 6 * 3_600_000)
+  first.unref()
+  every.unref()
+  return () => {
+    clearTimeout(first)
+    clearInterval(every)
+  }
+}
+
+/**
+ * Runs où Claude travaille : tour en cours, demande en attente, prompt en file ou tâche de fond qui
+ * tourne (un `result` ne veut pas dire « fini », cf. LESSONS). Équivalent de `!Run.quiet`.
+ */
+export function countActiveRuns(runs: RunState[]): number {
+  return runs.filter(
+    (r) =>
+      r.phase === 'starting' ||
+      r.phase === 'running' ||
+      r.phase === 'waiting' ||
+      r.queue.length > 0 ||
+      r.tasks.some((t) => t.status === 'running'),
+  ).length
+}
+
+export interface InstallFlowDeps {
+  updater: Pick<Updater, 'state' | 'check' | 'download' | 'install'>
+  /** Nombre de sessions où Claude travaille ou attend une réponse. */
+  activeRuns: () => number
+  /** Demande à Noah de confirmer le redémarrage (une session est active). */
+  confirm: (activeRuns: number) => Promise<boolean>
+  quit: () => void
+}
+
+/**
+ * « Mettre à jour » : télécharge si besoin, confirme si Claude travaille, lance le script puis quitte.
+ * `true` si l'app est en train de quitter.
+ */
+export async function runInstallFlow(deps: InstallFlowDeps): Promise<boolean> {
+  const { updater } = deps
+  // Après une erreur de téléchargement, on redétecte la release pour pouvoir réessayer.
+  if (updater.state.status === 'error') await updater.check()
+  if (updater.state.status === 'available') await updater.download()
+  if (updater.state.status !== 'ready') return false
+  const active = deps.activeRuns()
+  if (active > 0 && !(await deps.confirm(active))) return false
+  if (!(await updater.install())) return false
+  deps.quit()
+  return true
 }

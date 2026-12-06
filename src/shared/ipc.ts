@@ -16,6 +16,7 @@ import type {
 import type { LinkyInfo, LinkyPage, LinkyPublished, LinkyPublishRequest, LinkyPushed } from './linky'
 import type { Conversation, SearchHit, SessionSummary, SessionsUpdate } from './model'
 import type { ComposerCatalog, RequestAnswer, RunSettings, RunState, SendRequest } from './runner'
+import type { UpdateState } from './update'
 
 export interface Diagnostic {
   appVersion: string
@@ -114,6 +115,14 @@ export interface WallyInvokeApi {
   /** Met une page hors ligne (404) et la fait oublier à Linky ; les fichiers restent sur le Mac. */
   linkyRemove(key: string): Promise<void>
 
+  // ─── Mise à jour de Wally (src/shared/update.ts) ───
+
+  getUpdateState(): Promise<UpdateState>
+  /** Interroge GitHub maintenant ; une erreur de détection reste silencieuse (l'état revient inchangé). */
+  checkForUpdate(): Promise<UpdateState>
+  /** Télécharge si besoin, confirme si Claude travaille, puis quitte pour installer. `true` : l'app quitte. */
+  installUpdate(): Promise<boolean>
+
   // ─── Export de la conversation ───
 
   /** Boîte d'enregistrement native puis écriture du texte ; renvoie le chemin écrit, `null` si annulé. */
@@ -131,6 +140,8 @@ export interface WallyApi extends WallyInvokeApi {
   onMenuCommand(listener: (command: MenuCommand) => void): () => void
   /** Chaque changement d'un run ; `phase: 'closed'` est le dernier envoi pour ce run. */
   onRunUpdated(listener: (state: RunState) => void): () => void
+  /** Chaque changement de l'état de la mise à jour (progression comprise). */
+  onUpdateState(listener: (state: UpdateState) => void): () => void
   /** Clic sur une notification : la session à afficher. */
   onSelectSession(listener: (payload: { sessionId: string }) => void): () => void
   /** Chemin absolu d'un fichier déposé ou choisi (`webUtils.getPathForFile`) ; vide s'il n'en a pas. */
@@ -185,6 +196,9 @@ export const INVOKE = {
   linkyPublish: 'wally:linky-publish',
   linkyPush: 'wally:linky-push',
   linkyRemove: 'wally:linky-remove',
+  getUpdateState: 'wally:get-update-state',
+  checkForUpdate: 'wally:check-for-update',
+  installUpdate: 'wally:install-update',
   saveText: 'wally:save-text',
 } as const satisfies Record<keyof WallyInvokeApi, string>
 
@@ -196,6 +210,7 @@ export const EVENTS = {
   menuCommand: 'wally:menu-command',
   runUpdated: 'wally:run-updated',
   selectSession: 'wally:select-session',
+  updateState: 'wally:update-state',
 } as const
 
 /** Argument de ligne de commande par lequel le processus principal passe `homeDir` au preload. */

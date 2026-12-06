@@ -1,6 +1,7 @@
+import { spawn } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import {
   type AppSettings,
   EVENTS,
@@ -11,6 +12,7 @@ import {
 } from '@shared/ipc'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, shell } from 'electron'
 import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
+import { run } from './files/exec'
 import { absolutePathArg } from './files/paths'
 import { FilesService } from './files/service'
 import { findLinky, LinkyService, linkyKeyArg, linkyPublishArg } from './linky'
@@ -23,6 +25,7 @@ import { isSessionId } from './sessions/paths'
 import { loadSdk } from './sessions/sdk'
 import { SessionService } from './sessions/service'
 import { SettingsStore } from './settings'
+import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
 
 // Jamais le dossier de la vraie Wally hors paquet : tests → `WALLY_USER_DATA`, dev → `Wally-dev`.
 // À poser avant tout usage de `userData` (`localStorage`, réglages, verrou d'instance).
@@ -74,6 +77,51 @@ const settings = new SettingsStore(
       }
     : null,
 )
+
+/** Mise à jour depuis GitHub Releases. `WALLY_UPDATE_URL` : faux serveur des tests e2e. */
+const updater = new Updater({
+  currentVersion: app.getVersion(),
+  fetch: globalThis.fetch,
+  url: process.env.WALLY_UPDATE_URL || undefined,
+  log: (message) => console.warn(message),
+  onChange: (state) => broadcast(EVENTS.updateState, state),
+  install: {
+    updatesDir: join(app.getPath('userData'), 'updates'),
+    isPackaged: app.isPackaged,
+    appBundlePath: resolve(app.getPath('exe'), '../../..'),
+    pid: process.pid,
+    fetch: globalThis.fetch,
+    run: (file, args, signal) => run(file, args, { signal }),
+    spawnDetached: (file, args) => {
+      const child = spawn(file, args, { detached: true, stdio: 'ignore' })
+      child.on('error', (e) => console.error('[updater] script d’installation impossible :', e))
+      child.unref()
+    },
+  },
+})
+let stopUpdateChecks: (() => void) | null = null
+
+/** « Mettre à jour » : confirmation native si Claude travaille encore quelque part. */
+function installUpdate(): Promise<boolean> {
+  return runInstallFlow({
+    updater,
+    activeRuns: () => countActiveRuns(runner.getRuns()),
+    confirm: async (count) => {
+      const options: Electron.MessageBoxOptions = {
+        type: 'warning',
+        message: 'Claude travaille encore',
+        detail: `${count > 1 ? `${count} sessions sont` : 'Une session est'} en cours. Redémarrer ${count > 1 ? 'les ' : 'l’'}interrompt ; tu pourras ${count > 1 ? 'les' : 'la'} reprendre ensuite.`,
+        buttons: ['Redémarrer et mettre à jour', 'Annuler'],
+        defaultId: 1,
+        cancelId: 1,
+      }
+      const win = requestingWindow()
+      const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+      return result.response === 0
+    },
+    quit: () => app.quit(),
+  })
+}
 
 const notifier = new Notifier({
   create: (options) => new Notification(options),
@@ -241,6 +289,9 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   linkyPublish: (request) => linky.publish(linkyPublishArg(request)).then(copyUrl),
   linkyPush: (key) => linky.push(linkyKeyArg(key)).then(copyUrl),
   linkyRemove: (key) => linky.remove(linkyKeyArg(key)),
+  getUpdateState: async () => updater.state,
+  checkForUpdate: () => updater.check(),
+  installUpdate: () => installUpdate(),
   saveText: (name, content) => saveText(name, content),
 }
 
@@ -318,6 +369,12 @@ app.whenReady().then(async () => {
   Menu.setApplicationMenu(buildAppMenu(showWindow))
   registerIpc()
   createWindow()
+  // Pas de vérification hors paquet (dev, tests) sauf avec un faux serveur de release.
+  if (app.isPackaged || process.env.WALLY_UPDATE_URL) {
+    void updater.cleanup().then(() => {
+      stopUpdateChecks = startUpdateChecks(updater)
+    })
+  }
   // Après la fenêtre : la surveillance démarre pendant que l'interface se charge.
   sessions
     .start()
@@ -336,6 +393,8 @@ app.on('window-all-closed', () => {
 
 // Aucun watcher, minuteur, ripgrep, git, CLI de Claude ni Linky ne doit survivre à l'app.
 app.on('will-quit', () => {
+  stopUpdateChecks?.()
+  updater.dispose()
   notifier.dispose()
   runner.closeAll()
   sessions.stop()

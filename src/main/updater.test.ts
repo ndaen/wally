@@ -1,9 +1,18 @@
-import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { run } from './files/exec'
-import { INSTALL_SCRIPT, isNewer, parseVersion, Updater, type UpdateState } from './updater'
+import {
+  countActiveRuns,
+  INSTALL_SCRIPT,
+  isNewer,
+  parseVersion,
+  runInstallFlow,
+  startUpdateChecks,
+  Updater,
+  type UpdateState,
+} from './updater'
 
 const release = (over: Record<string, unknown> = {}) => ({
   tag_name: 'v0.2.0',
@@ -280,5 +289,266 @@ describe('download + install', () => {
     expect(await readFile(join(d, 'apps/Wally.app/new'), 'utf8')).toBe('v2')
     await expect(stat(join(d, 'apps/Wally.app/old'))).rejects.toThrow()
     expect((await readFile(join(d, 'opened'), 'utf8')).trim()).toBe(join(d, 'apps/Wally.app'))
+    expect(await readFile(join(d, 'install.log'), 'utf8')).toContain('apps/Wally.app')
+  })
+
+  it('progression : un événement par pourcent entier, jamais en arrière', async () => {
+    const zip = await makeZip()
+    const progress: number[] = []
+    const seen = new Updater({
+      currentVersion: '0.1.0',
+      fetch: (async () => ({})) as never,
+      log: () => {},
+      onChange: (st) => st.status === 'downloading' && progress.push(st.progress),
+      install: {
+        updatesDir: await tmp(),
+        isPackaged: true,
+        appBundlePath: '/Applications/Wally.app',
+        pid: 1,
+        fetch: async () => ({
+          ok: true,
+          status: 200,
+          headers: { get: () => String(zip.length) },
+          // Petits morceaux : bien plus d'événements de données que de pourcents.
+          body: new ReadableStream({
+            start(c) {
+              for (let o = 0; o < zip.length; o += 16) c.enqueue(new Uint8Array(zip.subarray(o, o + 16)))
+              c.close()
+            },
+          }),
+        }),
+        run: (f, a) => run(f, a),
+        spawnDetached: () => {},
+      },
+    })
+    seen.setState({
+      status: 'available',
+      version: '0.2.0',
+      assetUrl: URL_OK,
+      assetName: 'w.zip',
+      notes: '',
+    })
+    expect((await seen.download()).status).toBe('ready')
+    expect(progress.length).toBeLessThanOrEqual(101)
+    expect(progress).toEqual([...progress].sort((a, b) => a - b))
+    expect(new Set(progress).size).toBe(progress.length)
+  })
+
+  it('dispose coupe un téléchargement en cours, sans état d’erreur ni zip laissé', async () => {
+    const updatesDir = await tmp()
+    const changes: UpdateState[] = []
+    let aborted = false
+    const updater = new Updater({
+      currentVersion: '0.1.0',
+      fetch: (async () => ({})) as never,
+      log: () => {},
+      onChange: (st) => changes.push(st),
+      install: {
+        updatesDir,
+        isPackaged: true,
+        appBundlePath: '/Applications/Wally.app',
+        pid: 1,
+        fetch: async (_url, init) => ({
+          ok: true,
+          status: 200,
+          headers: { get: () => '1000' },
+          // Ne se termine jamais : seul l'abandon le fait échouer.
+          body: new ReadableStream({
+            start(c) {
+              c.enqueue(new Uint8Array(10))
+              init?.signal?.addEventListener('abort', () => {
+                aborted = true
+                c.error(new Error('abort'))
+              })
+            },
+          }),
+        }),
+        run: (f, a) => run(f, a),
+        spawnDetached: () => {},
+      },
+    })
+    updater.setState({
+      status: 'available',
+      version: '0.2.0',
+      assetUrl: URL_OK,
+      assetName: 'w.zip',
+      notes: '',
+    })
+    const pending = updater.download()
+    await new Promise((r) => setTimeout(r, 50))
+    updater.dispose()
+    expect((await pending).status).toBe('downloading')
+    expect(aborted).toBe(true)
+    expect(changes.some((c) => c.status === 'error')).toBe(false)
+    await expect(stat(join(updatesDir, '0.2.0'))).rejects.toThrow()
+  })
+
+  it('dispose pendant l’extraction : ditto est abandonné, ni erreur ni dossier laissé', async () => {
+    const zip = await makeZip()
+    const updatesDir = await tmp()
+    const changes: UpdateState[] = []
+    let sawSignal: AbortSignal | undefined
+    const updater = new Updater({
+      currentVersion: '0.1.0',
+      fetch: (async () => ({})) as never,
+      log: () => {},
+      onChange: (st) => changes.push(st),
+      install: {
+        updatesDir,
+        isPackaged: true,
+        appBundlePath: '/Applications/Wally.app',
+        pid: 1,
+        fetch: async () => ({
+          ok: true,
+          status: 200,
+          headers: { get: () => String(zip.length) },
+          body: new Response(new Uint8Array(zip)).body,
+        }),
+        // `ditto` factice qui ne rend la main qu'à l'abandon, comme `run` tué par son signal.
+        run: (_f, _a, signal) =>
+          new Promise((resolve) => {
+            sawSignal = signal
+            signal.addEventListener('abort', () =>
+              resolve({ code: null, stdout: Buffer.alloc(0), stderr: Buffer.alloc(0) } as never),
+            )
+          }),
+        spawnDetached: () => {},
+      },
+    })
+    updater.setState({
+      status: 'available',
+      version: '0.2.0',
+      assetUrl: URL_OK,
+      assetName: 'w.zip',
+      notes: '',
+    })
+    const pending = updater.download()
+    await vi.waitFor(() => expect(sawSignal).toBeDefined())
+    updater.dispose()
+    await pending
+    expect(changes.some((c) => c.status === 'error' || c.status === 'ready')).toBe(false)
+    await expect(stat(join(updatesDir, '0.2.0'))).rejects.toThrow()
+  })
+
+  it('cleanup vide updates/ mais garde le journal', async () => {
+    const { updater, updatesDir } = await ready({ zip: await makeZip() })
+    await mkdir(join(updatesDir, '0.2.0/app'), { recursive: true })
+    await writeFile(join(updatesDir, 'install.sh'), 'x')
+    await writeFile(join(updatesDir, 'install.log'), 'journal')
+    await updater.cleanup()
+    expect(await readdir(updatesDir)).toEqual(['install.log'])
+  })
+})
+
+describe('startUpdateChecks', () => {
+  it('vérifie après le délai, puis à chaque période, et s’arrête', () => {
+    vi.useFakeTimers()
+    try {
+      const check = vi.fn()
+      const stop = startUpdateChecks({ check } as never, { firstMs: 100, everyMs: 1000 })
+      expect(check).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(100)
+      expect(check).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(2000)
+      expect(check).toHaveBeenCalledTimes(3)
+      stop()
+      vi.advanceTimersByTime(5000)
+      expect(check).toHaveBeenCalledTimes(3)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})
+
+describe('countActiveRuns', () => {
+  const runState = (over: Record<string, unknown>) =>
+    ({ phase: 'idle', queue: [], tasks: [], requests: [], ...over }) as never
+  it('compte tour, attente, file et tâche de fond ; pas le repos ni le fermé', () => {
+    expect(countActiveRuns([runState({})])).toBe(0)
+    expect(countActiveRuns([runState({ phase: 'closed' })])).toBe(0)
+    expect(
+      countActiveRuns([
+        runState({ tasks: [{ status: 'done' }, { status: 'stopped' }, { status: 'failed' }] }),
+      ]),
+    ).toBe(0)
+    expect(countActiveRuns([runState({ tasks: [{ status: 'running' }] })])).toBe(1)
+    expect(countActiveRuns([runState({ phase: 'waiting' })])).toBe(1)
+    expect(
+      countActiveRuns([runState({ phase: 'running' }), runState({ phase: 'starting' }), runState({})]),
+    ).toBe(2)
+    expect(countActiveRuns([runState({ queue: [{}] })])).toBe(1)
+  })
+})
+
+describe('runInstallFlow', () => {
+  function flow(state: UpdateState, active: number, answer = true) {
+    const calls: string[] = []
+    const updater = {
+      state,
+      check: vi.fn(async () => {
+        calls.push('check')
+        updater.state = available
+        return updater.state
+      }),
+      download: vi.fn(async () => {
+        calls.push('download')
+        updater.state = { status: 'ready', version: '0.2.0', appPath: '/x' }
+        return updater.state
+      }),
+      install: vi.fn(async () => {
+        calls.push('install')
+        return true
+      }),
+    }
+    const confirm = vi.fn(async () => {
+      calls.push('confirm')
+      return answer
+    })
+    const quit = vi.fn(() => calls.push('quit'))
+    const result = runInstallFlow({ updater, activeRuns: () => active, confirm, quit })
+    return { result, calls, confirm }
+  }
+  const available: UpdateState = {
+    status: 'available',
+    version: '0.2.0',
+    assetUrl: 'u',
+    assetName: 'n',
+    notes: '',
+  }
+  const ready: UpdateState = { status: 'ready', version: '0.2.0', appPath: '/x' }
+
+  it('aucun run actif : pas de confirmation, quitte directement', async () => {
+    const f = flow(ready, 0)
+    expect(await f.result).toBe(true)
+    expect(f.calls).toEqual(['install', 'quit'])
+  })
+
+  it('available : télécharge d’abord', async () => {
+    const f = flow(available, 0)
+    expect(await f.result).toBe(true)
+    expect(f.calls).toEqual(['download', 'install', 'quit'])
+  })
+
+  it('après une erreur : redétecte puis télécharge', async () => {
+    const f = flow({ status: 'error', version: '0.2.0', message: 'x' }, 0)
+    expect(await f.result).toBe(true)
+    expect(f.calls).toEqual(['check', 'download', 'install', 'quit'])
+  })
+
+  it('run actif : confirmation, refus → rien ne part', async () => {
+    const f = flow(ready, 2, false)
+    expect(await f.result).toBe(false)
+    expect(f.confirm).toHaveBeenCalledWith(2)
+    expect(f.calls).toEqual(['confirm'])
+  })
+
+  it('run actif : confirmation acceptée → installe puis quitte', async () => {
+    const f = flow(ready, 1)
+    expect(await f.result).toBe(true)
+    expect(f.calls).toEqual(['confirm', 'install', 'quit'])
+  })
+
+  it('rien de prêt (idle, erreur au téléchargement) → ne quitte pas', async () => {
+    expect(await flow({ status: 'idle' }, 0).result).toBe(false)
   })
 })

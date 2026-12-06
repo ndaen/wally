@@ -48,6 +48,9 @@ const api: WallyApi = {
   linkyPublish: (request) => ipcRenderer.invoke(INVOKE.linkyPublish, request),
   linkyPush: (key) => ipcRenderer.invoke(INVOKE.linkyPush, key),
   linkyRemove: (key) => ipcRenderer.invoke(INVOKE.linkyRemove, key),
+  getUpdateState: () => ipcRenderer.invoke(INVOKE.getUpdateState),
+  checkForUpdate: () => ipcRenderer.invoke(INVOKE.checkForUpdate),
+  installUpdate: () => ipcRenderer.invoke(INVOKE.installUpdate),
   saveText: (suggestedName, content) => ipcRenderer.invoke(INVOKE.saveText, suggestedName, content),
   onSessionsUpdated: (listener) => subscribe(EVENTS.sessionsUpdated, listener),
   onConversationUpdated: (listener) => subscribe(EVENTS.conversationUpdated, listener),
@@ -56,6 +59,7 @@ const api: WallyApi = {
   onMenuCommand: (listener) => subscribe(EVENTS.menuCommand, listener),
   onRunUpdated: (listener) => subscribe(EVENTS.runUpdated, listener),
   onSelectSession: (listener) => subscribe(EVENTS.selectSession, listener),
+  onUpdateState: (listener) => subscribe(EVENTS.updateState, listener),
   // Le chemin d'un `File` n'est connu que du preload (sandbox) : `File.path` n'existe plus.
   pathForFile: (file) => {
     try {
