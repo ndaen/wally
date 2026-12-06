@@ -7,7 +7,9 @@ import {
   Archive,
   ArchiveRestore,
   Bot,
+  Copy,
   Cpu,
+  Download,
   Gauge,
   Globe,
   type LucideIcon,
@@ -41,6 +43,7 @@ import { SessionsSidebar } from './components/SessionsSidebar'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TitleBar } from './components/TitleBar'
 import { type SettingsControls, settingsActions } from './composer/lib/settings'
+import { conversationMarkdown, exportFileName } from './lib/exportMarkdown'
 import { resumeCommand } from './lib/format'
 import { ipcErrorMessage } from './lib/ipcError'
 import { type LinkyTarget, publishTarget } from './lib/linky'
@@ -282,6 +285,35 @@ export function App() {
     if (target) setLinkyTarget(target)
   }, [])
 
+  // Export de la conversation affichée (direct compris) : fichier choisi dans la boîte native, ou presse-papier.
+  const canExport = Boolean(active && conversation && conversation.items.length > 0)
+  const exportConversation = useCallback(
+    (mode: 'save' | 'copy') => {
+      if (!active || !conversation) return
+      const title = active.title
+      const markdown = conversationMarkdown(conversation, { title })
+      const done =
+        mode === 'copy'
+          ? navigator.clipboard.writeText(markdown).then(() => showFlash('Conversation copiée'))
+          : window.wally
+              .saveText(exportFileName(active.id, active.cwd), markdown)
+              .then((path) => path && showFlash('Conversation exportée'))
+      done.catch((e: unknown) => showFlash(ipcErrorMessage(e), true))
+    },
+    [active, conversation, showFlash],
+  )
+  const onExportMenu = useCallback(() => {
+    window.wally
+      .popupMenu([
+        { id: 'save', label: 'Enregistrer en Markdown…' },
+        { id: 'copy', label: 'Copier en Markdown' },
+      ])
+      .then(
+        (choice) => (choice === 'save' || choice === 'copy') && exportConversation(choice),
+        (e: unknown) => showFlash(ipcErrorMessage(e), true),
+      )
+  }, [exportConversation, showFlash])
+
   // Un lien vers un dossier : pas d'onglet, on le montre dans l'arborescence.
   const onDirectory = useCallback(
     (path: string) => {
@@ -435,6 +467,10 @@ export function App() {
           a.run,
         )
     }
+    if (canExport) {
+      add('export-save', 'Exporter la conversation en Markdown…', Download, () => exportConversation('save'))
+      add('export-copy', 'Copier la conversation en Markdown', Copy, () => exportConversation('copy'))
+    }
     if (linky && activePath && isHtmlPage(activePath)) {
       add('linky-file', 'Publier le fichier avec Linky', Globe, () =>
         setLinkyTarget({ path: activePath, kind: 'file' }),
@@ -447,7 +483,7 @@ export function App() {
     }
     add('settings', 'Réglages…', Settings, () => setSettingsOpen(true), '⌘,')
     return list
-  }, [active, listed, run, promptControls, showFlash, linky, activePath, root])
+  }, [active, listed, run, promptControls, showFlash, linky, activePath, root, canExport, exportConversation])
 
   return (
     <AgentControlsContext.Provider value={controls}>
@@ -489,6 +525,7 @@ export function App() {
               onDirectory={onDirectory}
               {...(linky ? { onPublish: onPublishTab } : {})}
               onPromptControls={setPromptControls}
+              {...(canExport ? { onExport: onExportMenu } : {})}
             />
             {showFiles && (
               <RightColumn

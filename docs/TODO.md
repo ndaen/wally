@@ -586,3 +586,21 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
 **Ouvert**
 - Entrer `/clear` valide d'abord le menu des commandes (2ᵉ Entrée nécessaire) ; le texte devient « /clear /clear ».
 - `carryOver` n'a pas de test unitaire (couvert par l'e2e réel).
+
+## Export de la conversation en Markdown (inventaire 51 — autonome, 6 déc. 2026)
+
+**Objectif** : exporter la conversation affichée en Markdown (messages, blocs de code, résumés d'outils ; pas de pensées), depuis ⌘K et un bouton de l'en-tête.
+
+**Contexte** : modèle `Conversation` (`src/shared/model.ts`), résumés d'outils réutilisés de `chat/lib/tools.ts` (`toolTarget`, `toolState`, `stateLabel`).
+
+- [x] **1. Export Markdown** (non commité, à la demande de Noah)
+  - `src/renderer/src/lib/exportMarkdown.ts` (pur) + `exportMarkdown.test.ts` (7 cas).
+  - IPC `saveText(nom, contenu)` : boîte d'enregistrement native (`showSaveDialog`), écriture UTF-8, `null` si annulé.
+  - `App` : `exportConversation('save' | 'copy')` sur la conversation affichée (direct compris) ; actions ⌘K « Exporter la conversation en Markdown… » et « Copier la conversation en Markdown » ; `ChatPane` : bouton télécharger → menu natif (Enregistrer / Copier).
+  - e2e `tests/e2e/palette.spec.ts` : ⌘K → copie → presse-papier relu côté main.
+
+### Review — export Markdown
+**Livré** : module pur testé, deux voies (fichier via dialogue natif, presse-papier), ⌘K et bouton d'en-tête.
+**Écarté** : HTML et JSON (inventaire 51) ; résultats d'outils et pensées (volontairement absents) ; contenu des agents (une seule ligne par appel `Agent`).
+**Review** : 1 tour, 3 points corrigés — statut réel des agents et Bash de fond (`agentDisplay`, `completion`), presse-papier de Noah restauré par l'e2e, voie « enregistrer » et bouton couverts par e2e (doublures du menu natif et de `showSaveDialog`).
+**Ouvert** : texte non-code des lignes d'outil non échappé (`*`, `_`) ; la compaction ne garde que la 1ʳᵉ ligne du résumé (voulu) ; pas de puce dans le README ; pas de 2ᵉ passage du reviewer après corrections.

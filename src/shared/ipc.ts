@@ -113,6 +113,11 @@ export interface WallyInvokeApi {
   linkyPush(key: string): Promise<LinkyPushed>
   /** Met une page hors ligne (404) et la fait oublier à Linky ; les fichiers restent sur le Mac. */
   linkyRemove(key: string): Promise<void>
+
+  // ─── Export de la conversation ───
+
+  /** Boîte d'enregistrement native puis écriture du texte ; renvoie le chemin écrit, `null` si annulé. */
+  saveText(suggestedName: string, content: string): Promise<string | null>
 }
 
 export interface WallyApi extends WallyInvokeApi {
@@ -180,6 +185,7 @@ export const INVOKE = {
   linkyPublish: 'wally:linky-publish',
   linkyPush: 'wally:linky-push',
   linkyRemove: 'wally:linky-remove',
+  saveText: 'wally:save-text',
 } as const satisfies Record<keyof WallyInvokeApi, string>
 
 export const EVENTS = {

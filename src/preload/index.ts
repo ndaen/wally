@@ -48,6 +48,7 @@ const api: WallyApi = {
   linkyPublish: (request) => ipcRenderer.invoke(INVOKE.linkyPublish, request),
   linkyPush: (key) => ipcRenderer.invoke(INVOKE.linkyPush, key),
   linkyRemove: (key) => ipcRenderer.invoke(INVOKE.linkyRemove, key),
+  saveText: (suggestedName, content) => ipcRenderer.invoke(INVOKE.saveText, suggestedName, content),
   onSessionsUpdated: (listener) => subscribe(EVENTS.sessionsUpdated, listener),
   onConversationUpdated: (listener) => subscribe(EVENTS.conversationUpdated, listener),
   onProjectChanged: (listener) => subscribe(EVENTS.projectChanged, listener),

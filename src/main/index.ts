@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -132,6 +133,24 @@ async function chooseFolder(): Promise<string | null> {
   return result.canceled || !result.filePaths[0] ? null : absolutePathArg(result.filePaths[0])
 }
 
+/** Boîte d'enregistrement native (dossier Documents par défaut), puis écriture UTF-8. */
+async function saveText(name: unknown, content: unknown): Promise<string | null> {
+  if (typeof name !== 'string' || !name || name.length > 200 || /[\\/\0]/.test(name))
+    throw new Error('Nom de fichier invalide.')
+  if (typeof content !== 'string') throw new Error('Contenu invalide.')
+  const win = requestingWindow()
+  const options: Electron.SaveDialogOptions = {
+    title: 'Exporter la conversation',
+    buttonLabel: 'Enregistrer',
+    defaultPath: join(app.getPath('documents'), name),
+    filters: [{ name: 'Markdown', extensions: ['md'] }],
+  }
+  const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
+  if (result.canceled || !result.filePath) return null
+  await writeFile(result.filePath, content, 'utf8')
+  return result.filePath
+}
+
 /** Quelques éléments `{ id, label }` courts ; rien d'autre ne passe (pas de rôle ni d'accélérateur). */
 function popupMenuArg(value: unknown): PopupMenuItem[] {
   const text = (v: unknown, max: number) => typeof v === 'string' && v.length > 0 && v.length <= max
@@ -222,6 +241,7 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   linkyPublish: (request) => linky.publish(linkyPublishArg(request)).then(copyUrl),
   linkyPush: (key) => linky.push(linkyKeyArg(key)).then(copyUrl),
   linkyRemove: (key) => linky.remove(linkyKeyArg(key)),
+  saveText: (name, content) => saveText(name, content),
 }
 
 function registerIpc(): void {

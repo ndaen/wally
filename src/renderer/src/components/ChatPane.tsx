@@ -2,7 +2,16 @@ import type { GitStatus } from '@shared/files'
 import { isHtmlPage } from '@shared/linky'
 import type { Conversation, LiveState, SessionSummary } from '@shared/model'
 import type { RunState } from '@shared/runner'
-import { Check, GitBranch, Globe, PanelLeft, PanelRight, Sparkles, SquareTerminal } from 'lucide-react'
+import {
+  Check,
+  Download,
+  GitBranch,
+  Globe,
+  PanelLeft,
+  PanelRight,
+  Sparkles,
+  SquareTerminal,
+} from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { ChatTranscript } from '../chat/ChatTranscript'
 import type { OpenFileOptions } from '../chat/context'
@@ -38,6 +47,8 @@ interface Props {
   /** Linky est là : le bouton « Publier » des onglets d'une page HTML. */
   onPublish?: (path: string) => void
   onPromptControls?: (controls: SettingsControls | null) => void
+  /** Export de la conversation affichée ; absent s'il n'y a rien à exporter. */
+  onExport?: () => void
 }
 
 export function ChatPane({
@@ -59,6 +70,7 @@ export function ChatPane({
   onDirectory,
   onPublish,
   onPromptControls,
+  onExport,
 }: Props) {
   const model = useMemo(() => modelLabel(lastModel(conversation)), [conversation])
   const chatActive = tabs.active === null
@@ -91,6 +103,11 @@ export function ChatPane({
           )}
         </div>
         {session && !isNew && <ResumeInTerminal cwd={session.cwd} sessionId={session.id} />}
+        {onExport && (
+          <IconToggle label="Exporter la conversation" onClick={onExport}>
+            <Download size={15} strokeWidth={1.75} />
+          </IconToggle>
+        )}
         {model && (
           <span className="flex h-7 items-center gap-1.5 rounded-[7px] border border-[#303239] bg-control px-2 text-[11.5px] text-ink-body">
             <Sparkles size={13} strokeWidth={1.75} className="text-accent-ink" />

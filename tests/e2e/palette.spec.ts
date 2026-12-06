@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test'
 import { FIXTURE_CWD, FIXTURE_FOLDER, FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
 import { isolatedEnv } from './isolated'
@@ -21,6 +21,8 @@ const SCREENSHOTS = '.claude/screenshots/playwright'
 let app: ElectronApplication
 let home: string
 let project: string
+/** Presse-papier de Noah, rendu après le test d'export. */
+let savedClipboard: string | undefined
 
 /** Remplace le dossier des sessions de fixture par `project`, dans les fichiers de session. */
 function retarget(dir: string): void {
@@ -49,6 +51,9 @@ test.beforeEach(async () => {
 })
 
 test.afterEach(async () => {
+  if (savedClipboard !== undefined)
+    await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), savedClipboard)
+  savedClipboard = undefined
   await app.close()
   rmSync(home, { recursive: true, force: true })
   rmSync(project, { recursive: true, force: true })
@@ -156,4 +161,63 @@ test('renommer par la palette : la demande est consommée, ⌘B deux fois ne rou
   await win.keyboard.press('Enter')
   await expect(win.getByRole('heading', { level: 1 })).toHaveText(FIXTURE_TITLES.agentsMulti)
   await expect(win.getByRole('combobox', { name: 'Message pour Claude' })).toBeFocused()
+})
+
+test('export Markdown : ⌘K copie la conversation (sans pensées), le bouton d’en-tête est là', async () => {
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1400, height: 900 })
+  await win.getByRole('navigation', { name: 'Liste des sessions' }).getByText(FIXTURE_TITLES.tools).click()
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText(FIXTURE_TITLES.tools)
+  await expect(win.getByRole('button', { name: 'Exporter la conversation' })).toBeVisible()
+
+  savedClipboard = await app.evaluate(({ clipboard }) => clipboard.readText())
+  await app.evaluate(({ clipboard }) => clipboard.clear())
+  const palette = win.getByRole('dialog', { name: 'Palette de commandes' })
+  await win.keyboard.press('Meta+k')
+  await palette.getByRole('combobox').fill('exporter')
+  await expect(palette.getByRole('option', { name: /Exporter la conversation en Markdown/ })).toBeVisible()
+  await win.screenshot({ path: `${SCREENSHOTS}/export-palette.png` })
+  await palette.getByRole('combobox').fill('copier la conversation')
+  await win.keyboard.press('Enter')
+  await expect(win.getByText('Conversation copiée')).toBeVisible()
+
+  const markdown = await app.evaluate(({ clipboard }) => clipboard.readText())
+  expect(markdown).toContain(`# ${FIXTURE_TITLES.tools}`)
+  expect(markdown).toContain('## Vous')
+  expect(markdown).toContain('## Claude')
+  expect(markdown).toMatch(/^- \*\*\w+\*\*/m)
+  expect(markdown).not.toContain("I'm working through the request")
+
+  // Bouton d'en-tête : menu natif (doublure : choisit « Enregistrer »), boîte d'enregistrement (doublure : renvoie un fichier).
+  const target = join(project, 'export.md')
+  await app.evaluate(({ ipcMain, dialog }, file) => {
+    const g = globalThis as { shownMenus?: unknown[]; saveArgs?: unknown[] }
+    g.shownMenus = []
+    ipcMain.removeHandler('wally:popup-menu')
+    ipcMain.handle('wally:popup-menu', (_e, items: { id: string }[]) => {
+      g.shownMenus?.push(items)
+      return items[0]?.id ?? null
+    })
+    dialog.showSaveDialog = (async (...args: unknown[]) => {
+      g.saveArgs = args
+      return { canceled: false, filePath: file }
+    }) as typeof dialog.showSaveDialog
+  }, target)
+  await win.getByRole('button', { name: 'Exporter la conversation' }).click()
+  await expect(win.getByText('Conversation exportée')).toBeVisible()
+  const seen = await app.evaluate(() => {
+    const g = globalThis as { shownMenus?: unknown[]; saveArgs?: { defaultPath?: string }[] }
+    return { menus: g.shownMenus, options: g.saveArgs?.at(-1) }
+  })
+  expect(seen.menus).toEqual([
+    [
+      { id: 'save', label: 'Enregistrer en Markdown…' },
+      { id: 'copy', label: 'Copier en Markdown' },
+    ],
+  ])
+  // <8 premiers caractères de l'id>-<dossier>.md : la session « tools » de la fixture.
+  expect(basename(seen.options?.defaultPath ?? '')).toMatch(/^6ab96756-[\w.-]+\.md$/)
+  const file = readFileSync(target, 'utf8')
+  expect(file).toContain(`# ${FIXTURE_TITLES.tools}`)
+  expect(file).toContain('## Claude')
 })
