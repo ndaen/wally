@@ -1,15 +1,18 @@
 import type { AppSettings, Diagnostic } from '@shared/ipc'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ipcErrorMessage } from '../lib/ipcError'
+import { updateSummary } from '../lib/update'
+import type { UpdateControls } from '../lib/useUpdate'
 
 interface Props {
   showAutomatic: boolean
   onShowAutomatic: (value: boolean) => void
+  update: UpdateControls
   onClose: () => void
 }
 
 /** Réglages de l'app : notifications, démarrage, sessions automatiques, diagnostic. */
-export function SettingsDialog({ showAutomatic, onShowAutomatic, onClose }: Props) {
+export function SettingsDialog({ showAutomatic, onShowAutomatic, update, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [diag, setDiag] = useState<Diagnostic | null>(null)
@@ -91,6 +94,42 @@ export function SettingsDialog({ showAutomatic, onShowAutomatic, onClose }: Prop
           checked={showAutomatic}
           onChange={onShowAutomatic}
         />
+        <div className="flex items-center justify-between gap-4 py-3">
+          <div className="min-w-0">
+            <div className="text-[12.5px] text-ink">Mises à jour</div>
+            <div
+              data-testid="update-summary"
+              className={`mt-0.5 text-[11.5px] leading-snug ${update.state.status === 'error' ? 'text-del' : 'text-ink-muted'}`}
+            >
+              {updateSummary(update.state, diag?.appVersion)}
+            </div>
+          </div>
+          {update.state.status === 'available' ||
+          update.state.status === 'ready' ||
+          update.state.status === 'error' ? (
+            <button
+              type="button"
+              disabled={update.busy}
+              onClick={() => update.install(setError)}
+              className="shrink-0 rounded-md bg-accent-strong px-2.5 py-1 text-[11.5px] text-ink-strong hover:bg-accent disabled:opacity-40"
+            >
+              {update.state.status === 'error'
+                ? 'Réessayer'
+                : update.state.status === 'ready'
+                  ? 'Redémarrer'
+                  : 'Mettre à jour'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={update.busy || update.state.status === 'downloading'}
+              onClick={() => update.check(setError)}
+              className="shrink-0 rounded-md border border-line-strong px-2.5 py-1 text-[11.5px] text-ink hover:bg-hover disabled:opacity-40"
+            >
+              Rechercher
+            </button>
+          )}
+        </div>
         <div className="py-3">
           <div className="text-[12.5px] text-ink">Diagnostic</div>
           {diag ? (

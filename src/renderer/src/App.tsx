@@ -18,6 +18,7 @@ import {
   PanelRight,
   PenLine,
   Plus,
+  RefreshCw,
   Settings,
   Shield,
   SquareTerminal,
@@ -42,12 +43,14 @@ import { RightColumn, type RightPanel } from './components/RightColumn'
 import { SessionsSidebar } from './components/SessionsSidebar'
 import { SettingsDialog } from './components/SettingsDialog'
 import { TitleBar } from './components/TitleBar'
+import { UpdateBanner } from './components/UpdateBanner'
 import { type SettingsControls, settingsActions } from './composer/lib/settings'
 import { conversationMarkdown, exportFileName } from './lib/exportMarkdown'
 import { resumeCommand } from './lib/format'
 import { ipcErrorMessage } from './lib/ipcError'
 import { type LinkyTarget, publishTarget } from './lib/linky'
 import { absolutePath, baseName } from './lib/path'
+import { useUpdate } from './lib/useUpdate'
 import { useConversation } from './state/conversation'
 import { withLive, withLiveAgents } from './state/live'
 import { loadShowAutomatic, saveShowAutomatic } from './state/prefs'
@@ -86,6 +89,7 @@ export function App() {
   const nonce = useRef(0)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const update = useUpdate()
   const [showAutomatic, setShowAutomaticState] = useState(loadShowAutomatic)
   const setShowAutomatic = useCallback((value: boolean) => {
     setShowAutomaticState(value)
@@ -481,15 +485,44 @@ export function App() {
         setLinkyTarget({ path: root, kind: 'dir' }),
       )
     }
+    const failure = (message: string) => showFlash(message, true)
+    const up = update.state
+    if (up.status === 'available' || up.status === 'ready' || up.status === 'error')
+      add('update-install', 'Mettre à jour Wally', Download, () => update.install(failure))
+    add('update-check', 'Rechercher une mise à jour', RefreshCw, () => {
+      update.check(failure, (s) => {
+        if (s.status === 'idle') showFlash('Aucune mise à jour trouvée.')
+      })
+      showFlash('Recherche d’une mise à jour…')
+    })
     add('settings', 'Réglages…', Settings, () => setSettingsOpen(true), '⌘,')
     return list
-  }, [active, listed, run, promptControls, showFlash, linky, activePath, root, canExport, exportConversation])
+  }, [
+    update,
+    active,
+    listed,
+    run,
+    promptControls,
+    showFlash,
+    linky,
+    activePath,
+    root,
+    canExport,
+    exportConversation,
+  ])
 
   return (
     <AgentControlsContext.Provider value={controls}>
       <FileMenuContext.Provider value={onLinkContextMenu}>
         <div className="flex h-full flex-col">
           <TitleBar />
+          <UpdateBanner
+            state={update.state}
+            busy={update.busy}
+            dismissed={update.dismissed}
+            onInstall={() => update.install((message) => showFlash(message, true))}
+            onDismiss={update.dismiss}
+          />
           <div className="flex min-h-0 flex-1">
             {showSessions && (
               <SessionsSidebar
@@ -586,6 +619,7 @@ export function App() {
             <SettingsDialog
               showAutomatic={showAutomatic}
               onShowAutomatic={setShowAutomatic}
+              update={update}
               onClose={() => setSettingsOpen(false)}
             />
           )}
