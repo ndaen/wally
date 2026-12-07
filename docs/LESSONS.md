@@ -418,3 +418,8 @@ capturer `sessionId` dans une fermeture ; lire `run.sessionId`, et se fier au `s
 - **Règle** : un test de flux d'installation se fait sur une copie de l'app, jamais sur `/Applications/Wally.app`.
 
 *6 déc. 2026*
+
+### Numérotation des versions : la v1 existe déjà
+J'avais publié `0.1.0` alors que la v1 est livrée. **Règle** : Wally est en `1.x.y` tant que la v2 n'est pas terminée (ajout → `1.(x+1).0`, correctif → `1.x.(y+1)`) ; `2.0.0` quand il n'y a plus de tâche v2. Ne jamais repartir de `0.x`.
+
+*7 déc. 2026*
