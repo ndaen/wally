@@ -5,11 +5,11 @@ Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoien
 **Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
 preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
 
-La v1 est livrée (voir « Fait »). Plan en cours : mise à jour automatique (juste dessous) ; le plan de la v1 suit.
+La v1 est livrée (voir « Fait »). Le plan « mise à jour automatique » est terminé (voir « Fait »).
 
 ---
 
-## Plan en cours — Mise à jour automatique de Wally (6 déc. 2026)
+## Plan terminé — Mise à jour automatique de Wally (6 déc. 2026)
 
 ### Objectif
 Wally détecte une nouvelle version (GitHub Releases), propose « Mettre à jour » (bannière + ⌘K, en français), télécharge le zip, remplace `/Applications/Wally.app` et relance, sans couper une session Claude en cours.
@@ -27,7 +27,7 @@ Wally détecte une nouvelle version (GitHub Releases), propose « Mettre à jour
 - [x] **3. Téléchargement + installation** : zip dans `userData/updates/`, `ditto -x -k` dans un dossier neuf, contrôle (`Info.plist` : id `com.ndaen.wally`, version attendue), puis script détaché qui attend la sortie de Wally, échange `/Applications/Wally.app` via copie à côté (comme `install-app.sh`), `lsregister`, `open`. Seulement si l'app est packagée et installée dans `/Applications`. Vérif : tests avec dossiers temporaires et faux `ditto`/script ; essai réel sur une copie. *Fait : `Updater.download()/install()/canInstall` dans `updater.ts` (deps `install` injectées : fetch, run, spawnDetached). Essai réel OK sur une copie (zip servi en local, pas de quarantaine, lancement via `open` OK ; `spctl` rejette l'app ad hoc comme l'original, ne pas ajouter de contrôle `codesign`). Pour la tâche 4 : `spawnDetached` = `spawn(f, a, {detached:true, stdio:'ignore'})` + écouteur `error` + `unref()` ; `appBundlePath` = `resolve(app.getPath('exe'), '../../..')` ; passer `fetch: globalThis.fetch`, `log`, `updatesDir` = `userData/updates` ; quitter l'app après `install()`. Restes non faits : progression limitée (1 événement par % entier), annulation (AbortController) pour `will-quit`, journal du script, nettoyage de `updates/`.*
 - [x] **4. IPC + planification** : canaux `getUpdateState`, `checkForUpdate`, `installUpdate`, événement `updateState` ; vérification au lancement (+ ~30 s) puis toutes les 6 h ; `installUpdate` demande confirmation si `runner.getRuns()` contient un run actif (sinon quitte directement) ; `will-quit` nettoie. Vérif : tests des arguments IPC et de la garde « run actif ». *Fait : `getUpdateState`/`checkForUpdate`/`installUpdate` + événement `updateState` (`onUpdateState` côté fenêtre), type partagé `src/shared/update.ts`. `installUpdate` = `runInstallFlow` : redétecte si `error` (permet de réessayer), télécharge si `available`, confirme si `countActiveRuns` > 0 (tour, demande, file ou tâche de fond ; pas seulement la phase), installe, quitte. Vérifs seulement packagée ou avec `WALLY_UPDATE_URL` (30 s puis 6 h). Repris de la tâche 3 : progression à 1 %, `dispose()` (abandonne fetch, ditto, plutil), `cleanup()` au lancement, journal `updates/install.log`. Pour la tâche 5 : l'UI lit `getUpdateState` au montage puis `onUpdateState` ; états `downloading.progress` 0..1 ; `installUpdate` renvoie `true` si l'app quitte, `false` sinon (refus, erreur : l'état `error` porte `message`). À consigner en tâche 6 : course `cleanup()`/`download()` au lancement (rare) ; si Wally est relancée depuis le Dock pendant le `ditto` du script, l'ancienne app est déplacée puis supprimée en tournant ; `service.test.ts` « suit la conversation ouverte » a échoué une fois sous charge (passe en relance, sans lien).*
 - [x] **5. Interface** : bannière discrète en haut (« Wally 0.2.0 est disponible — Mettre à jour / Plus tard »), progression, erreur de téléchargement visible (seule l'erreur de détection reste silencieuse), actions ⌘K « Rechercher une mise à jour » / « Mettre à jour Wally » et ligne dans Réglages. Vérif : e2e Playwright avec un faux serveur de release local (`WALLY_UPDATE_URL`), capture de la bannière. *Fait : bannière (`UpdateBanner`), hook `useUpdate` (« Plus tard » vit dans le hook ; toute action manuelle rouvre la bannière), ⌘K « Rechercher une mise à jour » / « Mettre à jour Wally », ligne dans Réglages ; e2e `tests/e2e/update.spec.ts`. À consigner en tâche 6 : progression non couverte en e2e (hors /Applications le téléchargement échoue aussitôt) ; après une erreur, une détection sans nouveauté laisse l'état `error` ; non repris : « Mettre à jour Wally » en fin de liste ⌘K, pas de « Plus tard » sur la bannière « prête », `role=status` annonce chaque % à VoiceOver.*
-- [ ] **6. Documentation** : `CLAUDE.md` (commande `release`, flux), `docs/LESSONS.md`, Review du plan. Vérif : relecture.
+- [x] **6. Documentation** : `CLAUDE.md` (commande `release`, flux « Mises à jour »), `docs/LESSONS.md` (points connus), Review du plan.
 
 ### Décisions
 - Source : GitHub Releases (API publique sans token, 60 requêtes/h/IP suffisent). Installation à la demande de Noah, au redémarrage ; jamais de coupure silencieuse d'une session.
@@ -290,6 +290,7 @@ voient à l'usage inclus. Rythme : lots en parallèle par zone de fichiers, une 
 
 ## Fait
 
+- [x] **Mise à jour automatique de Wally** : release GitHub par script, détection, téléchargement + remplacement de l'app, IPC + planification, bannière / ⌘K / Réglages — 6 déc. 2026 (Review ci-dessous)
 - [x] **`/clear` dans la barre de prompt garde l'onglet** : le run adopte le nouvel id de session, l'onglet le suit, la nouvelle session reprend le titre de l'ancienne qui part aux archives — 4 déc. 2026 (Review en fin de fichier)
 - [x] **Linky dans Wally** : publier, mettre à jour et retirer une page depuis la colonne Fichiers, les liens du chat, les onglets et ⌘K ; CLI `linky --json` — 3 déc. 2026 (Review ci-dessous, plan détaillé en fin de fichier)
 - [x] Dépôt public `ndaen/wally` : README (anglais) avec captures de démo, licence MIT, audit de confidentialité (prompt système retiré des fixtures, empreinte de config retirée des spikes, réglages perso hors dépôt), CLI cherché aux emplacements courants ; historique neuf (l'historique de développement reste en local dans `archive/dev-history`) — 1er déc. 2026
@@ -306,6 +307,11 @@ voient à l'usage inclus. Rythme : lots en parallèle par zone de fichiers, une 
 - [x] Remise à zéro du dossier : ancien code archivé dans `archive/v0`, template app-boilerplate + BMAD v7 — 30 nov. 2026
 
 ## Review
+
+### Mise à jour automatique de Wally (6 déc. 2026)
+- **Livré** : `scripts/release.sh` (`npm run release`), `Updater` (détection GitHub Releases, téléchargement, contrôle `Info.plist`, script de remplacement détaché), IPC `getUpdateState`/`checkForUpdate`/`installUpdate` + événement `updateState`, planification (30 s puis 6 h), bannière, actions ⌘K, ligne Réglages, e2e `update.spec.ts`.
+- **Écarté** : `electron-updater` (signature ad hoc), signature/notarisation, canal bêta, mises à jour différentielles, Intel.
+- **Ouvert** : première vraie release v0.1.0 = premier test du chemin de publication ; progression non testée en e2e ; état `error` persistant après détection sans nouveauté ; « Mettre à jour Wally » en fin de liste ⌘K ; pas de « Plus tard » sur la bannière « prête » ; `role=status` verbeux ; course `cleanup()`/`download()`. Détail dans `docs/LESSONS.md`.
 
 ### Linky dans Wally (3 déc. 2026)
 - **Livré** : CLI `linky --json` (repo linky), service `LinkyService` dans le main (délais, groupe de

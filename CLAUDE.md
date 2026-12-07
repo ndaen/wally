@@ -34,10 +34,21 @@ Authentification : `CLAUDE_CODE_OAUTH_TOKEN`, fourni aux apps du Dock par le Lau
 | e2e réel (vrai Claude, haiku, quota) | `npm run build && WALLY_E2E_REAL=1 spikes/clean-env.sh npx playwright test tests/e2e/runner.spec.ts` (sous-agents : `tests/e2e/agents.real.spec.ts`) |
 | Lint / format | `npm run lint` / `npm run format` (Biome ; les `.md` sont exclus) |
 | Typecheck | `npm run typecheck` (TypeScript 7) |
+| Publier une version | `npm run release` (`-- --dry-run` : build + zip sans rien publier) ; voir « Mises à jour » |
 
 **Avant toute commande Node : `export PATH=/opt/homebrew/bin:$PATH`.** Le `node` de
 `/usr/local/bin` est x86_64 et casse TypeScript 7 (binaire natif). Electron 45 télécharge
 son binaire au premier usage : `npx install-electron` après un `npm install` neuf.
+
+## Mises à jour (GitHub Releases)
+
+Updater maison (`src/main/updater.ts`), pas `electron-updater` : l'app est signée ad hoc, Squirrel.Mac
+exige un Developer ID. Flux : `npm run release` (arbre propre, version de `package.json` non taguée) construit,
+zippe `Wally-<v>-arm64.zip` et crée la release `v<v>` sur `ndaen/wally` → Wally vérifie au lancement (+30 s)
+puis toutes les 6 h (seulement packagée, ou avec `WALLY_UPDATE_URL`) → bannière / ⌘K / Réglages →
+téléchargement par `fetch` (pas de quarantaine) dans `userData/updates/`, contrôle de l'`Info.plist`, puis
+script détaché qui attend la sortie de Wally, remplace `/Applications/Wally.app` et la rouvre. Une
+confirmation est demandée si un run Claude est actif. Pour publier : bumper `version` dans `package.json`, commiter, lancer `release`.
 
 ## Fichiers de suivi
 

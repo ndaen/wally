@@ -407,3 +407,14 @@ et ce qu'il attend (ou le reproduire en e2e avec capture) avant de corriger ; la
 capturer `sessionId` dans une fermeture ; lire `run.sessionId`, et se fier au `session_id` du `init`.
 
 *4 déc. 2026*
+
+### Mise à jour automatique : points connus et pièges
+- **Pas d'`electron-updater`** : app signée ad hoc, pas de Developer ID ; ne pas ajouter de contrôle `codesign`/`spctl` (l'original est rejeté aussi). Télécharger par Node `fetch` évite la quarantaine.
+- **Lancer une app extraite** exige `--user-data-dir` (verrou d'instance unique).
+- **État `error` persistant** : après une erreur, une détection sans nouveauté laisse l'état `error` ; `installUpdate` redétecte pour permettre de réessayer.
+- **Progression non couverte en e2e** (hors `/Applications` le téléchargement échoue aussitôt) ; `role=status` annonce chaque % à VoiceOver.
+- **Course rare** `cleanup()`/`download()` au lancement ; si Wally est relancée depuis le Dock pendant le `ditto` du script, l'ancienne app est déplacée puis supprimée en tournant.
+- **Test instable** : `service.test.ts` « suit la conversation ouverte » a échoué une fois sous charge (passe en relance, sans lien).
+- **Règle** : un test de flux d'installation se fait sur une copie de l'app, jamais sur `/Applications/Wally.app`.
+
+*6 déc. 2026*
