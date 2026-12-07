@@ -1,0 +1,61 @@
+# Publie une release quand la version de package.json change sur main.
+# Même script qu'en local (`npm run release`) : build arm64, zip, release GitHub.
+# Relance manuelle possible (workflow_dispatch) ; sans nouvelle version, rien n'est publié.
+name: release
+
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-latest # arm64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Version à publier
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION existe déjà : rien à publier."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "v$VERSION à publier."
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Installer
+        if: steps.version.outputs.new == 'true'
+        run: npm ci
+
+      - name: Vérifier
+        if: steps.version.outputs.new == 'true'
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Publier
+        if: steps.version.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run release
