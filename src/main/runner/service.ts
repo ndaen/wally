@@ -105,7 +105,9 @@ export class RunnerService extends EventEmitter<Events> {
   async sendPrompt(request: SendRequest): Promise<void> {
     if (!request.text.trim() && request.attachments.length === 0) throw new Error('Le message est vide.')
     const run = await this.runFor(request)
-    run.send(buildPrompt(request, (this.options.newUuid ?? randomUUID)()))
+    const prompt = buildPrompt(request, (this.options.newUuid ?? randomUUID)())
+    if (request.steer) run.steer(prompt)
+    else run.send(prompt)
   }
 
   /** Le run de la session : celui qui vit, celui qui démarre, ou un nouveau. */

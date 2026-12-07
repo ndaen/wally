@@ -2,6 +2,7 @@ import type { Attachment, ComposerCatalog, RunSettings, RunState } from '@shared
 import {
   ArrowUp,
   ClipboardList,
+  CornerDownRight,
   File as FileIcon,
   Folder,
   Hand,
@@ -58,7 +59,7 @@ export interface ComposerBarProps {
   settings: RunSettings
   onSettingsChange: (next: RunSettings) => void
   run: RunState | undefined
-  onSend: (text: string, attachments: Attachment[]) => void
+  onSend: (text: string, attachments: Attachment[], steer?: boolean) => void
   onStop: () => void
   searchFiles: (query: string) => Promise<string[]>
   pathForFile: (file: File) => string
@@ -253,11 +254,12 @@ export function ComposerBar({
 
   const canSend = !locked && reading === 0 && (text.trim() !== '' || chips.length > 0)
 
-  const send = () => {
+  const send = (steer = false) => {
     if (!canSend) return
     onSend(
       text.trim(),
       chips.map((c) => c.attachment),
+      steer,
     )
     replaceText('', 0)
     setChips([])
@@ -310,6 +312,12 @@ export function ComposerBar({
     if (e.key === 'Enter' && plain) {
       e.preventDefault()
       send()
+      return
+    }
+    // ⌘↵ pendant un tour : steer (le message entre dans le tour en cours) ; hors tour, un envoi ordinaire.
+    if (e.key === 'Enter' && e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey) {
+      e.preventDefault()
+      send(busy)
       return
     }
     if (e.key === 'Escape' && busy) {
@@ -405,9 +413,9 @@ export function ComposerBar({
   const placeholder = locked
     ? lockedReason || 'Envoi impossible pour cette session.'
     : run?.phase === 'waiting'
-      ? 'Claude attend ta réponse ci-dessus. Un message tapé ici partira à la fin du tour.'
+      ? 'Claude attend ta réponse ci-dessus. ↵ met un message en file, ⌘↵ le glisse dans le tour.'
       : busy
-        ? 'Claude travaille : ton message partira à la fin du tour.'
+        ? 'Claude travaille : ↵ met ton message en file, ⌘↵ le glisse dans le tour.'
         : 'Demande quelque chose à Claude…'
 
   return (
@@ -566,12 +574,17 @@ export function ComposerBar({
               <Square size={11} strokeWidth={2.5} fill="currentColor" />
             </BarButton>
           )}
+          {busy && canSend && (
+            <BarButton label="Glisser dans le tour en cours (⌘↵)" tone="send" onClick={() => send(true)}>
+              <CornerDownRight size={14} strokeWidth={2} />
+            </BarButton>
+          )}
           {(!busy || canSend) && (
             <BarButton
               label={busy ? 'Mettre en file d’attente (↵)' : 'Envoyer (↵)'}
               tone="send"
               disabled={!canSend}
-              onClick={send}
+              onClick={() => send()}
             >
               {busy ? <ListEnd size={14} strokeWidth={2} /> : <ArrowUp size={15} strokeWidth={2} />}
             </BarButton>

@@ -90,6 +90,10 @@ export function sendRequestArg(value: unknown): SendRequest {
     if (typeof o.newSession !== 'boolean') throw new Error('Envoi invalide.')
     request.newSession = o.newSession
   }
+  if (o.steer !== undefined) {
+    if (typeof o.steer !== 'boolean') throw new Error('Envoi invalide.')
+    request.steer = o.steer
+  }
   if (o.cwd !== undefined) request.cwd = absolutePathArg(o.cwd)
   return request
 }

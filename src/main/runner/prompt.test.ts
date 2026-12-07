@@ -17,6 +17,14 @@ describe('buildPrompt', () => {
     expect(p.pending).toEqual({ uuid: UUID, text: 'Bonjour', images: [] })
   })
 
+  it('steer : priorité « next » (jamais « now », qui interrompt l’outil en cours) ; sinon aucune priorité', () => {
+    expect(buildPrompt({ text: 'Oui', attachments: [], steer: true }, UUID).message.priority).toBe('next')
+    expect('priority' in buildPrompt({ text: 'Oui', attachments: [] }, UUID).message).toBe(false)
+    expect('priority' in buildPrompt({ text: 'Oui', attachments: [], steer: false }, UUID).message).toBe(
+      false,
+    )
+  })
+
   it('fichiers mentionnés avec @ (guillemets si blanc), images en blocs base64 avant le texte', () => {
     const p = buildPrompt(
       {
@@ -99,6 +107,10 @@ describe('arguments venus de la fenêtre', () => {
       }),
     ).toThrow(/base64/)
     expect(() => runSettingsArg({ mode: 'bypassPermissions' })).toThrow(/Mode/)
+    const base = { sessionId: UUID, text: 'x', attachments: [], settings: {} }
+    expect(sendRequestArg({ ...base, steer: true }).steer).toBe(true)
+    expect('steer' in sendRequestArg(base)).toBe(false)
+    expect(() => sendRequestArg({ ...base, steer: 'oui' })).toThrow()
   })
 
   it('réponses : forme vérifiée', () => {

@@ -15,7 +15,10 @@ export function applyRunState(runs: RunsBySession, state: RunState): RunsBySessi
 
 /** Un run tombé avec des messages en attente : ils reviennent dans la barre de prompt, pas à la poubelle. */
 function rescueQueue(state: RunState): void {
-  if (state.phase === 'closed' && state.queue.length > 0) restoreQueue(state.sessionId, state.queue)
+  if (state.phase !== 'closed') return
+  const lost = (state.steered ?? []).map((s) => ({ id: s.uuid, text: s.text, attachments: s.images.length }))
+  const all = [...lost, ...state.queue]
+  if (all.length > 0) restoreQueue(state.sessionId, all)
 }
 
 /** Vrai si un tour tourne ou attend une réponse : un envoi part alors en file d'attente. */

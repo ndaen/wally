@@ -1,5 +1,5 @@
 /**
- * Test d'intégration RÉEL : le vrai CLI, le vrai modèle (haiku), quatre tours en tout. Sauté sauf si
+ * Test d'intégration RÉEL : le vrai CLI, le vrai modèle (haiku), cinq tours en tout. Sauté sauf si
  * `WALLY_E2E_REAL=1` (quota de Noah, LESSONS). Rien n'est écrit dans `~/.claude` : dossier de
  * configuration et projet temporaires (chemins réels, LESSONS). Le jeton vient de l'environnement :
  *
@@ -7,7 +7,8 @@
  *
  * Couvre : nouvelle session (stream reçu, JSONL écrit, `pendingPrompt` puis `tail` élagués), une
  * permission (Write d'un fichier du projet) acceptée, la fermeture puis la reprise (nouveau
- * processus, même session), un Stop en plein streaming, et la sonde du catalogue.
+ * processus, même session), un Stop en plein streaming, la sonde du catalogue, et un steer (message glissé pendant
+ * un `sleep` : pris en compte dans le même tour, outil non interrompu).
  */
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
@@ -45,7 +46,7 @@ describe.skipIf(!REAL)('RunnerService avec le vrai Claude (haiku)', { timeout: 1
   }
   const texts = (s: RunState) =>
     s.tail.flatMap((m) => m.blocks.flatMap((b) => (b.block.type === 'text' ? [b.block.text] : [])))
-  const send = (text: string, extra: { newSession?: boolean; cwd?: string } = {}) =>
+  const send = (text: string, extra: { newSession?: boolean; cwd?: string; steer?: boolean } = {}) =>
     runner.sendPrompt({
       sessionId,
       text,
@@ -166,5 +167,66 @@ describe.skipIf(!REAL)('RunnerService avec le vrai Claude (haiku)', { timeout: 1
     expect(conversation?.items.some((i) => i.kind === 'notice' && /Interrompu/.test(i.text))).toBe(true)
     // Rien n'a été écrit dans le dossier personnel (LESSONS : chemins absolus dans les prompts).
     expect(existsSync(homeFile)).toBe(homeFileBefore)
+  })
+
+  it('steer : le message glissé pendant un outil est pris en compte dans le MÊME tour, sans interrompre l’outil', async () => {
+    await sessions.watchConversation(sessionId)
+    const from = states.length
+    await send('Lance avec Bash la commande `sleep 15`, puis réponds exactement : FINI-A')
+    // Attend que l'outil soit lancé (en répondant à la permission si le mode la demande).
+    const started = await waitFor(
+      (s) => s.requests.length > 0 || s.tasks.some((t) => t.status === 'running'),
+      'outil lancé',
+      from,
+    )
+    if (started.requests[0]) {
+      await runner.answerRequest(sessionId, started.requests[0].id, { kind: 'permission', decision: 'allow' })
+      await waitFor((s) => s.tasks.some((t) => t.status === 'running'), 'outil en cours', from)
+    }
+    await send('Ajoute ZEBRE à la fin de ta réponse.', { steer: true })
+    const steered = await waitFor((s) => (s.steered ?? []).length > 0, 'steer en vol', from)
+    expect(steered.queue).toEqual([])
+    const steerUuid = steered.steered?.[0]?.uuid as string
+    const done = await waitFor(
+      (s) => s.phase === 'idle' && states.indexOf(s) > states.indexOf(steered),
+      'fin du tour',
+      from,
+      120_000,
+    )
+    expect(done.error).toBeUndefined()
+    // Le tour est bien fini : rien ne repart après (pas de second tour déclenché par le steer).
+    const doneAt = states.indexOf(done)
+    await waitFor(
+      (s) => !s.steered && !s.pendingPrompt && s.tail.length === 0,
+      'direct élagué',
+      doneAt,
+      15_000,
+    )
+    await new Promise((r) => setTimeout(r, 3000))
+    expect(states.slice(doneAt + 1).some((s) => s.phase === 'running' || s.phase === 'waiting')).toBe(false)
+    const conversation = await sessions.getConversation(sessionId)
+    const items = conversation?.items ?? []
+    // Le message est dans le JSONL sous son propre uuid (relu en `isQueuedCommand`), une seule fois.
+    expect(items.filter((i) => i.id === steerUuid && i.kind === 'prompt')).toHaveLength(1)
+    const at = items.findIndex((i) => i.id === steerUuid)
+    const textOf = (list: typeof items) =>
+      list
+        .flatMap((i) =>
+          i.kind === 'turn' ? i.blocks.flatMap((b) => (b.type === 'text' ? [b.text] : [])) : [],
+        )
+        .join(' ')
+    // Discriminant : la réponse « FINI-A » vient APRÈS le steer (la même réponse porte donc ZEBRE),
+    // c'est-à-dire que le steer a été lu avant la fin du tour et non traité comme un tour à part.
+    expect(textOf(items.slice(0, at))).not.toContain('FINI-A')
+    expect(textOf(items.slice(at))).toContain('FINI-A')
+    expect(textOf(items.slice(at))).toContain('ZEBRE')
+    // L'outil n'a pas été interrompu : pas de « Command was aborted » dans le tour.
+    const aborted = items.some(
+      (i) =>
+        i.kind === 'turn' &&
+        i.blocks.some((b) => b.type === 'tool' && /abort/i.test(b.call.result?.text ?? '')),
+    )
+    expect(aborted).toBe(false)
+    await sessions.watchConversation(null)
   })
 })

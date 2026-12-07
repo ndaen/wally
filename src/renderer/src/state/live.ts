@@ -41,7 +41,9 @@ export function withLive(
     }
   }
 
-  if (!pending && blocks.length === 0) return conversation
+  const steers = (run.steered ?? []).filter((s) => !items.some((item) => item.id === s.uuid))
+
+  if (!pending && blocks.length === 0 && steers.length === 0) return conversation
 
   const next = [...items]
   if (pending) {
@@ -56,6 +58,8 @@ export function withLive(
       next.push({ kind: 'turn', id: `live:${firstMessageId}`, blocks })
     }
   }
+  // Messages glissés dans le tour (steer) : après ce que Claude a déjà écrit, avant la suite.
+  for (const s of steers) next.push({ kind: 'prompt', id: s.uuid, text: s.text, images: s.images })
   return { ...base, items: next }
 }
 

@@ -61,6 +61,16 @@ describe('le direct fondu dans la conversation', () => {
     expect(withLive(written, run({ pendingPrompt }), where)?.items.map((i) => i.id)).toEqual(['u1', 'u2'])
   })
 
+  it('un message glissé dans le tour (steer) s’affiche une seule fois, jusqu’à ce que le JSONL l’ait', () => {
+    const steered = [{ uuid: 's1', text: 'Plutôt en rouge', images: [] }]
+    const base = conversation([prompt('u1', 'Salut')])
+    expect(withLive(base, run({ steered }), where)?.items.map((i) => i.id)).toEqual(['u1', 's1'])
+    const written = conversation([prompt('u1', 'Salut'), prompt('s1', 'Plutôt en rouge')])
+    const result = withLive(written, run({ steered }), where)
+    expect(result?.items.map((i) => i.id)).toEqual(['u1', 's1'])
+    expect(result).toBe(written)
+  })
+
   it('session neuve sans JSONL : une conversation construite à partir du run', () => {
     const live = withLive(
       null,

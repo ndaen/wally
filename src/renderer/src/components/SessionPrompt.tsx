@@ -65,7 +65,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
   useEffect(() => () => onControls?.(null), [onControls])
 
   const onSend = useCallback(
-    (text: string, attachments: Attachment[]) =>
+    (text: string, attachments: Attachment[], steer?: boolean) =>
       report(
         window.wally.sendPrompt({
           sessionId,
@@ -73,6 +73,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
           text,
           attachments,
           settings,
+          ...(steer ? { steer: true } : {}),
         }),
       ),
     [sessionId, isNew, cwd, settings, report],

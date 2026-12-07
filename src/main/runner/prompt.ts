@@ -26,7 +26,7 @@ export interface OutgoingPrompt {
 export const mention = (path: string): string => (/\s/.test(path) ? `@"${path}"` : `@${path}`)
 
 export function buildPrompt(
-  request: Pick<SendRequest, 'text' | 'attachments'>,
+  request: Pick<SendRequest, 'text' | 'attachments' | 'steer'>,
   uuid: string,
 ): OutgoingPrompt {
   const files = request.attachments.filter(
@@ -56,6 +56,9 @@ export function buildPrompt(
       parent_tool_use_id: null,
       uuid: uuid as NonNullable<SDKUserMessage['uuid']>,
       origin: { kind: 'human' },
+      // Steer : « next » = le CLI le glisse dans le tour en cours à la prochaine frontière d'outil, sans
+      // rien interrompre. « now » arrête l'outil en cours (Bash « aborted »), ce qui n'est pas un steer.
+      ...(request.steer ? { priority: 'next' as const } : {}),
     },
     pending: {
       uuid,

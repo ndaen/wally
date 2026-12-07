@@ -300,13 +300,14 @@ function Stage({ scenario }: { scenario: Scenario }) {
     return () => clearInterval(timer)
   }, [live, scenario.live])
 
-  const onSend = (text: string, attachments: Attachment[]) => {
+  const onSend = (text: string, attachments: Attachment[], steer?: boolean) => {
     const kinds = attachments.map((a) =>
       a.kind === 'image' ? `image ${a.name} (${a.data.length} car.)` : a.path,
     )
-    note(`onSend(${JSON.stringify(text)}, [${kinds.join(', ')}])`)
+    note(`onSend(${JSON.stringify(text)}, [${kinds.join(', ')}]${steer ? ', steer' : ''})`)
     prompts.current = [text, ...prompts.current]
     setRun((r) => {
+      if (r && isTurnActive(r.phase) && steer) return r // glissé dans le tour : rien en file
       if (r && isTurnActive(r.phase)) {
         return {
           ...r,

@@ -76,6 +76,8 @@ export interface SendRequest {
   text: string
   attachments: Attachment[]
   settings: RunSettings
+  /** Pendant un tour : glisser le message dans ce tour (steer, ⌘↵) au lieu de le mettre en file. */
+  steer?: boolean
 }
 
 // ─── Demandes de Claude (au-dessus de la barre) ────────────────────────────
@@ -245,6 +247,8 @@ export interface RunState {
   queue: QueuedPrompt[]
   /** Le prompt envoyé, tant que le JSONL ne le contient pas (`uuid` = celui de l'entrée JSONL). */
   pendingPrompt?: { uuid: string; text: string; images: ImageRef[] }
+  /** Messages glissés dans le tour en cours (steer), tant que le JSONL ne les contient pas. */
+  steered?: { uuid: string; text: string; images: ImageRef[] }[]
   /** Réponse en cours d'arrivée. */
   tail: LiveMessage[]
   context?: ContextUsage

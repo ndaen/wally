@@ -203,6 +203,8 @@ export class Run {
   private activity: Activity | undefined
   private pendingPrompt: OutgoingPrompt['pending'] | undefined
   private queue: { id: string; prompt: OutgoingPrompt }[] = []
+  /** Messages glissés dans le tour (steer) que le JSONL ne contient pas encore. */
+  private steered: OutgoingPrompt['pending'][] = []
   /** Demandes en attente, dans l'ordre d'arrivée. */
   private requests = new Map<string, PendingEntry>()
   /** Tâches du run (agents, Bash) : voir `tasks.ts`. */
@@ -289,6 +291,24 @@ export class Run {
       return
     }
     this.startTurn(prompt)
+  }
+
+  /**
+   * Steer : glisse le message dans le tour en cours, sans l'interrompre (`priority: 'next'`, vérifié en
+   * réel : le CLI l'absorbe à la prochaine frontière d'outil, en pièce jointe `queued_command`, et le SDK
+   * le relit comme un message `isQueuedCommand` de même uuid). Hors tour, c'est un envoi ordinaire. La file d'attente n'y change rien : elle
+   * vise l'après-tour, le steer le tour présent.
+   */
+  steer(prompt: OutgoingPrompt): void {
+    if (this.isClosing) throw new Error('Cette session vient de se fermer : renvoie le message.')
+    if (!this.turnActive) {
+      this.send(prompt)
+      return
+    }
+    this.seenUuids.add(prompt.pending.uuid)
+    this.steered.push(prompt.pending)
+    this.input.push(prompt.message)
+    this.changed(true)
   }
 
   removeQueued(queuedId: string): void {
@@ -432,6 +452,7 @@ export class Run {
       state.outputTokens = this.tail.outputTokens()
     }
     if (this.pendingPrompt) state.pendingPrompt = this.pendingPrompt
+    if (this.steered.length > 0) state.steered = [...this.steered]
     if (this.context) state.context = this.context
     if (this.rateLimits.size > 0) state.rateLimits = [...this.rateLimits.values()]
     if (this.error) state.error = this.error
@@ -473,6 +494,8 @@ export class Run {
     // Au plus tard au tour suivant, le direct du tour d'avant s'efface (le JSONL l'a depuis longtemps).
     this.tail.clear()
     this.pendingPrompt = undefined
+    // Un steer encore non écrit à la fin du tour précédent ne le sera sans doute jamais : on l'oublie.
+    this.steered = []
   }
 
   private endTurn(result: SDKResultMessage): void {
@@ -635,6 +658,7 @@ export class Run {
     this.writtenIds = new Set()
     this.seenUuids.clear()
     this.pendingPrompt = undefined
+    this.steered = []
     this.config.onSessionChanged(previous)
   }
 
@@ -649,6 +673,11 @@ export class Run {
     let changed = this.tail.prune(this.written)
     if (this.pendingPrompt && this.writtenIds.has(this.pendingPrompt.uuid)) {
       this.pendingPrompt = undefined
+      changed = true
+    }
+    const left = this.steered.filter((s) => !this.writtenIds.has(s.uuid))
+    if (left.length !== this.steered.length) {
+      this.steered = left
       changed = true
     }
     return changed
@@ -724,7 +753,7 @@ export class Run {
     this.cancelIdle()
     for (const entry of this.requests.values()) entry.resolve(ABANDONED)
     this.requests.clear()
-    // La file reste dans l'état final : la fenêtre la rend à la barre de prompt plutôt que de la perdre.
+    // La file et les steers non écrits restent dans l'état final : la fenêtre les rend à la barre de prompt.
     this.turnActive = false
     // Plus aucun événement ne viendra (spike M3) : les tâches en cours sont arrêtées.
     this.tasks = stopRunning(this.tasks, this.now())
