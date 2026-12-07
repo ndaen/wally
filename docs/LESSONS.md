@@ -434,3 +434,8 @@ Le premier test réel du steer passait aussi si le message était exécuté en 2
 `linky.spec.ts` (lecture du presse-papiers) échoue parfois en parallèle avec l'export Markdown de `palette.spec.ts`, qui y écrit aussi ; seul, il passe. **Règle** : relancer le fichier seul avant de conclure à une régression ; piste : `test.describe.configure({ mode: 'serial' })`.
 
 *7 déc. 2026*
+
+### Réutiliser le menu natif avant d'écrire un menu maison
+Un agent a écrit un menu contextuel React (~130 lignes) alors que `window.wally.popupMenu` existe et sert tous les autres clics droits (review). **Règle** : avant d'ajouter un composant d'interface générique (menu, modal, infobulle), chercher son équivalent déjà dans l'app ; et ne jamais passer une fonction fléchée créée au rendu à un composant mémoïsé (callback stable `useCallback`).
+
+*7 déc. 2026*
