@@ -423,3 +423,14 @@ capturer `sessionId` dans une fermeture ; lire `run.sessionId`, et se fier au `s
 J'avais publié `0.1.0` alors que la v1 est livrée. **Règle** : Wally est en `1.x.y` tant que la v2 n'est pas terminée (ajout → `1.(x+1).0`, correctif → `1.x.(y+1)`) ; `2.0.0` quand il n'y a plus de tâche v2. Ne jamais repartir de `0.x`.
 
 *7 déc. 2026*
+
+### Steer : `priority:'now'` interrompt l'outil, `'next'` non
+**Constat (mesuré avec haiku)** : un message `priority:'now'` poussé pendant un `Bash sleep 20` donne `Command was aborted before completion`, puis un nouveau tour. `priority:'next'` laisse l'outil finir et le CLI absorbe le message à la frontière d'outil (pièce jointe `queued_command`, `source_uuid` = uuid envoyé, relue en `isQueuedCommand`). **Règle** : steer = `'next'` avec l'uuid du message, jamais `'now'` ; la preuve d'un flux du SDK est un test réel, pas la lecture des types. Images et `@fichier` dans un steer : non vérifiés.
+
+### Un test réel doit pouvoir échouer dans le mauvais cas
+Le premier test réel du steer passait aussi si le message était exécuté en 2ᵉ tour (review). **Règle** : écrire l'assertion qui distingue les deux comportements (aucun `running` après le `idle`, ordre des items), pas seulement le résultat final.
+
+### e2e Linky : presse-papiers partagé entre workers
+`linky.spec.ts` (lecture du presse-papiers) échoue parfois en parallèle avec l'export Markdown de `palette.spec.ts`, qui y écrit aussi ; seul, il passe. **Règle** : relancer le fichier seul avant de conclure à une régression ; piste : `test.describe.configure({ mode: 'serial' })`.
+
+*7 déc. 2026*

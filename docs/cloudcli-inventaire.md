@@ -46,7 +46,7 @@ Source : code de `~/claudecodeui` (v1.37.10+) et changelog jusqu'à v1.37.11, an
 - [ ] 36 ★ Slash commands (intégrées, perso, skills) avec autocomplétion
 - [ ] 37 ★ Interrompre (Stop / Échap)
 - [ ] 38 File d'attente des messages tapés pendant que Claude travaille
-- [ ] 39 « Steer » : glisser un message dans le tour en cours
+- [x] 39 « Steer » : glisser un message dans le tour en cours
 - [ ] 40 Questions à côté (fork jetable, sans polluer la session)
 - [ ] 41 Messages programmés (dans 1 h, demain…)
 - [ ] 42 Éditer et renvoyer un ancien message
