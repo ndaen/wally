@@ -20,6 +20,7 @@ import { modelLabel, resumeCommand, tildify } from '../lib/format'
 import type { TabsAction, TabsState } from '../state/tabs'
 import { ToolbarButton } from '../viewer/FileViewer'
 import { FileTabView } from './FileTabView'
+import { RenameInput } from './RenameInput'
 import { SessionPrompt } from './SessionPrompt'
 import { TabBar } from './TabBar'
 
@@ -49,6 +50,8 @@ interface Props {
   onPromptControls?: (controls: SettingsControls | null) => void
   /** Export de la conversation affichée ; absent s'il n'y a rien à exporter. */
   onExport?: () => void
+  /** Renommer la session affichée (double-clic sur le titre) ; absent si elle ne peut pas l'être. */
+  onRename?: (title: string) => void
 }
 
 export function ChatPane({
@@ -71,7 +74,9 @@ export function ChatPane({
   onPublish,
   onPromptControls,
   onExport,
+  onRename,
 }: Props) {
+  const [renamingId, setRenamingId] = useState<string | null>(null)
   const model = useMemo(() => modelLabel(lastModel(conversation)), [conversation])
   const chatActive = tabs.active === null
 
@@ -85,9 +90,27 @@ export function ChatPane({
           <PanelLeft size={15} strokeWidth={1.75} />
         </IconToggle>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[14px] leading-tight font-semibold text-ink-strong">
-            {session?.title ?? 'Aucune session'}
-          </h1>
+          {renamingId === session?.id && session && onRename ? (
+            <RenameInput
+              key={session.id}
+              initial={session.title}
+              className="-my-0.5"
+              inputClassName="px-1.5 py-0.5 text-[14px] font-semibold"
+              onCancel={() => setRenamingId(null)}
+              onSubmit={(title) => {
+                setRenamingId(null)
+                if (title && title !== session.title) onRename(title)
+              }}
+            />
+          ) : (
+            <h1
+              onDoubleClick={() => onRename && session && setRenamingId(session.id)}
+              title={onRename && session ? `${session.title} — double-clic pour renommer` : undefined}
+              className="truncate text-[14px] leading-tight font-semibold text-ink-strong"
+            >
+              {session?.title ?? 'Aucune session'}
+            </h1>
+          )}
           {session && (
             <div className="mt-1 flex items-center gap-1.5 text-[11.5px] text-ink-muted">
               <LiveDot live={session.live} />

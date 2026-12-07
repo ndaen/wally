@@ -250,3 +250,94 @@ test('export Markdown : ⌘K copie la conversation (sans pensées), le bouton d�
   expect(file).toContain(`# ${FIXTURE_TITLES.tools}`)
   expect(file).toContain('## Claude')
 })
+
+test('renommer : double-clic sur le titre (liste et en-tête), menu clic droit pour chaque action', async () => {
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1400, height: 900 })
+  mkdirSync(SCREENSHOTS, { recursive: true })
+  const list = win.getByRole('navigation', { name: 'Liste des sessions' })
+  const row = (title: string) => list.locator('.group').filter({ hasText: title })
+
+  // Double-clic dans la liste : ouvre la session une fois, champ d'édition, Entrée renomme.
+  await row(FIXTURE_TITLES.tools).getByText(FIXTURE_TITLES.tools).dblclick()
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText(FIXTURE_TITLES.tools)
+  const field = list.getByRole('textbox', { name: 'Nouveau titre de la session' })
+  await expect(field).toBeFocused()
+  await field.fill('Titre double-clic liste')
+  await win.keyboard.press('Enter')
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText('Titre double-clic liste')
+  await expect(row('Titre double-clic liste')).toBeVisible()
+
+  // Double-clic dans l'en-tête.
+  await win.getByRole('heading', { level: 1 }).dblclick()
+  const headField = win.getByRole('main').getByRole('textbox', { name: 'Nouveau titre de la session' })
+  await expect(headField).toBeFocused()
+  await headField.fill('Titre double-clic en-tête')
+  await win.keyboard.press('Enter')
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText('Titre double-clic en-tête')
+  await expect(row('Titre double-clic en-tête')).toBeVisible()
+
+  // Menu natif : doublure qui note les items reçus et renvoie le choix réglé avant chaque clic droit.
+  await app.evaluate(({ ipcMain }) => {
+    const g = globalThis as { shownMenus?: unknown[]; nextChoice?: string | null }
+    g.shownMenus = []
+    ipcMain.removeHandler('wally:popup-menu')
+    ipcMain.handle('wally:popup-menu', (_e, items: unknown[]) => {
+      g.shownMenus?.push(items)
+      return g.nextChoice ?? null
+    })
+  })
+  const rightClick = async (title: string, choice: string | null) => {
+    await app.evaluate((_, c) => {
+      ;(globalThis as { nextChoice?: string | null }).nextChoice = c
+    }, choice)
+    await row(title).click({ button: 'right' })
+  }
+  const lastMenu = () =>
+    app.evaluate(() => {
+      const shown = (globalThis as { shownMenus?: unknown[] }).shownMenus ?? []
+      return shown[shown.length - 1]
+    })
+  const base = [
+    { id: 'rename', label: 'Renommer' },
+    { id: 'pin', label: 'Épingler' },
+    { id: 'archive', label: 'Archiver' },
+  ]
+
+  // Aucun choix (menu fermé) : rien ne change.
+  await rightClick('Titre double-clic en-tête', null)
+  await expect.poll(lastMenu).toEqual(base)
+  await expect(list.getByRole('textbox')).toHaveCount(0)
+  await expect(win.getByText('ÉPINGLÉES', { exact: true })).toHaveCount(0)
+
+  // Renommer.
+  await rightClick('Titre double-clic en-tête', 'rename')
+  const menuField = list.getByRole('textbox', { name: 'Nouveau titre de la session' })
+  await expect(menuField).toBeFocused()
+  await menuField.fill('Titre par le menu')
+  await win.keyboard.press('Enter')
+  await expect(row('Titre par le menu')).toBeVisible()
+
+  // Épingler, puis Désépingler (libellé inversé).
+  await rightClick('Titre par le menu', 'pin')
+  await expect(win.getByText('ÉPINGLÉES', { exact: true })).toBeVisible()
+  await rightClick('Titre par le menu', 'pin')
+  await expect.poll(lastMenu).toEqual([base[0], { id: 'pin', label: 'Désépingler' }, base[2]])
+  await expect(win.getByText('ÉPINGLÉES', { exact: true })).toHaveCount(0)
+
+  // Archiver, puis Désarchiver depuis la vue Archivées.
+  await rightClick('Titre par le menu', 'archive')
+  await expect(row('Titre par le menu')).toHaveCount(0)
+  await win.getByRole('button', { name: /^Archivées/ }).click()
+  await rightClick('Titre par le menu', 'archive')
+  await expect.poll(lastMenu).toEqual([base[0], base[1], { id: 'archive', label: 'Désarchiver' }])
+  await expect(row('Titre par le menu')).toHaveCount(0)
+
+  // Capture : le champ de renommage de l'en-tête (un menu natif ne se capture pas).
+  await win.getByRole('button', { name: /^Archivées/ }).click()
+  await win.getByRole('heading', { level: 1 }).dblclick()
+  await expect(
+    win.getByRole('main').getByRole('textbox', { name: 'Nouveau titre de la session' }),
+  ).toBeFocused()
+  await win.screenshot({ path: `${SCREENSHOTS}/rename-header.png` })
+})

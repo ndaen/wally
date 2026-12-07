@@ -13,11 +13,13 @@ import {
   SquareTerminal,
 } from 'lucide-react'
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { sessionMenuEntries } from '../lib/contextMenu'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTime } from '../lib/relativeTime'
 import { splitPinned } from '../state/pins'
 import { filterSessions, type SessionsView, useContentSearch } from '../state/sessions'
 import { useNow } from '../state/useNow'
+import { RenameInput } from './RenameInput'
 
 interface Props {
   sessions: SessionSummary[]
@@ -58,6 +60,12 @@ export function SessionsSidebar({
   const [view, setView] = useState<SessionsView>('recent')
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState<string | null>(null)
+  /** Demande de renommage venue du menu clic droit. */
+  const [menuRename, setMenuRename] = useState<{ id: string; nonce: number } | null>(null)
+  const renameHandled = useCallback(() => {
+    onRenameHandled()
+    setMenuRename(null)
+  }, [onRenameHandled])
   const contentHits = useContentSearch(query)
   const now = useNow()
 
@@ -102,6 +110,29 @@ export function SessionsSidebar({
     [run],
   )
 
+  // Menu natif (comme les autres clics droits) ; callback stable pour garder `SessionItem` mémoïsé.
+  const openMenu = useCallback(
+    (session: SessionSummary, isPinned: boolean) => {
+      window.wally
+        .popupMenu(
+          sessionMenuEntries({
+            archived: session.archived,
+            pinned: isPinned,
+            lockedByTerminal: session.live?.holder === 'terminal',
+          }),
+        )
+        .then(
+          (choice) => {
+            if (choice === 'rename') setMenuRename({ id: session.id, nonce: Date.now() })
+            else if (choice === 'pin') onTogglePin(session.id)
+            else if (choice === 'archive') void onToggleArchive(session)
+          },
+          (e: unknown) => setNotice(ipcErrorMessage(e)),
+        )
+    },
+    [onTogglePin, onToggleArchive],
+  )
+
   const renderItem = ({ session, snippet }: { session: SessionSummary; snippet?: string }) => (
     <SessionItem
       key={session.id}
@@ -110,8 +141,15 @@ export function SessionsSidebar({
       now={now}
       active={session.id === activeId}
       onSelect={onSelect}
-      renameNonce={renameRequest?.id === session.id ? renameRequest.nonce : 0}
-      onRenameHandled={onRenameHandled}
+      renameNonce={
+        renameRequest?.id === session.id
+          ? renameRequest.nonce
+          : menuRename?.id === session.id
+            ? menuRename.nonce
+            : 0
+      }
+      onRenameHandled={renameHandled}
+      onContextMenu={openMenu}
       onRename={onRename}
       onToggleArchive={onToggleArchive}
       pinned={pinned.includes(session.id)}
@@ -244,6 +282,8 @@ interface ItemProps {
   /** Change quand la palette demande de renommer cette session. */
   renameNonce: number
   onRenameHandled: () => void
+  /** Clic droit sur la ligne : position du menu. */
+  onContextMenu: (session: SessionSummary, pinned: boolean) => void
   onRename: (id: string, title: string) => Promise<void>
   onToggleArchive: (session: SessionSummary) => Promise<void>
   pinned: boolean
@@ -258,6 +298,7 @@ const SessionItem = memo(function SessionItem({
   onSelect,
   renameNonce,
   onRenameHandled,
+  onContextMenu,
   onRename,
   onToggleArchive,
   pinned,
@@ -290,7 +331,12 @@ const SessionItem = memo(function SessionItem({
       ) : (
         <button
           type="button"
-          onClick={() => onSelect(session.id)}
+          // Un double-clic renomme : son 2ᵉ clic ne rouvre pas la session une seconde fois.
+          onContextMenu={(e) => {
+            e.preventDefault()
+            onContextMenu(session, pinned)
+          }}
+          onClick={(e) => e.detail < 2 && onSelect(session.id)}
           onDoubleClick={() => !lockedByTerminal && setEditing(true)}
           title={lockedByTerminal ? undefined : 'Double-clic pour renommer'}
           className="block w-full py-2.5 pr-2.5 pl-3 text-left"
@@ -349,40 +395,6 @@ const SessionItem = memo(function SessionItem({
     </div>
   )
 })
-
-function RenameInput({
-  initial,
-  onSubmit,
-  onCancel,
-}: {
-  initial: string
-  onSubmit: (title: string) => void
-  onCancel: () => void
-}) {
-  const [value, setValue] = useState(initial)
-  return (
-    <form
-      className="px-2 py-2"
-      onSubmit={(e) => {
-        e.preventDefault()
-        onSubmit(value.trim())
-      }}
-    >
-      <input
-        // biome-ignore lint/a11y/noAutofocus: le champ apparaît suite au double-clic de l'utilisateur
-        autoFocus
-        value={value}
-        aria-label="Nouveau titre de la session"
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={onCancel}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onCancel()
-        }}
-        className="w-full rounded border border-accent-line bg-app px-2 py-1 text-[13px] text-ink-strong outline-none"
-      />
-    </form>
-  )
-}
 
 const WAITING_FOR: Record<string, string> = {
   'permission prompt': 'permission',

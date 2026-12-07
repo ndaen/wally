@@ -318,6 +318,15 @@ export function App() {
     },
     [active, conversation, showFlash],
   )
+  const listedId = listed?.id
+  const listedLocked = listed?.live?.holder === 'terminal'
+  const onRenameActive = useCallback(
+    (title: string) => {
+      if (!listedId) return
+      window.wally.renameSession(listedId, title).catch((e: unknown) => showFlash(ipcErrorMessage(e), true))
+    },
+    [listedId, showFlash],
+  )
   const onExportMenu = useCallback(() => {
     window.wally
       .popupMenu([
@@ -580,6 +589,7 @@ export function App() {
               onDirectory={onDirectory}
               {...(linky ? { onPublish: onPublishTab } : {})}
               onPromptControls={setPromptControls}
+              {...(listedId && !listedLocked ? { onRename: onRenameActive } : {})}
               {...(canExport ? { onExport: onExportMenu } : {})}
             />
             {showFiles && (
