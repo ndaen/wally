@@ -5,7 +5,29 @@ Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoien
 **Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
 preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
 
-La v1 est livrée (voir « Fait »). Le plan « mise à jour automatique » est terminé (voir « Fait »).
+La v1 est livrée (voir « Fait »). Plan en cours : steer + épingles (juste dessous) ; le plan « mise à jour automatique » est terminé (voir « Fait »).
+
+---
+
+## Plan en cours — Steer (1.2.0) et Épingles (1.3.0), en parallèle (7 déc. 2026)
+
+### Objectif
+Deux fonctions v2 indépendantes, développées en parallèle dans deux worktrees puis fusionnées : **steer** (n°39, envoyer un message à Claude pendant un tour) et **épingles** (n°13, sessions épinglées en tête de liste).
+
+### Contexte
+- **Steer** : la file d'attente (n°38) existe déjà. `Run.send()` (`src/main/runner/run.ts` ~l.284) met en file si `turnActive`. Le SDK accepte `SDKUserMessage.priority: 'now'|'next'|'later'` (`sdk.d.ts` ~l.7121) : steer = pousser dans `this.input` (`PromptChannel`) un message `priority:'now'` pendant le tour, sans `interrupt`. Risque : le CLI le replie en pièce jointe `queued_command` (LESSONS ~l.157) ; il n'existe qu'un `pendingPrompt` et `seenUuids` → gérer un 2ᵉ message « en vol » et ne pas le dédoubler dans `src/main/sessions/transcript.ts`. UI : `src/renderer/src/composer/ComposerBar.tsx` (champ déjà actif en tour ; bouton « file d'attente » ~l.569).
+- **Épingles** : liste `src/renderer/src/components/SessionsSidebar.tsx`, filtre/tri `src/renderer/src/state/sessions.ts` (`filterSessions`), palette `App.tsx` ~l.441-453 (`add('archive', …)`), prefs locales `src/renderer/src/state/prefs.ts` (localStorage).
+- **Fichiers communs (conflits de fusion)** : `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/index.ts`, `src/renderer/src/App.tsx`, `docs/cloudcli-inventaire.md`, `docs/LESSONS.md`. Chaque branche reste dans ses blocs ; je résous les conflits à la fusion.
+- **Versions** : `package.json` n'est bumpé qu'à la release de chaque fonction (1.2.0 puis 1.3.0), jamais dans la branche. Workflow : un worktree par fonction (`isolation: worktree`), une branche, un commit ; fusion dans `main` après ton OK. Vérif : `npm test`, `npm run typecheck`, `npm run lint`, e2e Playwright (`tests/e2e/`).
+
+### Décisions à valider
+- **Stockage des épingles : `localStorage`** (recommandé) plutôt que `tagSession` : un tag SDK est unique par session, l'épingler écraserait un tag de Noah, et il écrit dans le JSONL partagé avec le terminal. Contre : épingles propres à Wally, non vues au terminal.
+- **Steer : ⌘↵ envoie en steer** (`priority:'now'`), ↵ reste « mettre en file » ; un second bouton visible pendant un tour.
+
+### Tâches
+- [ ] **S1. Steer** (branche `feat/steer`, 1.2.0) : `Run.steer()`, canal IPC `steerPrompt` (ou drapeau `steer` de `SendRequest`), gestion du 2ᵉ message en vol (`pendingPrompt`/`seenUuids`), affichage sans doublon, bouton + ⌘↵ dans `ComposerBar`. Vérif : tests unitaires `runner.test.ts` (fake QueryFn) + `prompt.test.ts`, un test réel `runner.real.test.ts` (haiku) prouvant que le message est pris en compte dans le tour en cours, e2e.
+- [ ] **P1. Épingles** (branche `feat/pins`, 1.3.0) : `prefs.ts` (liste d'ids épinglés), section « Épinglées » en tête de `SessionsSidebar`, action ⌘K « Épingler / Désépingler la session » + bouton au survol, l'épingle suit `/clear` (id de session qui change). Vérif : tests `sessions.test.ts`, e2e `palette.spec.ts` étendu, capture.
+- [ ] **F. Fusion et releases** : fusionner S1 puis P1, résoudre `ipc.ts`/`preload`/`main`/`App.tsx`, cocher 13 et 39 dans l'inventaire, tout revérifier, puis bump 1.2.0 → release, bump 1.3.0 → release.
 
 ---
 
