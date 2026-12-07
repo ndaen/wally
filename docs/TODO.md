@@ -5,11 +5,31 @@ Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoien
 **Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
 preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
 
-La v1 est livrée (voir « Fait »). Plan en cours : steer + épingles (juste dessous) ; le plan « mise à jour automatique » est terminé (voir « Fait »).
+La v1 est livrée (voir « Fait »). Plan en cours : mode shell + renommage (juste dessous) ; steer + épingles terminés ; le plan « mise à jour automatique » est terminé (voir « Fait »).
 
 ---
 
-## Plan en cours — Steer (1.2.0) et Épingles (1.3.0), en parallèle (7 déc. 2026)
+## Plan en cours — Mode shell `!commande` et renommage par double-clic / clic droit (7 déc. 2026)
+
+### Objectif
+Deux ajouts v2 : (1) taper `!commande` dans la barre de prompt exécute la commande dans le dossier de la session, la sortie s'affiche dans le chat et Claude la voit dans le contexte, comme au terminal ; (2) renommer une session par double-clic sur son titre et par un menu clic droit (Renommer, Épingler, Archiver).
+
+### Contexte
+- **Renommer existe déjà** : ⌘K « Renommer la session » et édition dans la ligne de `SessionsSidebar.tsx` (`renameRequest`/`renameNonce`, `window.wally.renameSession`, refus si session tenue par le terminal). Il manque seulement les gestes (double-clic, clic droit) ; pas de menu contextuel de session aujourd'hui. Le menu clic droit réutilise l'épinglage (`usePins`) et l'archivage existants.
+- **Shell** : l'affichage existe côté historique (`src/main/sessions/transcript.ts` ~l.485 : `<bash-input>` / `<bash-stdout>` → item `command`). Reste l'envoi : détecter `!` en tête dans `ComposerBar.tsx`, exécuter dans le main (nouveau service `src/main/shell.ts`, `spawn` dans le `cwd` de la session, délai maximal, sortie tronquée, arrêt), puis faire voir la commande et sa sortie à Claude. **Inconnu à mesurer d'abord** (leçon : la preuve d'un flux du SDK est un test réel) : comment le CLI enregistre et réinjecte le mode `!` (format JSONL, présence dans le contexte du modèle) et si un message `<bash-input>…<bash-stdout>…` envoyé via le SDK reste sans tour modèle ou en déclenche un.
+- **Sécurité** : une commande tapée par Noah lui-même, pas par Claude ; elle s'exécute avec ses droits, sans demande de permission. Pas de shell interactif ni de pty (n°77 reste exclu) : une commande à la fois, non interactive.
+- Fichiers communs aux deux tâches : `src/renderer/src/App.tsx`, `src/shared/ipc.ts`, `src/preload/index.ts`, `src/main/index.ts` ; travailler en deux worktrees puis fusionner comme pour steer/épingles. Versions : renommage `1.4.0`, shell `1.5.0` (ordre de fusion = ordre des releases ; bump seulement à la fusion).
+- Vérif : `npm test`, `npm run typecheck`, `npm run lint`, e2e Playwright, test réel haiku pour le shell.
+
+### Tâches
+- [ ] **R1. Renommer par double-clic et clic droit** (1.4.0) : double-clic sur le titre dans la barre latérale et dans l'en-tête du chat ; menu contextuel sur une ligne de session (Renommer, Épingler/Désépingler, Archiver/Désarchiver ; désactivé comme aujourd'hui si la session est tenue par le terminal). Vérif : tests unitaires, e2e `palette.spec.ts` étendu, capture.
+- [ ] **H1. Spike shell** (préalable à H2, jetable dans `spikes/`) : mesurer comment le CLI stocke `!cmd` (JSONL), ce que voit le modèle, et si on peut injecter commande + sortie via le SDK sans tour modèle ; `RESULTAT.md` avec le verdict et le mécanisme retenu.
+- [ ] **H2. Mode `!commande`** (1.5.0) : détection `!` dans `ComposerBar` (aide visuelle : bouton/étiquette « shell »), service d'exécution dans le main (cwd de la session, délai, troncature, arrêt par Stop), affichage via l'item `command` existant, contexte visible de Claude selon H1, non disponible sur une session tenue par le terminal. Vérif : tests unitaires du service (faux `spawn`), test réel haiku (Claude cite la sortie de la commande au tour suivant), e2e, capture.
+- [ ] **F. Fusion et releases** : cherry-pick R1 puis H2 sur `main`, docs (inventaire, LESSONS), bumps 1.4.0 / 1.5.0, push (la GitHub Action publie).
+
+---
+
+## Plan terminé — Steer (1.2.0) et Épingles (1.3.0), en parallèle (7 déc. 2026)
 
 ### Objectif
 Deux fonctions v2 indépendantes, développées en parallèle dans deux worktrees puis fusionnées : **steer** (n°39, envoyer un message à Claude pendant un tour) et **épingles** (n°13, sessions épinglées en tête de liste).
