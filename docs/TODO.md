@@ -26,8 +26,8 @@ Deux fonctions v2 indépendantes, développées en parallèle dans deux worktree
 
 ### Tâches
 - [x] **S1. Steer** (1.2.0 ; testé par Noah, « fonctionne parfaitement ») : `Run.steer()`, canal IPC `steerPrompt` (ou drapeau `steer` de `SendRequest`), gestion du 2ᵉ message en vol (`pendingPrompt`/`seenUuids`), affichage sans doublon, bouton + ⌘↵ dans `ComposerBar`. Vérif : tests unitaires `steer.test.ts` + `prompt.test.ts`, test réel `runner.real.test.ts` (haiku). *Fait : `priority:'next'` (et non `'now'`, qui interrompt l'outil : « Command was aborted ») ; drapeau `SendRequest.steer`, pas de nouveau canal IPC. Restes : images et `@fichier` dans un steer non vérifiés en réel ; pas d'e2e Electron (seulement test réel + bac à sable) ; course rare si le tour finit juste avant l'arrivée du steer ; deux boutons « envoi » de même teinte ; `fakeQuery` dupliqué entre `steer.test.ts` et `clear.test.ts`.*
-- [ ] **P1. Épingles** (branche `feat/pins`, 1.3.0) : `prefs.ts` (liste d'ids épinglés), section « Épinglées » en tête de `SessionsSidebar`, action ⌘K « Épingler / Désépingler la session » + bouton au survol, l'épingle suit `/clear` (id de session qui change). Vérif : tests `sessions.test.ts`, e2e `palette.spec.ts` étendu, capture.
-- [ ] **F. Fusion et releases** : fusionner S1 puis P1, résoudre `ipc.ts`/`preload`/`main`/`App.tsx`, cocher 13 et 39 dans l'inventaire, tout revérifier, puis bump 1.2.0 → release, bump 1.3.0 → release.
+- [x] **P1. Épingles** (1.3.0 ; testé par Noah, « fonctionne parfaitement ») : `prefs.ts` (liste d'ids épinglés), section « Épinglées » en tête de `SessionsSidebar`, action ⌘K « Épingler / Désépingler la session » + bouton au survol, l'épingle suit `/clear` (id de session qui change). Vérif : tests `pins.test.ts`, e2e `palette.spec.ts` étendu, capture. *Fait : `pins.ts` (+ hook `usePins`, clé `wally.pinned`). Restes : une session archivée épinglée n'apparaît en tête nulle part (vue Archivées sans section) ; l'épingle ne suit pas un `/clear` tapé au terminal ni un fork ; suivi de `/clear` seulement en test unitaire (ajouter l'épinglage à `tests/e2e/clear.real.spec.ts`) ; pas de nettoyage des ids orphelins (voulu : la liste peut être incomplète au lancement).*
+- [x] **F. Fusion et releases** (steer 1.2.0 publié, épingles 1.3.0 ; release par GitHub Action) : fusionner S1 puis P1, résoudre `ipc.ts`/`preload`/`main`/`App.tsx`, cocher 13 et 39 dans l'inventaire, tout revérifier, puis bump 1.2.0 → release, bump 1.3.0 → release.
 
 ---
 
@@ -312,6 +312,7 @@ voient à l'usage inclus. Rythme : lots en parallèle par zone de fichiers, une 
 
 ## Fait
 
+- [x] **Steer (1.2.0) et Épingles (1.3.0)** : ⌘↵ glisse un message dans le tour en cours ; sessions épinglées en tête de liste ; release automatique par GitHub Action — 7 déc. 2026 (restes dans le plan « Steer et Épingles »)
 - [x] **Mise à jour automatique de Wally** : release GitHub par script, détection, téléchargement + remplacement de l'app, IPC + planification, bannière / ⌘K / Réglages — 6 déc. 2026 (Review ci-dessous)
 - [x] **`/clear` dans la barre de prompt garde l'onglet** : le run adopte le nouvel id de session, l'onglet le suit, la nouvelle session reprend le titre de l'ancienne qui part aux archives — 4 déc. 2026 (Review en fin de fichier)
 - [x] **Linky dans Wally** : publier, mettre à jour et retirer une page depuis la colonne Fichiers, les liens du chat, les onglets et ⌘K ; CLI `linky --json` — 3 déc. 2026 (Review ci-dessous, plan détaillé en fin de fichier)

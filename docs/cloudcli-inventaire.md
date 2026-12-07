@@ -18,7 +18,7 @@ Source : code de `~/claudecodeui` (v1.37.10+) et changelog jusqu'à v1.37.11, an
 - [ ] 10 Créer un projet : dossier existant, nouveau dossier ou clone GitHub
 - [ ] 11 Renommer une session (double-clic)
 - [ ] 12 Archiver / supprimer une session, sélection multiple
-- [ ] 13 Épingler des sessions
+- [x] 13 Épingler des sessions
 - [ ] 14 Forker une session (« repartir d'ici » sur un message), forks affichés en arbre
 - [ ] 15 Copier l'ID de session
 - [ ] 16 Barre redimensionnable / repliable, projets dépliés mémorisés, tri
