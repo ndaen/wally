@@ -439,3 +439,15 @@ Le premier test réel du steer passait aussi si le message était exécuté en 2
 Un agent a écrit un menu contextuel React (~130 lignes) alors que `window.wally.popupMenu` existe et sert tous les autres clics droits (review). **Règle** : avant d'ajouter un composant d'interface générique (menu, modal, infobulle), chercher son équivalent déjà dans l'app ; et ne jamais passer une fonction fléchée créée au rendu à un composant mémoïsé (callback stable `useCallback`).
 
 *7 déc. 2026*
+
+### Mode shell : les `result ""` muets d'un `shouldQuery:false` doivent être absorbés par le Run
+Chaque `!cmd` génère deux `result ""` (`num_turns:0`, sans `assistant`). **Règle** : le `Run` ne doit y voir ni tour, ni notification, ni jetons ; l'état de reconnaissance (`turnSawOutput`) se remet à zéro à chaque fin de tour, sinon le `result ""` d'un `/clear` est avalé et le tour reste `running` à vie. Un test réel ne voit pas ce défaut (la fin de tour fantôme survient quand le run est déjà idle) : le test unitaire sur la séquence tour → `!cmd` → `/clear` est indispensable.
+
+### Tuer une commande : tester avec de vrais processus, et prévoir l'orphelin
+Un faux `spawn` (`pid: undefined`) n'exerce jamais `process.kill(-pid)`. Un processus qui quitte le groupe (`setsid`, `ssh -fN`) garde les tubes ouverts et bloque la promesse. **Règle** : résoudre après un dernier délai en détruisant stdout/stderr ; tester avec `sleep`/`perl setsid` réels. Un regex `[^
+]*` sans ancre est quadratique : ancrer (`^…` en mode `m`) avant de nettoyer une sortie de 30 000 caractères dans le processus principal.
+
+### Un test réel qui passe ne prouve pas la bonne chose si le jeton est dans la commande
+Le test du mode shell construit le jeton dans la sortie (`ZEBR$(echo E)`) pour que Claude ne puisse pas le lire dans la commande elle-même. **Règle** : dans un test réel de contexte, le jeton ne doit apparaître que dans la sortie attendue.
+
+*7 déc. 2026*

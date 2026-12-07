@@ -1,7 +1,7 @@
 {
   "name": "wally",
   "productName": "Wally",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "description": "A Mac app for your Claude Code sessions: the same sessions as the terminal, readable, with files in tabs and live subagents.",
   "license": "MIT",

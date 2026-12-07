@@ -5,11 +5,11 @@ Plan de la v1, tiré de `docs/spec.md` (les numéros entre parenthèses renvoien
 **Une phase ne commence que quand la précédente est prouvée en réel** (cf. LESSONS : la
 preuve d'un flux du SDK est une exécution réelle). Un commit par item ou groupe d'items cohérent.
 
-La v1 est livrée (voir « Fait »). Plan en cours : mode shell + renommage (juste dessous) ; steer + épingles terminés ; le plan « mise à jour automatique » est terminé (voir « Fait »).
+La v1 est livrée (voir « Fait »). Plans terminés : mode shell + renommage, steer + épingles ; le plan « mise à jour automatique » est terminé (voir « Fait »).
 
 ---
 
-## Plan en cours — Mode shell `!commande` et renommage par double-clic / clic droit (7 déc. 2026)
+## Plan terminé — Mode shell `!commande` et renommage par double-clic / clic droit (7 déc. 2026)
 
 ### Objectif
 Deux ajouts v2 : (1) taper `!commande` dans la barre de prompt exécute la commande dans le dossier de la session, la sortie s'affiche dans le chat et Claude la voit dans le contexte, comme au terminal ; (2) renommer une session par double-clic sur son titre et par un menu clic droit (Renommer, Épingler, Archiver).
@@ -24,8 +24,8 @@ Deux ajouts v2 : (1) taper `!commande` dans la barre de prompt exécute la comma
 ### Tâches
 - [x] **R1. Renommer par double-clic et clic droit** (1.4.0 ; testé par Noah : « c'est bon ») : double-clic sur le titre dans la barre latérale et dans l'en-tête du chat ; menu contextuel sur une ligne de session (Renommer, Épingler/Désépingler, Archiver/Désarchiver ; désactivé comme aujourd'hui si la session est tenue par le terminal). Vérif : tests unitaires, e2e `palette.spec.ts` étendu, capture. *Fait : menu clic droit = menu natif `window.wally.popupMenu` (pas de menu React : la review l'a refusé), `sessionMenuEntries`, `RenameInput` partagé avec l'en-tête du chat. Restes : cas « session tenue par le terminal » seulement en test unitaire (pas de fixture de registre) ; le clic ailleurs annule le renommage au lieu de le valider (comportement d'avant) ; clic droit absent sur le titre de l'en-tête.*
 - [x] **H1. Spike shell** (préalable à H2, jetable dans `spikes/`) : mesurer comment le CLI stocke `!cmd` (JSONL), ce que voit le modèle, et si on peut injecter commande + sortie via le SDK sans tour modèle ; `RESULTAT.md` avec le verdict et le mécanisme retenu.
-- [ ] **H2. Mode `!commande`** (1.5.0) : détection `!` dans `ComposerBar` (aide visuelle : bouton/étiquette « shell »), service d'exécution dans le main (cwd de la session, délai, troncature, arrêt par Stop), affichage via l'item `command` existant, contexte visible de Claude selon H1, non disponible sur une session tenue par le terminal. Vérif : tests unitaires du service (faux `spawn`), test réel haiku (Claude cite la sortie de la commande au tour suivant), e2e, capture.
-- [ ] **F. Fusion et releases** : cherry-pick R1 puis H2 sur `main`, docs (inventaire, LESSONS), bumps 1.4.0 / 1.5.0, push (la GitHub Action publie).
+- [x] **H2. Mode `!commande`** (1.5.0 ; testé par Noah : « c'est parfait » après deux retours — bordure colorée, historique ↑ filtré sur `!`) : détection `!` dans `ComposerBar` (aide visuelle : bouton/étiquette « shell »), service d'exécution dans le main (cwd de la session, délai, troncature, arrêt par Stop), affichage via l'item `command` existant, contexte visible de Claude selon H1, non disponible sur une session tenue par le terminal. Vérif : tests unitaires du service (faux `spawn`), test réel haiku (Claude cite la sortie de la commande au tour suivant), e2e, capture. *Fait : `shell.ts` (shell login `-l -c`, délai 120 s, plafond 30 000 car./flux, ANSI/balises neutralisés, jeton et `CLAUDE*` retirés), `Run.shell()` (2 messages `shouldQuery:false`, `result ""` muets absorbés), refus pendant un tour, prompt envoyé pendant la commande mis en file, e2e réel `shell.real.spec.ts`. Restes : SIGKILL du groupe à la fermeture de l'app (seul SIGTERM part) ; pas d'indicateur « en cours » sur l'item `!` ; plafond par flux (jusqu'à 60 000 au total) ; une commande qui se détache (`setsid`) échappe à Stop (le délai final libère la session mais pas le processus) ; `!!cmd` exécute `!cmd` ; pas d'échappement d'un prompt qui commence par `!` ; `quiet` pourrait inclure `quietResults === 0` ; factoriser avec `files/exec.ts`. Le test réel du runner ne détecte pas la régression « fin de tour fantôme » : seul le test unitaire de la séquence réelle la détecte, ne pas le supprimer.*
+- [x] **F. Fusion et releases** : cherry-pick R1 puis H2 sur `main`, docs (inventaire, LESSONS), bumps 1.4.0 / 1.5.0, push (la GitHub Action publie).
 
 ---
 
@@ -332,6 +332,7 @@ voient à l'usage inclus. Rythme : lots en parallèle par zone de fichiers, une 
 
 ## Fait
 
+- [x] **Renommage par double-clic / clic droit (1.4.0) et mode shell `!commande` (1.5.0)** — 7 déc. 2026 (restes dans le plan « Mode shell et renommage »)
 - [x] **Steer (1.2.0) et Épingles (1.3.0)** : ⌘↵ glisse un message dans le tour en cours ; sessions épinglées en tête de liste ; release automatique par GitHub Action — 7 déc. 2026 (restes dans le plan « Steer et Épingles »)
 - [x] **Mise à jour automatique de Wally** : release GitHub par script, détection, téléchargement + remplacement de l'app, IPC + planification, bannière / ⌘K / Réglages — 6 déc. 2026 (Review ci-dessous)
 - [x] **`/clear` dans la barre de prompt garde l'onglet** : le run adopte le nouvel id de session, l'onglet le suit, la nouvelle session reprend le titre de l'ancienne qui part aux archives — 4 déc. 2026 (Review en fin de fichier)
