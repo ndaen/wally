@@ -94,6 +94,10 @@ export function sendRequestArg(value: unknown): SendRequest {
     if (typeof o.steer !== 'boolean') throw new Error('Envoi invalide.')
     request.steer = o.steer
   }
+  if (o.shell !== undefined) {
+    if (typeof o.shell !== 'boolean') throw new Error('Envoi invalide.')
+    request.shell = o.shell
+  }
   if (o.cwd !== undefined) request.cwd = absolutePathArg(o.cwd)
   return request
 }

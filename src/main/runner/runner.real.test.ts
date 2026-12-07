@@ -7,14 +7,15 @@
  *
  * Couvre : nouvelle session (stream reçu, JSONL écrit, `pendingPrompt` puis `tail` élagués), une
  * permission (Write d'un fichier du projet) acceptée, la fermeture puis la reprise (nouveau
- * processus, même session), un Stop en plein streaming, la sonde du catalogue, et un steer (message glissé pendant
- * un `sleep` : pris en compte dans le même tour, outil non interrompu).
+ * processus, même session), un Stop en plein streaming, la sonde du catalogue, un steer (message glissé pendant
+ * un `sleep` : pris en compte dans le même tour, outil non interrompu) et le mode shell (`!commande` : aucun
+ * tour, JSONL comme au terminal, sortie citée par Claude au tour suivant, y compris après reprise).
  */
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { RunState } from '@shared/runner'
+import type { Attachment, RunState } from '@shared/runner'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { loadSdk } from '../sessions/sdk'
 import { SessionService } from '../sessions/service'
@@ -228,5 +229,116 @@ describe.skipIf(!REAL)('RunnerService avec le vrai Claude (haiku)', { timeout: 1
     )
     expect(aborted).toBe(false)
     await sessions.watchConversation(null)
+  })
+
+  it('mode shell : `!commande` sans tour modèle, sortie dans le JSONL, citée par Claude après reprise', async () => {
+    // Une session à part (le test se lance seul) : ses propres états.
+    const sid = randomUUID()
+    const mine: RunState[] = []
+    runner.on('runUpdated', (s) => {
+      if (s.sessionId === sid) mine.push(s)
+    })
+    const until = async (check: (s: RunState) => boolean, what: string, from = 0, timeoutMs = 90_000) => {
+      const start = Date.now()
+      for (;;) {
+        const found = mine.slice(from).find(check)
+        if (found) return found
+        if (Date.now() - start > timeoutMs)
+          throw new Error(`${what} : jamais vu (dernier : ${JSON.stringify(mine.at(-1)).slice(0, 2000)})`)
+        await new Promise((r) => setTimeout(r, 50))
+      }
+    }
+    const request = {
+      sessionId: sid,
+      attachments: [],
+      settings: { model: 'haiku', mode: 'default' } as const,
+    }
+    await sessions.watchConversation(sid).catch(() => {})
+    const token = `ZEBRE-${Math.floor(1000 + Math.random() * 9000)}`
+    // Le jeton n'est PAS dans le texte de la commande (`$(echo E)` le fabrique) : Claude ne peut le citer
+    // que s'il a vu la SORTIE.
+    const command = `echo ZEBR$(echo E)-${token.slice(-4)} && pwd`
+    await runner.sendPrompt({ ...request, text: command, shell: true, newSession: true, cwd: project })
+    const done = await until(
+      (s) => s.shells?.some((x) => !x.running && x.output?.includes(token)) === true,
+      'sortie de la commande',
+    )
+    expect(done.shells?.[0]?.output).toBe(`${token}\n${project}`)
+    // Aucun tour : ni phase running/waiting, ni jetons, ni erreur, avant comme après les `result ""` du CLI.
+    await new Promise((r) => setTimeout(r, 4000))
+    expect(mine.some((s) => s.phase === 'running' || s.phase === 'waiting')).toBe(false)
+    expect(mine.some((s) => s.turnStartedAt !== undefined || (s.outputTokens ?? 0) > 0)).toBe(false)
+    expect(mine.some((s) => s.error)).toBe(false)
+    expect(mine.at(-1)?.phase).toBe('idle')
+    // Le JSONL a les deux entrées, comme au terminal : l'item `command` porte la sortie.
+    const written = (await sessions.getConversation(sid))?.items ?? []
+    const item = written.find((i) => i.kind === 'command' && i.name === '!' && i.args === command)
+    expect(item).toMatchObject({ output: `${token}\n${project}` })
+    await until((s) => !s.shells, 'commande élaguée par la relecture', 0, 10_000)
+
+    // Reprise dans un nouveau processus : Claude voit encore la sortie (rejouée depuis le JSONL).
+    runner.closeAll()
+    await until((s) => s.phase === 'closed', 'fermeture')
+    const afterClose = mine.length
+    await runner.sendPrompt({
+      ...request,
+      text: 'Quelle valeur la commande ! a-t-elle affichée en premier ? Réponds avec cette valeur seule.',
+    })
+    const answered = await until((s) => s.phase === 'idle', 'fin du tour', afterClose)
+    expect(answered.error).toBeUndefined()
+    const reply = mine
+      .slice(afterClose)
+      .map((s) => texts(s).join(''))
+      .join(' ')
+    expect(reply).toContain(token)
+    await sessions.watchConversation(null)
+  })
+
+  it('tour → !commande → tour dans le MÊME processus : les result muets ne ferment aucun tour', async () => {
+    const sid = randomUUID()
+    const mine: RunState[] = []
+    runner.on('runUpdated', (s) => {
+      if (s.sessionId === sid) mine.push(s)
+    })
+    const until = async (check: (s: RunState) => boolean, what: string, from = 0, timeoutMs = 90_000) => {
+      const start = Date.now()
+      for (;;) {
+        const found = mine.slice(from).find(check)
+        if (found) return found
+        if (Date.now() - start > timeoutMs)
+          throw new Error(`${what} : jamais vu (dernier : ${JSON.stringify(mine.at(-1)).slice(0, 2000)})`)
+        await new Promise((r) => setTimeout(r, 50))
+      }
+    }
+    const base = {
+      sessionId: sid,
+      attachments: [] as Attachment[],
+      settings: { model: 'haiku', mode: 'default' } as const,
+    }
+    await runner.sendPrompt({
+      ...base,
+      text: 'Réponds exactement : PREMIER',
+      newSession: true,
+      cwd: project,
+    })
+    await until((s) => s.phase === 'idle' && texts(s).join('').includes('PREMIER'), 'premier tour')
+    const token = `ZEBRE-${Math.floor(1000 + Math.random() * 9000)}`
+    const afterFirst = mine.length
+    await runner.sendPrompt({ ...base, text: `echo ZEBR$(echo E)-${token.slice(-4)}`, shell: true })
+    await until((s) => s.shells?.some((x) => !x.running && x.output === token) === true, 'sortie', afterFirst)
+    await new Promise((r) => setTimeout(r, 4000))
+    // Aucune fin de tour fantôme : aucun état running/waiting, et le run est toujours le même (jamais fermé).
+    expect(mine.slice(afterFirst).some((s) => s.phase === 'running' || s.phase === 'waiting')).toBe(false)
+    expect(mine.slice(afterFirst).some((s) => s.phase === 'closed' || s.error)).toBe(false)
+    const afterShell = mine.length
+    await runner.sendPrompt({
+      ...base,
+      text: 'Quelle valeur la commande ! a-t-elle affichée ? Réponds avec cette valeur seule.',
+    })
+    // Le PREMIER état `idle` du tour doit déjà porter la réponse : un `result ""` muet pris pour une fin
+    // de tour le ferait apparaître vide, avant la réponse.
+    const idle = await until((s) => s.phase === 'idle', 'fin du second tour', afterShell)
+    expect(idle.error).toBeUndefined()
+    expect(texts(idle).join('')).toContain(token)
   })
 })

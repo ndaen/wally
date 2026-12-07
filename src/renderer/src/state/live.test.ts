@@ -71,6 +71,29 @@ describe('le direct fondu dans la conversation', () => {
     expect(result).toBe(written)
   })
 
+  it('une commande `!` s’affiche tout de suite, puis avec sa sortie, sans doublon avec le JSONL', () => {
+    const base = conversation([prompt('u1', 'Salut')])
+    const running = [{ uuid: 'c1', command: 'ls', running: true }]
+    expect(withLive(base, run({ phase: 'idle', shells: running }), where)?.items).toEqual([
+      prompt('u1', 'Salut'),
+      { kind: 'command', id: 'c1', name: '!', args: 'ls' },
+    ])
+    const done = [{ uuid: 'c1', command: 'ls', running: false, output: 'a.txt' }]
+    const shown = withLive(base, run({ phase: 'idle', shells: done }), where)
+    expect(shown?.items.at(-1)).toEqual({ kind: 'command', id: 'c1', name: '!', args: 'ls', output: 'a.txt' })
+    // Le JSONL a la commande sans sa sortie : la sortie du direct la complète, sans second item.
+    const half = conversation([prompt('u1', 'Salut'), { kind: 'command', id: 'c1', name: '!', args: 'ls' }])
+    const merged = withLive(half, run({ phase: 'idle', shells: done }), where)
+    expect(merged?.items).toHaveLength(2)
+    expect(merged?.items.at(-1)).toMatchObject({ id: 'c1', output: 'a.txt' })
+    // Le JSONL est complet : rien à ajouter.
+    const full = conversation([
+      prompt('u1', 'Salut'),
+      { kind: 'command', id: 'c1', name: '!', args: 'ls', output: 'a.txt' },
+    ])
+    expect(withLive(full, run({ phase: 'idle', shells: done }), where)).toBe(full)
+  })
+
   it('session neuve sans JSONL : une conversation construite à partir du run', () => {
     const live = withLive(
       null,

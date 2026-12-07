@@ -485,6 +485,11 @@ export function buildTranscript(entries: readonly TranscriptEntry[]): Transcript
     const bashInput = tagContent(text, 'bash-input')
     if (bashInput !== undefined) {
       push({ kind: 'command', ...base(entry), name: '!', args: bashInput.trim() })
+      // Entrée fusionnée (`input\nstdout` en une seule, `priority: 'later'`, spike H1) : la sortie suit.
+      const mergedOut = tagContent(text, 'bash-stdout')
+      const mergedErr = tagContent(text, 'bash-stderr')
+      if (mergedOut !== undefined || mergedErr !== undefined)
+        attachOutput(stripAnsi([mergedOut, mergedErr].filter(Boolean).join('\n')).trim(), entry, true)
       continue
     }
     const bashOut = tagContent(text, 'bash-stdout')

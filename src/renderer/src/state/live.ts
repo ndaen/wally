@@ -41,11 +41,26 @@ export function withLive(
     }
   }
 
+  // Commandes `!` : la commande tout de suite, sa sortie dès qu'elle est finie, jusqu'à ce que le JSONL l'ait.
+  const shells = (run.shells ?? []).flatMap((s) => {
+    const shown: TranscriptItem = {
+      kind: 'command',
+      id: s.uuid,
+      name: '!',
+      args: s.command,
+      ...(s.output ? { output: s.output } : {}),
+    }
+    const written = items.find((item) => item.id === s.uuid)
+    if (!written) return [shown]
+    return written.kind === 'command' && written.output === undefined && s.output ? [shown] : []
+  })
+
   const steers = (run.steered ?? []).filter((s) => !items.some((item) => item.id === s.uuid))
 
-  if (!pending && blocks.length === 0 && steers.length === 0) return conversation
+  if (!pending && blocks.length === 0 && steers.length === 0 && shells.length === 0) return conversation
 
-  const next = [...items]
+  const known = new Set(items.map((item) => item.id))
+  const next = items.map((item) => shells.find((s) => s.id === item.id) ?? item)
   if (pending) {
     next.push({ kind: 'prompt', id: pending.uuid, text: pending.text, images: pending.images })
   }
@@ -60,6 +75,7 @@ export function withLive(
   }
   // Messages glissés dans le tour (steer) : après ce que Claude a déjà écrit, avant la suite.
   for (const s of steers) next.push({ kind: 'prompt', id: s.uuid, text: s.text, images: s.images })
+  for (const s of shells) if (!known.has(s.id)) next.push(s)
   return { ...base, items: next }
 }
 

@@ -63,6 +63,28 @@ const SCENARIOS: Scenario[] = [
     draft: 'Regarde @src/midd',
     settings: { model: 'sonnet', effort: 'medium', mode: 'acceptEdits' },
   },
+  {
+    id: 'shell',
+    group: 'Barre',
+    label: 'Mode shell (!commande)',
+    draft: '!git status --short',
+    run: () => D.baseRun({ context: D.CONTEXT_OK }),
+  },
+  {
+    id: 'shell-tour',
+    group: 'Tour',
+    label: 'Mode shell refusé pendant un tour',
+    draft: '!ls -la',
+    live: true,
+    run: () =>
+      D.baseRun({
+        phase: 'running',
+        turnStartedAt: startedAgo(12_000),
+        activity: { kind: 'tool', toolName: 'Bash' },
+        outputTokens: 1234,
+        context: D.CONTEXT_OK,
+      }),
+  },
   { id: 'pieces', group: 'Barre', label: 'Pièces jointes', draft: 'Que penses-tu de ces maquettes ?' },
   {
     id: 'chargement',
@@ -300,11 +322,30 @@ function Stage({ scenario }: { scenario: Scenario }) {
     return () => clearInterval(timer)
   }, [live, scenario.live])
 
-  const onSend = (text: string, attachments: Attachment[], steer?: boolean) => {
+  const onSend = (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) => {
     const kinds = attachments.map((a) =>
       a.kind === 'image' ? `image ${a.name} (${a.data.length} car.)` : a.path,
     )
-    note(`onSend(${JSON.stringify(text)}, [${kinds.join(', ')}]${steer ? ', steer' : ''})`)
+    note(
+      `onSend(${JSON.stringify(text)}, [${kinds.join(', ')}]${steer ? ', steer' : ''}${shell ? ', shell' : ''})`,
+    )
+    if (shell) {
+      // Comme le vrai run : la commande apparaît, puis sa sortie ; aucun tour ne démarre.
+      const uuid = `sh${Date.now()}`
+      prompts.current = [`!${text}`, ...prompts.current]
+      setRun((r) => ({
+        ...(r ?? D.baseRun()),
+        shells: [{ uuid, command: text, running: true }],
+      }))
+      setTimeout(
+        () =>
+          setRun((r) =>
+            r ? { ...r, shells: [{ uuid, command: text, running: false, output: 'ZEBRE-0000' }] } : r,
+          ),
+        600,
+      )
+      return
+    }
     prompts.current = [text, ...prompts.current]
     setRun((r) => {
       if (r && isTurnActive(r.phase) && steer) return r // glissé dans le tour : rien en file

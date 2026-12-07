@@ -13,6 +13,15 @@ export interface HistoryNav {
 export const HISTORY_START: HistoryNav = { index: -1, draft: '' }
 
 /**
+ * Mode shell : un brouillon qui commence par `!` ne rappelle que les commandes shell qui commencent par
+ * ce texte (`!` seul : toutes). Sinon, tout l'historique. Le filtre est celui du brouillon mis de côté :
+ * il reste fixe pendant la navigation, même si le texte rappelé change.
+ */
+export function filterHistory(history: readonly string[], draft: string): readonly string[] {
+  return draft.startsWith('!') ? history.filter((h) => h.startsWith(draft)) : history
+}
+
+/**
  * Un pas dans l'historique ; `null` s'il n'y a rien de ce côté (la touche garde alors son effet
  * normal). `history` : le plus récent d'abord.
  */
@@ -22,6 +31,9 @@ export function stepHistory(
   current: string,
   direction: 'up' | 'down',
 ): { nav: HistoryNav; text: string } | null {
+  // L'index vaut dans l'historique filtré par le brouillon (celui du texte tapé, ou mis de côté).
+  const all = history
+  history = filterHistory(all, nav.index === -1 ? current : nav.draft)
   if (direction === 'up') {
     const index = nav.index + 1
     const text = history[index]

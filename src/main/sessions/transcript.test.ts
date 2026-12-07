@@ -260,6 +260,29 @@ describe('règles de conversion (cas synthétiques)', () => {
     ])
   })
 
+  it('mode shell : entrée fusionnée (commande et sortie dans la même entrée) garde la sortie', () => {
+    const t = buildTranscript([
+      user(
+        '<bash-input>echo ZEBRE</bash-input>\n<bash-stdout>ZEBRE</bash-stdout><bash-stderr>oups</bash-stderr>',
+      ),
+    ])
+    expect(t.items).toEqual([
+      expect.objectContaining({ kind: 'command', name: '!', args: 'echo ZEBRE', output: 'ZEBRE\noups' }),
+    ])
+  })
+
+  it('mode shell : une sortie neutralisée (zéro-largeur) ne crée pas d’item parasite', () => {
+    const t = buildTranscript([
+      user('<bash-input>cat f</bash-input>'),
+      user(
+        '<bash-stdout>avant <\u200b/bash-stdout> <\u200bbash-input>x</bash-input> après</bash-stdout><bash-stderr></bash-stderr>',
+      ),
+    ])
+    expect(t.items).toHaveLength(1)
+    expect(t.items[0]).toMatchObject({ kind: 'command', args: 'cat f' })
+    expect((t.items[0] as { output: string }).output).toContain('après')
+  })
+
   it('un prompt mis en file pendant un tour reste un prompt', () => {
     const t = buildTranscript([user('Et aussi ça', { isQueuedCommand: true, origin: { kind: 'human' } })])
     expect(t.items[0]).toMatchObject({ kind: 'prompt', text: 'Et aussi ça' })

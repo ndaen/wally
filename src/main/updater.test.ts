@@ -477,6 +477,9 @@ describe('countActiveRuns', () => {
       countActiveRuns([runState({ phase: 'running' }), runState({ phase: 'starting' }), runState({})]),
     ).toBe(2)
     expect(countActiveRuns([runState({ queue: [{}] })])).toBe(1)
+    // Une commande `!` en cours compte aussi (un `!npm test` ne doit pas être coupé sans confirmation).
+    expect(countActiveRuns([runState({ shells: [{ running: true }] })])).toBe(1)
+    expect(countActiveRuns([runState({ shells: [{ running: false }] })])).toBe(0)
   })
 })
 

@@ -139,7 +139,7 @@ function CompactionItem({ item }: { item: Item<'compaction'> }) {
 
 /** Commande slash tapée par l'utilisateur : pastille, arguments, sortie repliée si longue. */
 function CommandItem({ item }: { item: Item<'command'> }) {
-  const name = item.name.startsWith('/') ? item.name : `/${item.name}`
+  const name = item.name.startsWith('/') || item.name === '!' ? item.name : `/${item.name}`
   const output = useMemo(() => (item.output ? stripAnsi(item.output).trimEnd() : ''), [item.output])
   return (
     <div className="flex gap-3.5">

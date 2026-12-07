@@ -16,6 +16,7 @@ import type {
   RunState,
   SendRequest,
 } from '@shared/runner'
+import { runShellCommand, type ShellFn } from '../shell'
 import { type CatalogSdk, type InitInfo, probeInit, readDefaults, toCatalog } from './catalog'
 import { buildPrompt, runnerEnv } from './prompt'
 import { Run } from './run'
@@ -54,6 +55,8 @@ export interface RunnerServiceOptions {
   catalogTtlMs?: number
   probeTimeoutMs?: number
   newUuid?: () => string
+  /** Exécute une commande `!` (défaut : le shell de l'utilisateur, `src/main/shell.ts`). */
+  shell?: ShellFn
 }
 
 type Events = { runUpdated: [state: RunState] }
@@ -104,10 +107,28 @@ export class RunnerService extends EventEmitter<Events> {
 
   async sendPrompt(request: SendRequest): Promise<void> {
     if (!request.text.trim() && request.attachments.length === 0) throw new Error('Le message est vide.')
+    if (request.shell) return this.sendShell(request)
     const run = await this.runFor(request)
     const prompt = buildPrompt(request, (this.options.newUuid ?? randomUUID)())
     if (request.steer) run.steer(prompt)
     else run.send(prompt)
+  }
+
+  /**
+   * Mode shell : `request.text` est la commande (sans le `!`). Hors tour seulement ; sur une session tenue
+   * par le terminal, `runFor` refuse comme pour un prompt. Sans run vivant, un processus démarre (aucun appel à l'API).
+   */
+  private async sendShell(request: SendRequest): Promise<void> {
+    const command = request.text.trim()
+    if (!command) throw new Error('La commande est vide.')
+    if (request.attachments.length > 0 || request.steer)
+      throw new Error('Le mode shell n’accepte ni pièce jointe ni steer.')
+    const run = await this.runFor(request)
+    const newUuid = this.options.newUuid ?? randomUUID
+    const exec =
+      this.options.shell ??
+      ((c, o) => runShellCommand(c, { cwd: o.cwd, ...(o.signal ? { signal: o.signal } : {}) }))
+    await run.shell(command, [newUuid(), newUuid()], exec)
   }
 
   /** Le run de la session : celui qui vit, celui qui démarre, ou un nouveau. */

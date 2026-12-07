@@ -67,6 +67,14 @@ export type Attachment =
   /** Autre fichier : mentionné dans le texte (`@chemin`), le CLI le lit lui-même. Chemin absolu. */
   | { kind: 'file'; path: string }
 
+/** Une commande `!` : sa sortie arrive quand elle est finie (`running: false`). */
+export interface ShellEntry {
+  uuid: string
+  command: string
+  running: boolean
+  output?: string
+}
+
 export interface SendRequest {
   /** Session existante, ou nouvelle session (UUID tiré par la fenêtre, `newSession: true`). */
   sessionId: string
@@ -78,6 +86,8 @@ export interface SendRequest {
   settings: RunSettings
   /** Pendant un tour : glisser le message dans ce tour (steer, ⌘↵) au lieu de le mettre en file. */
   steer?: boolean
+  /** Mode shell (`!commande`) : `text` est la commande, exécutée dans le dossier de la session, hors tour. */
+  shell?: boolean
 }
 
 // ─── Demandes de Claude (au-dessus de la barre) ────────────────────────────
@@ -249,6 +259,8 @@ export interface RunState {
   pendingPrompt?: { uuid: string; text: string; images: ImageRef[] }
   /** Messages glissés dans le tour en cours (steer), tant que le JSONL ne les contient pas. */
   steered?: { uuid: string; text: string; images: ImageRef[] }[]
+  /** Commandes shell (`!cmd`) en cours ou pas encore dans le JSONL (`uuid` = celui de l'entrée `bash-input`). */
+  shells?: ShellEntry[]
   /** Réponse en cours d'arrivée. */
   tail: LiveMessage[]
   context?: ContextUsage

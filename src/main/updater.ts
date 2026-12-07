@@ -364,6 +364,7 @@ export function countActiveRuns(runs: RunState[]): number {
       r.phase === 'running' ||
       r.phase === 'waiting' ||
       r.queue.length > 0 ||
+      r.shells?.some((s) => s.running) === true ||
       r.tasks.some((t) => t.status === 'running'),
   ).length
 }

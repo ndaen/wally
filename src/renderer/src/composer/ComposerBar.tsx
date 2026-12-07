@@ -10,6 +10,7 @@ import {
   PencilLine,
   Plus,
   Square,
+  SquareTerminal,
   X,
   Zap,
 } from 'lucide-react'
@@ -59,7 +60,8 @@ export interface ComposerBarProps {
   settings: RunSettings
   onSettingsChange: (next: RunSettings) => void
   run: RunState | undefined
-  onSend: (text: string, attachments: Attachment[], steer?: boolean) => void
+  /** `shell` : mode `!commande`, `text` est alors la commande sans le `!`. */
+  onSend: (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) => void
   onStop: () => void
   searchFiles: (query: string) => Promise<string[]>
   pathForFile: (file: File) => string
@@ -104,6 +106,7 @@ export function ComposerBar({
   const locked = lockedReason !== undefined
   const busy = isTurnActive(run?.phase)
   const listId = useId()
+  const shellHintId = useId()
 
   const [text, setText] = useState(() => loadDraft(draftKey))
   /** Position du curseur quand la saisie a le focus et rien de sélectionné ; sinon `null`. */
@@ -252,15 +255,38 @@ export function ComposerBar({
     syncCaret(e.target)
   }
 
-  const canSend = !locked && reading === 0 && (text.trim() !== '' || chips.length > 0)
+  // Mode shell : un `!` en tête. La commande s'exécute entre deux tours seulement (pas pendant un tour,
+  // une demande ou avec une file d'attente), sans pièce jointe ; une seule à la fois.
+  const shell = shellInput(text)
+  const shellRunning = run?.shells?.some((s) => s.running) === true
+  const shellRefusal = !shell
+    ? null
+    : shellRunning
+      ? 'Une commande est déjà en cours : attends qu’elle finisse ou arrête-la.'
+      : run?.phase === 'running' ||
+          run?.phase === 'waiting' ||
+          (run?.phase === 'starting' && run.pendingPrompt !== undefined) ||
+          (run?.queue.length ?? 0) > 0
+        ? 'Le mode shell n’est disponible qu’entre deux tours : attends que Claude ait fini (ou arrête-le).'
+        : chips.length > 0
+          ? 'Le mode shell n’accepte pas de pièce jointe : retire-la ou enlève le « ! ».'
+          : null
+  // Un tour, ou une commande `!` en cours : un prompt ordinaire attend en file.
+  const queueing = busy || shellRunning
+  const canSend =
+    !locked &&
+    reading === 0 &&
+    (shell ? shell.command !== '' && shellRefusal === null : text.trim() !== '' || chips.length > 0)
 
   const send = (steer = false) => {
     if (!canSend) return
-    onSend(
-      text.trim(),
-      chips.map((c) => c.attachment),
-      steer,
-    )
+    if (shell) onSend(shell.command, [], false, true)
+    else
+      onSend(
+        text.trim(),
+        chips.map((c) => c.attachment),
+        steer,
+      )
     replaceText('', 0)
     setChips([])
     setNav(HISTORY_START)
@@ -317,10 +343,10 @@ export function ComposerBar({
     // ⌘↵ pendant un tour : steer (le message entre dans le tour en cours) ; hors tour, un envoi ordinaire.
     if (e.key === 'Enter' && e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey) {
       e.preventDefault()
-      send(busy)
+      send(busy && !shell)
       return
     }
-    if (e.key === 'Escape' && busy) {
+    if (e.key === 'Escape' && (busy || shellRunning)) {
       e.preventDefault()
       onStop()
       return
@@ -412,18 +438,20 @@ export function ComposerBar({
 
   const placeholder = locked
     ? lockedReason || 'Envoi impossible pour cette session.'
-    : run?.phase === 'waiting'
-      ? 'Claude attend ta réponse ci-dessus. ↵ met un message en file, ⌘↵ le glisse dans le tour.'
-      : busy
-        ? 'Claude travaille : ↵ met ton message en file, ⌘↵ le glisse dans le tour.'
-        : 'Demande quelque chose à Claude…'
+    : shellRunning
+      ? 'Commande en cours… (Échap pour l’arrêter)'
+      : run?.phase === 'waiting'
+        ? 'Claude attend ta réponse ci-dessus. ↵ met un message en file, ⌘↵ le glisse dans le tour.'
+        : busy
+          ? 'Claude travaille : ↵ met ton message en file, ⌘↵ le glisse dans le tour.'
+          : 'Demande quelque chose à Claude… (« ! » pour lancer une commande shell)'
 
   return (
     <div
       {...dropHandlers}
       className={cx(
         'relative @container w-full rounded-[9px] border bg-raised px-3 pt-3 pb-2 shadow-[0_10px_30px_rgba(0,0,0,0.27),inset_0_1px_0_rgba(255,255,255,0.02)]',
-        dragging ? 'border-accent' : 'border-line-strong',
+        dragging || shell ? 'border-accent' : 'border-line-strong',
         locked && 'opacity-60',
       )}
     >
@@ -461,6 +489,20 @@ export function ComposerBar({
         </ul>
       )}
 
+      {shell && (
+        <p
+          id={shellHintId}
+          data-testid="shell-mode"
+          className="mb-1.5 flex items-center gap-1.5 text-[11.5px] text-accent-ink"
+        >
+          <SquareTerminal size={13} strokeWidth={1.75} aria-hidden />
+          <span className="rounded border border-accent-line bg-accent-bg px-1 font-medium">Shell</span>
+          <span className="text-ink-muted">
+            ↵ exécute la commande dans le dossier du projet ; Claude en verra la sortie.
+          </span>
+        </p>
+      )}
+
       <textarea
         ref={inputRef}
         rows={2}
@@ -468,6 +510,7 @@ export function ComposerBar({
         disabled={locked}
         placeholder={placeholder}
         aria-label="Message pour Claude"
+        aria-describedby={shell ? shellHintId : undefined}
         role="combobox"
         aria-autocomplete="list"
         aria-haspopup="listbox"
@@ -481,12 +524,15 @@ export function ComposerBar({
         onBlur={() => setCaret(null)}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
-        className="block max-h-[40vh] w-full resize-none overflow-y-auto bg-transparent text-[13.5px] leading-relaxed text-[#e1e2e5] outline-none placeholder:text-ink-muted disabled:cursor-not-allowed"
+        className={cx(
+          'block max-h-[40vh] w-full resize-none overflow-y-auto bg-transparent text-[13.5px] leading-relaxed text-[#e1e2e5] outline-none placeholder:text-ink-muted disabled:cursor-not-allowed',
+          shell && 'font-mono text-[13px]',
+        )}
       />
 
-      {(notice || reading > 0) && (
+      {(notice || reading > 0 || shellRefusal) && (
         <p role="status" className="mt-1 text-[11.5px] text-ink-muted">
-          {reading > 0 ? 'Préparation de l’image…' : notice}
+          {reading > 0 ? 'Préparation de l’image…' : (shellRefusal ?? notice)}
         </p>
       )}
 
@@ -569,30 +615,43 @@ export function ComposerBar({
 
         <div className="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
           {run && <ContextGauge context={run.context} rateLimits={run.rateLimits} />}
-          {busy && (
+          {(busy || shellRunning) && (
             <BarButton label="Arrêter (Échap)" tone="stop" onClick={onStop}>
               <Square size={11} strokeWidth={2.5} fill="currentColor" />
             </BarButton>
           )}
-          {busy && canSend && (
+          {busy && canSend && !shell && (
             <BarButton label="Glisser dans le tour en cours (⌘↵)" tone="send" onClick={() => send(true)}>
               <CornerDownRight size={14} strokeWidth={2} />
             </BarButton>
           )}
-          {(!busy || canSend) && (
+          {(!queueing || canSend) && (
             <BarButton
-              label={busy ? 'Mettre en file d’attente (↵)' : 'Envoyer (↵)'}
+              label={
+                shell ? 'Exécuter la commande (↵)' : queueing ? 'Mettre en file d’attente (↵)' : 'Envoyer (↵)'
+              }
               tone="send"
               disabled={!canSend}
               onClick={() => send()}
             >
-              {busy ? <ListEnd size={14} strokeWidth={2} /> : <ArrowUp size={15} strokeWidth={2} />}
+              {shell ? (
+                <SquareTerminal size={14} strokeWidth={2} />
+              ) : queueing ? (
+                <ListEnd size={14} strokeWidth={2} />
+              ) : (
+                <ArrowUp size={15} strokeWidth={2} />
+              )}
             </BarButton>
           )}
         </div>
       </div>
     </div>
   )
+}
+
+/** Mode shell : un `!` en première position ; la commande est ce qui suit. `null` si ce n'est pas un `!`. */
+export function shellInput(text: string): { command: string } | null {
+  return text.startsWith('!') ? { command: text.slice(1).trim() } : null
 }
 
 function FileRowLabel({ path }: { path: string }) {

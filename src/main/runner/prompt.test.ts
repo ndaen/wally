@@ -110,6 +110,9 @@ describe('arguments venus de la fenêtre', () => {
     const base = { sessionId: UUID, text: 'x', attachments: [], settings: {} }
     expect(sendRequestArg({ ...base, steer: true }).steer).toBe(true)
     expect('steer' in sendRequestArg(base)).toBe(false)
+    expect(sendRequestArg({ ...base, shell: true }).shell).toBe(true)
+    expect('shell' in sendRequestArg(base)).toBe(false)
+    expect(() => sendRequestArg({ ...base, shell: 'oui' })).toThrow()
     expect(() => sendRequestArg({ ...base, steer: 'oui' })).toThrow()
   })
 

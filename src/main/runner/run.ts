@@ -12,7 +12,9 @@
  * - Stop (`interrupt()`) pendant une permission : le SDK annule le signal de `canUseTool` (≈ 10 ms),
  *   le CLI écrit le refus puis « [Request interrupted…] » et rend un `result` d'erreur
  *   (`terminal_reason: aborted_tools`) qui n'est pas une erreur à montrer ;
- * - le CLI peut relancer seul un tour (fin d'un agent de fond, LESSONS) : `running` hors tour.
+ * - le CLI peut relancer seul un tour (fin d'un agent de fond, LESSONS) : `running` hors tour ;
+ * - un message `shouldQuery: false` (mode shell `!cmd`, spike H1) rend `system/init` puis `result ""`
+ *   (`num_turns: 0`, aucun `assistant`) : ce n'est pas un tour de Claude, voir `quietResults`.
  * Jamais de SIGKILL : `close()` du SDK (SIGTERM après 2 s si besoin, spike H5).
  */
 import { existsSync } from 'node:fs'
@@ -35,7 +37,9 @@ import type {
   RunPhase,
   RunSettings,
   RunState,
+  ShellEntry,
 } from '@shared/runner'
+import { type ShellFn, shellDisplay, shellMessages } from '../shell'
 import { LiveTail } from './live'
 import type { OutgoingPrompt } from './prompt'
 import { ABANDONED, buildRequest, type PermissionCall, toPermissionResult } from './requests'
@@ -203,6 +207,16 @@ export class Run {
   private activity: Activity | undefined
   private pendingPrompt: OutgoingPrompt['pending'] | undefined
   private queue: { id: string; prompt: OutgoingPrompt }[] = []
+  /** Commandes `!` (en cours, ou finies et pas encore relues dans le JSONL). */
+  private shells: ShellEntry[] = []
+  /** Arrêt de la commande `!` en cours (Stop). */
+  private shellAbort: AbortController | null = null
+  /** `result ""` à attendre pour des messages `shouldQuery: false` déjà poussés (2 par `!cmd`). */
+  private quietResults = 0
+  /** Messages d'une commande `!` finie pendant un tour : poussés à la fin de ce tour. */
+  private deferredShell: SDKUserMessage[] = []
+  /** Le tour courant a déjà montré du stream ou un message `assistant` : un `result` vide n'est alors pas muet. */
+  private turnSawOutput = false
   /** Messages glissés dans le tour (steer) que le JSONL ne contient pas encore. */
   private steered: OutgoingPrompt['pending'][] = []
   /** Demandes en attente, dans l'ordre d'arrivée. */
@@ -215,6 +229,8 @@ export class Run {
   /** Ce que la dernière conversation relue contient déjà (élagage de `tail` et `pendingPrompt`). */
   private written: Record<string, number> = {}
   private writtenIds = new Set<string>()
+  /** Commandes `!` que le JSONL contient déjà (`true` : avec leur sortie). */
+  private writtenShells = new Map<string, boolean>()
   private stderrTail: string[] = []
   private isClosing = false
   private closed = false
@@ -271,6 +287,7 @@ export class Run {
       !this.turnActive &&
       this.requests.size === 0 &&
       this.queue.length === 0 &&
+      this.shellAbort === null &&
       runningBackground(this.tasks) === 0
     )
   }
@@ -285,7 +302,7 @@ export class Run {
   /** Envoie le prompt, ou le met en file d'attente pendant un tour (spec 38). */
   send(prompt: OutgoingPrompt): void {
     if (this.isClosing) throw new Error('Cette session vient de se fermer : renvoie le message.')
-    if (this.turnActive || this.queue.length > 0) {
+    if (this.turnActive || this.queue.length > 0 || this.shellAbort) {
       this.queue.push({ id: `q${++this.queueSeq}`, prompt })
       this.changed(true)
       return
@@ -311,6 +328,73 @@ export class Run {
     this.changed(true)
   }
 
+  /**
+   * Mode shell (`!commande`) : exécute la commande (`exec`, dans le dossier de la session) puis envoie au
+   * CLI DEUX messages `shouldQuery: false` (`<bash-input>`, `<bash-stdout>…`) : le CLI les écrit dans le JSONL
+   * comme au terminal et Claude les voit au tour suivant, sans qu'aucun tour ne parte. Refusé pendant un
+   * tour, une demande ou avec une file d'attente (décision de Noah : pas de `priority`, rien n'est mêlé au
+   * tour). Rend la main quand la commande est finie.
+   */
+  async shell(command: string, ids: readonly [string, string], exec: ShellFn): Promise<void> {
+    if (this.isClosing) throw new Error('Cette session vient de se fermer : renvoie la commande.')
+    if (this.turnActive || this.requests.size > 0 || this.queue.length > 0)
+      throw new Error(
+        'Le mode shell n’est disponible qu’entre deux tours : attends que Claude ait fini (ou arrête-le).',
+      )
+    if (this.shellAbort) throw new Error('Une commande shell est déjà en cours.')
+    const [inputId, outputId] = ids
+    const abort = new AbortController()
+    this.shellAbort = abort
+    this.cancelIdle()
+    this.seenUuids.add(inputId)
+    this.seenUuids.add(outputId)
+    this.shells.push({ uuid: inputId, command, running: true })
+    this.changed(true)
+    try {
+      const result = await exec(command, { cwd: this.cwd, signal: abort.signal })
+      if (this.isClosing) {
+        this.shells = this.shells.filter((s) => s.uuid !== inputId)
+        return
+      }
+      const [input, output] = shellMessages(command, result)
+      this.shells = this.shells.map((s) =>
+        s.uuid === inputId ? { ...s, running: false, output: shellDisplay(result) } : s,
+      )
+      const messages = [this.quietMessage(inputId, input), this.quietMessage(outputId, output)]
+      // Un tour a démarré pendant la commande (prompt, relance du CLI) : les messages muets attendent sa
+      // fin, jamais en plein tour (décision de Noah : pas de `priority`).
+      if (this.turnActive) this.deferredShell.push(...messages)
+      else this.pushQuiet(messages)
+    } catch (e) {
+      this.shells = this.shells.filter((s) => s.uuid !== inputId)
+      throw e
+    } finally {
+      this.shellAbort = null
+      const next = !this.isClosing && !this.turnActive ? this.queue.shift() : undefined
+      if (next) this.startTurn(next.prompt)
+      else {
+        this.changed(true)
+        this.scheduleIdle()
+      }
+    }
+  }
+
+  private pushQuiet(messages: SDKUserMessage[]): void {
+    this.quietResults += messages.length
+    for (const message of messages) this.input.push(message)
+  }
+
+  private quietMessage(uuid: string, text: string): SDKUserMessage {
+    return {
+      type: 'user',
+      message: { role: 'user', content: text },
+      parent_tool_use_id: null,
+      uuid: uuid as NonNullable<SDKUserMessage['uuid']>,
+      origin: { kind: 'human' },
+      shouldQuery: false,
+    }
+  }
+
   removeQueued(queuedId: string): void {
     const before = this.queue.length
     this.queue = this.queue.filter((q) => q.id !== queuedId)
@@ -319,6 +403,8 @@ export class Run {
 
   /** Stop / Échap : arrête le tour seulement (les agents de fond continuent, `perTaskStopAffordance`). */
   async stop(): Promise<void> {
+    // Une commande `!` en cours : Stop l'arrête (la sortie déjà reçue part quand même, marquée interrompue).
+    this.shellAbort?.abort()
     if (!this.turnActive || this.isClosing) return
     this.stopRequested = true
     try {
@@ -402,23 +488,27 @@ export class Run {
     if (this.isClosing) return
     this.isClosing = true
     this.cancelIdle()
+    this.shellAbort?.abort()
     this.input.end()
     this.query.close()
   }
 
   /** La conversation relue par SessionService : retire du direct ce que le JSONL contient déjà. */
   applyConversation(
-    items: readonly { id: string; kind: string; writtenBlocks?: Record<string, number> }[],
+    items: readonly { id: string; kind: string; output?: string; writtenBlocks?: Record<string, number> }[],
   ): void {
     const written: Record<string, number> = {}
     const ids = new Set<string>()
+    const shellDone = new Map<string, boolean>()
     for (const item of items) {
       ids.add(item.id)
+      if (item.kind === 'command') shellDone.set(item.id, item.output !== undefined)
       if (item.kind === 'turn' && item.writtenBlocks)
         for (const [id, n] of Object.entries(item.writtenBlocks)) written[id] = (written[id] ?? 0) + n
     }
     this.written = written
     this.writtenIds = ids
+    this.writtenShells = shellDone
     if (this.prune()) this.changed(false)
   }
 
@@ -453,6 +543,7 @@ export class Run {
     }
     if (this.pendingPrompt) state.pendingPrompt = this.pendingPrompt
     if (this.steered.length > 0) state.steered = [...this.steered]
+    if (this.shells.length > 0) state.shells = this.shells.map((s) => ({ ...s }))
     if (this.context) state.context = this.context
     if (this.rateLimits.size > 0) state.rateLimits = [...this.rateLimits.values()]
     if (this.error) state.error = this.error
@@ -494,6 +585,7 @@ export class Run {
     // Au plus tard au tour suivant, le direct du tour d'avant s'efface (le JSONL l'a depuis longtemps).
     this.tail.clear()
     this.pendingPrompt = undefined
+    this.turnSawOutput = false
     // Un steer encore non écrit à la fin du tour précédent ne le sera sans doute jamais : on l'oublie.
     this.steered = []
   }
@@ -505,8 +597,12 @@ export class Run {
     this.stopRequested = false
     this.activity = undefined
     this.turnStartedAt = undefined
+    this.turnSawOutput = false
     void this.refreshContext()
-    const next = this.isClosing ? undefined : this.queue.shift()
+    // Les messages d'une commande `!` finie pendant ce tour passent avant la file.
+    if (this.deferredShell.length > 0 && !this.isClosing) this.pushQuiet(this.deferredShell.splice(0))
+    // Une commande `!` en cours garde la file : `shell()` la dépilera à sa fin.
+    const next = this.isClosing || this.shellAbort ? undefined : this.queue.shift()
     if (next) {
       this.startTurn(next.prompt)
       return
@@ -561,6 +657,7 @@ export class Run {
       case 'stream_event': {
         if (m.parent_tool_use_id !== null) return // sous-agents : phase 5
         if (!this.turnActive) this.beginTurn()
+        this.turnSawOutput = true
         const started = this.tail.onStreamEvent(m.event)
         if (started?.started) this.activity = activityFor(started.started, started.toolName) ?? this.activity
         this.prune()
@@ -570,6 +667,7 @@ export class Run {
       case 'assistant': {
         if (m.parent_tool_use_id !== null) return
         if (!this.turnActive) this.beginTurn()
+        this.turnSawOutput = true
         this.tail.onAssistant(m.message)
         if (m.error) {
           const detail = messageText(m.message)
@@ -595,6 +693,11 @@ export class Run {
         return
       }
       case 'result':
+        // `result ""` d'un message `shouldQuery: false` : ni tour, ni notification, ni jetons.
+        if (this.quietResults > 0 && m.num_turns === 0 && !this.turnSawOutput) {
+          this.quietResults--
+          return
+        }
         this.endTurn(m)
         return
       case 'rate_limit_event':
@@ -626,7 +729,7 @@ export class Run {
         return
       case 'session_state_changed':
         // Tour relancé par le CLI lui-même (fin d'un agent de fond) : il compte comme un tour.
-        if (m.state === 'running' && this.ready && !this.turnActive) {
+        if (m.state === 'running' && this.ready && !this.turnActive && this.quietResults === 0) {
           this.beginTurn()
           this.changed(true)
         }
@@ -656,9 +759,11 @@ export class Run {
     this.replacedFrom = previous
     this.written = {}
     this.writtenIds = new Set()
+    this.writtenShells = new Map()
     this.seenUuids.clear()
     this.pendingPrompt = undefined
     this.steered = []
+    this.shells = this.shells.filter((s) => s.running)
     this.config.onSessionChanged(previous)
   }
 
@@ -678,6 +783,14 @@ export class Run {
     const left = this.steered.filter((s) => !this.writtenIds.has(s.uuid))
     if (left.length !== this.steered.length) {
       this.steered = left
+      changed = true
+    }
+    // Sortie vide : le JSONL n'a jamais de sortie à montrer, la commande seule suffit.
+    const shells = this.shells.filter(
+      (s) => s.running || !(this.writtenShells.get(s.uuid) || (this.writtenShells.has(s.uuid) && !s.output)),
+    )
+    if (shells.length !== this.shells.length) {
+      this.shells = shells
       changed = true
     }
     return changed
@@ -738,7 +851,7 @@ export class Run {
     this.cancelIdle()
     if (this.isClosing || this.turnActive || this.requests.size > 0 || runningBackground(this.tasks) > 0)
       return
-    if (this.queue.length > 0) return
+    if (this.queue.length > 0 || this.shellAbort) return
     this.idleTimer = setTimeout(() => this.close(), this.config.idleCloseMs)
     this.idleTimer.unref?.()
   }
@@ -755,6 +868,8 @@ export class Run {
     this.requests.clear()
     // La file et les steers non écrits restent dans l'état final : la fenêtre les rend à la barre de prompt.
     this.turnActive = false
+    this.shellAbort?.abort()
+    this.shells = this.shells.filter((s) => !s.running)
     // Plus aucun événement ne viendra (spike M3) : les tâches en cours sont arrêtées.
     this.tasks = stopRunning(this.tasks, this.now())
     this.input.end()

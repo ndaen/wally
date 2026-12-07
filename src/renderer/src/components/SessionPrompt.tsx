@@ -65,7 +65,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
   useEffect(() => () => onControls?.(null), [onControls])
 
   const onSend = useCallback(
-    (text: string, attachments: Attachment[], steer?: boolean) =>
+    (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) =>
       report(
         window.wally.sendPrompt({
           sessionId,
@@ -74,6 +74,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
           attachments,
           settings,
           ...(steer ? { steer: true } : {}),
+          ...(shell ? { shell: true } : {}),
         }),
       ),
     [sessionId, isNew, cwd, settings, report],
@@ -126,6 +127,8 @@ function promptHistory(conversation: Conversation | null): string[] {
   for (let i = conversation.items.length - 1; i >= 0; i--) {
     const item = conversation.items[i]
     if (item?.kind === 'prompt' && item.text.trim()) seen.add(item.text)
+    // Une commande `!` se rappelle comme un prompt (↑), avec son `!`.
+    else if (item?.kind === 'command' && item.name === '!' && item.args?.trim()) seen.add(`!${item.args}`)
   }
   return [...seen]
 }

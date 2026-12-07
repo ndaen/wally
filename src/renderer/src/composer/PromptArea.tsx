@@ -23,7 +23,8 @@ export interface PromptAreaProps {
   run: RunState | undefined
   /** Pendant un tour, l'intégration met le prompt en file d'attente. */
   /** `steer` : pendant un tour, glisser le message dans ce tour au lieu de le mettre en file. */
-  onSend: (text: string, attachments: Attachment[], steer?: boolean) => void
+  /** `shell` : mode `!commande`, `text` est alors la commande sans le `!`. */
+  onSend: (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) => void
   onStop: () => void
   onRemoveQueued: (id: string) => void
   onAnswer: (requestId: string, answer: RequestAnswer) => void

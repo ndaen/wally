@@ -331,6 +331,23 @@ describe('RunnerService — reprise et verrou', () => {
     expect(h.record.options).toHaveLength(1)
   })
 
+  it('mode shell : refusé sur une session tenue par le terminal, ou vide, sans rien lancer', async () => {
+    const ran: string[] = []
+    const h = setup('reprise', {
+      shell: async (command) => {
+        ran.push(command)
+        return { stdout: '', stderr: '', code: 0, aborted: false, timedOut: false }
+      },
+    })
+    h.sessions.cwds.set(h.sessionId, h.cwd)
+    h.sessions.live.set(h.sessionId, { holder: 'terminal', status: 'idle', pid: 4242 })
+    await expect(h.send('ls', { shell: true })).rejects.toThrow(/en cours dans le terminal/)
+    await expect(h.send('   ', { shell: true })).rejects.toThrow(/vide/)
+    await expect(h.send('ls', { shell: true, steer: true })).rejects.toThrow(/Le mode shell/)
+    expect(ran).toEqual([])
+    expect(h.record.options).toHaveLength(0)
+  })
+
   it('refuse un envoi vide, une session inconnue ou un dossier disparu', async () => {
     const h = setup('reprise')
     await expect(h.send('   ')).rejects.toThrow(/vide/)
