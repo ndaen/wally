@@ -17,6 +17,8 @@ import {
   PanelLeft,
   PanelRight,
   PenLine,
+  Pin,
+  PinOff,
   Plus,
   RefreshCw,
   Settings,
@@ -53,6 +55,7 @@ import { absolutePath, baseName } from './lib/path'
 import { useUpdate } from './lib/useUpdate'
 import { useConversation } from './state/conversation'
 import { withLive, withLiveAgents } from './state/live'
+import { usePins } from './state/pins'
 import { loadShowAutomatic, saveShowAutomatic } from './state/prefs'
 import { useGitStatus, useWatchProject } from './state/project'
 import { isBusy, useRuns } from './state/runs'
@@ -83,7 +86,16 @@ export function App() {
     setActiveId(next.sessionId)
     setSelectedAgent(null)
   }, [])
-  const runs = useRuns(followClear)
+  const { pinned: pinnedIds, toggle: togglePinned, follow: followPin } = usePins()
+  const onReplaced = useCallback(
+    (previous: string, next: RunState) => {
+      followPin(previous, next.sessionId) // l'épingle suit /clear, onglet actif ou non
+      followClear(previous, next)
+    },
+    [followPin, followClear],
+  )
+  const runs = useRuns(onReplaced)
+  // Pas de nettoyage des épingles orphelines : la liste peut être incomplète (erreurs avalées au listage).
   const [choosingFolder, setChoosingFolder] = useState(false)
   const filesPanel = useRef<FilesPanelHandle>(null)
   const nonce = useRef(0)
@@ -440,6 +452,12 @@ export function App() {
       setPanel('agents')
       setShowFiles(true)
     })
+    if (listed) {
+      const isPinned = pinnedIds.includes(listed.id)
+      add('pin', isPinned ? 'Désépingler la session' : 'Épingler la session', isPinned ? PinOff : Pin, () =>
+        togglePinned(listed.id),
+      )
+    }
     if (listed && !locked) {
       add('rename', 'Renommer la session', PenLine, () => {
         setShowSessions(true)
@@ -509,6 +527,8 @@ export function App() {
     root,
     canExport,
     exportConversation,
+    pinnedIds,
+    togglePinned,
   ])
 
   return (
@@ -537,6 +557,8 @@ export function App() {
                 onOpenSettings={() => setSettingsOpen(true)}
                 renameRequest={renameRequest}
                 onRenameHandled={onRenameHandled}
+                pinned={pinnedIds}
+                onTogglePin={togglePinned}
               />
             )}
             <ChatPane

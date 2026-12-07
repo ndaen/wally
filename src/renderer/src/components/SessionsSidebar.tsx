@@ -1,9 +1,21 @@
 import type { Diagnostic } from '@shared/ipc'
 import type { LiveState, SessionSummary } from '@shared/model'
-import { Archive, ArchiveRestore, Bot, GitBranch, Plus, Search, Settings, SquareTerminal } from 'lucide-react'
+import {
+  Archive,
+  ArchiveRestore,
+  Bot,
+  GitBranch,
+  Pin,
+  PinOff,
+  Plus,
+  Search,
+  Settings,
+  SquareTerminal,
+} from 'lucide-react'
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTime } from '../lib/relativeTime'
+import { splitPinned } from '../state/pins'
 import { filterSessions, type SessionsView, useContentSearch } from '../state/sessions'
 import { useNow } from '../state/useNow'
 
@@ -23,6 +35,9 @@ interface Props {
   renameRequest: { id: string; nonce: number } | null
   /** La demande a été prise en compte (ligne passée en édition) ou ne peut plus l'être. */
   onRenameHandled: () => void
+  /** Ids des sessions épinglées (section « Épinglées » de la vue Récentes). */
+  pinned: readonly string[]
+  onTogglePin: (id: string) => void
 }
 
 export function SessionsSidebar({
@@ -37,6 +52,8 @@ export function SessionsSidebar({
   onOpenSettings,
   renameRequest,
   onRenameHandled,
+  pinned,
+  onTogglePin,
 }: Props) {
   const [view, setView] = useState<SessionsView>('recent')
   const [query, setQuery] = useState('')
@@ -47,6 +64,10 @@ export function SessionsSidebar({
   const visible = useMemo(
     () => filterSessions(sessions, { view, showAutomatic, query, contentHits }),
     [sessions, view, showAutomatic, query, contentHits],
+  )
+  const sections = useMemo(
+    () => (view === 'recent' ? splitPinned(visible, pinned) : { pinned: [], rest: visible }),
+    [visible, view, pinned],
   )
   const automaticCount = useMemo(
     () => sessions.filter((s) => s.origin === 'automatic' && s.archived === (view === 'archived')).length,
@@ -81,6 +102,23 @@ export function SessionsSidebar({
     [run],
   )
 
+  const renderItem = ({ session, snippet }: { session: SessionSummary; snippet?: string }) => (
+    <SessionItem
+      key={session.id}
+      session={session}
+      snippet={snippet}
+      now={now}
+      active={session.id === activeId}
+      onSelect={onSelect}
+      renameNonce={renameRequest?.id === session.id ? renameRequest.nonce : 0}
+      onRenameHandled={onRenameHandled}
+      onRename={onRename}
+      onToggleArchive={onToggleArchive}
+      pinned={pinned.includes(session.id)}
+      onTogglePin={onTogglePin}
+    />
+  )
+
   return (
     <aside aria-label="Sessions" className="flex w-[244px] shrink-0 flex-col border-r border-line bg-panel">
       <div className="flex h-[52px] items-center justify-between pr-2.5 pl-4">
@@ -112,7 +150,7 @@ export function SessionsSidebar({
 
       <div className="flex items-center justify-between pt-4 pr-2.5 pb-1.5 pl-4">
         <span className="text-[10px] font-semibold tracking-[0.11em] text-ink-faint">
-          {view === 'archived' ? 'ARCHIVÉES' : 'RÉCENTES'}
+          {view === 'archived' ? 'ARCHIVÉES' : sections.pinned.length > 0 ? 'ÉPINGLÉES' : 'RÉCENTES'}
         </span>
         {automaticCount > 0 && (
           <button
@@ -155,20 +193,13 @@ export function SessionsSidebar({
                 : 'Aucune session.'}
           </EmptyLine>
         )}
-        {visible.map(({ session, snippet }) => (
-          <SessionItem
-            key={session.id}
-            session={session}
-            snippet={snippet}
-            now={now}
-            active={session.id === activeId}
-            onSelect={onSelect}
-            renameNonce={renameRequest?.id === session.id ? renameRequest.nonce : 0}
-            onRenameHandled={onRenameHandled}
-            onRename={onRename}
-            onToggleArchive={onToggleArchive}
-          />
-        ))}
+        {sections.pinned.map(renderItem)}
+        {sections.pinned.length > 0 && sections.rest.length > 0 && (
+          <p className="px-2 pt-3 pb-1.5 text-[10px] font-semibold tracking-[0.11em] text-ink-faint">
+            RÉCENTES
+          </p>
+        )}
+        {sections.rest.map(renderItem)}
       </nav>
 
       <footer className="flex items-center justify-between border-t border-line px-2.5 py-2">
@@ -215,6 +246,8 @@ interface ItemProps {
   onRenameHandled: () => void
   onRename: (id: string, title: string) => Promise<void>
   onToggleArchive: (session: SessionSummary) => Promise<void>
+  pinned: boolean
+  onTogglePin: (id: string) => void
 }
 
 const SessionItem = memo(function SessionItem({
@@ -227,6 +260,8 @@ const SessionItem = memo(function SessionItem({
   onRenameHandled,
   onRename,
   onToggleArchive,
+  pinned,
+  onTogglePin,
 }: ItemProps) {
   const [editing, setEditing] = useState(false)
   // Une session tenue par le terminal ne se modifie pas depuis Wally (spec §4-§5).
@@ -266,9 +301,7 @@ const SessionItem = memo(function SessionItem({
             >
               {session.title}
             </span>
-            <span
-              className={`shrink-0 text-[11px] text-[#63666d] ${lockedByTerminal ? '' : 'group-hover:opacity-0'}`}
-            >
+            <span className="shrink-0 text-[11px] text-[#63666d] group-hover:opacity-0">
               {relativeTime(session.lastActivity, now)}
             </span>
           </span>
@@ -285,13 +318,26 @@ const SessionItem = memo(function SessionItem({
           )}
         </button>
       )}
+      {!editing && (
+        <button
+          type="button"
+          onClick={() => onTogglePin(session.id)}
+          title={pinned ? 'Désépingler' : 'Épingler'}
+          aria-label={pinned ? `Désépingler « ${session.title} »` : `Épingler « ${session.title} »`}
+          className={`absolute top-2 hidden size-6 place-items-center rounded text-ink-muted group-hover:grid group-focus-within:grid hover:bg-selected hover:text-ink ${
+            lockedByTerminal ? 'right-2' : 'right-9'
+          }`}
+        >
+          {pinned ? <PinOff size={13} strokeWidth={1.75} /> : <Pin size={13} strokeWidth={1.75} />}
+        </button>
+      )}
       {!editing && !lockedByTerminal && (
         <button
           type="button"
           onClick={() => void onToggleArchive(session)}
           title={session.archived ? 'Désarchiver' : 'Archiver'}
           aria-label={session.archived ? `Désarchiver « ${session.title} »` : `Archiver « ${session.title} »`}
-          className="absolute top-2 right-2 hidden size-6 place-items-center rounded text-ink-muted group-hover:grid hover:bg-selected hover:text-ink"
+          className="absolute top-2 right-2 hidden size-6 place-items-center rounded text-ink-muted group-hover:grid group-focus-within:grid hover:bg-selected hover:text-ink"
         >
           {session.archived ? (
             <ArchiveRestore size={13} strokeWidth={1.75} />

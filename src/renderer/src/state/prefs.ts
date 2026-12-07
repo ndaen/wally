@@ -89,6 +89,22 @@ export function saveShowAutomatic(value: boolean): void {
   write('showAutomatic', value ? '1' : undefined)
 }
 
+// ─── Épingles ───────────────────────────────────────────────────────────────
+
+/** Ids des sessions épinglées. Pas de `tagSession` : un tag SDK est unique et écrit dans le JSONL du terminal. */
+export function loadPinned(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(read('pinned') ?? '[]')
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+export function savePinned(ids: readonly string[]): void {
+  write('pinned', ids.length ? JSON.stringify(ids) : undefined)
+}
+
 // ─── Brouillons ─────────────────────────────────────────────────────────────
 
 export function loadDraft(key: string): string {

@@ -163,6 +163,35 @@ test('renommer par la palette : la demande est consommée, ⌘B deux fois ne rou
   await expect(win.getByRole('combobox', { name: 'Message pour Claude' })).toBeFocused()
 })
 
+test('épingles : ⌘K épingle en tête de la liste, le bouton survolé désépingle, le choix survit au rechargement', async () => {
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1400, height: 900 })
+  const list = win.getByRole('navigation', { name: 'Liste des sessions' })
+  const rows = list.locator('[aria-current], .group')
+  await list.getByText(FIXTURE_TITLES.tools).click()
+  await expect(win.getByRole('heading', { level: 1 })).toHaveText(FIXTURE_TITLES.tools)
+
+  const palette = win.getByRole('dialog', { name: 'Palette de commandes' })
+  await win.keyboard.press('Meta+k')
+  await palette.getByRole('combobox').fill('épingler')
+  await win.keyboard.press('Enter')
+  await expect(win.getByText('ÉPINGLÉES', { exact: true })).toBeVisible()
+  await expect(rows.first()).toContainText(FIXTURE_TITLES.tools)
+  mkdirSync(SCREENSHOTS, { recursive: true })
+  await win.screenshot({ path: `${SCREENSHOTS}/pins-section.png` })
+
+  // Le choix est dans le localStorage : il survit au rechargement de la fenêtre.
+  await win.reload()
+  await expect(win.getByText('ÉPINGLÉES', { exact: true })).toBeVisible()
+  await expect(list.locator('.group').first()).toContainText(FIXTURE_TITLES.tools)
+
+  // Bouton au survol : désépingle.
+  const row = list.locator('.group').filter({ hasText: FIXTURE_TITLES.tools })
+  await row.hover()
+  await row.getByRole('button', { name: /^Désépingler/ }).click()
+  await expect(win.getByText('ÉPINGLÉES', { exact: true })).toHaveCount(0)
+})
+
 test('export Markdown : ⌘K copie la conversation (sans pensées), le bouton d’en-tête est là', async () => {
   const win = await app.firstWindow()
   await win.setViewportSize({ width: 1400, height: 900 })
