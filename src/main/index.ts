@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { extname, join, resolve } from 'node:path'
 import {
   type AppSettings,
   EVENTS,
@@ -181,17 +181,24 @@ async function chooseFolder(): Promise<string | null> {
   return result.canceled || !result.filePaths[0] ? null : absolutePathArg(result.filePaths[0])
 }
 
-/** Boîte d'enregistrement native (dossier Documents par défaut), puis écriture UTF-8. */
+const SAVE_FILTERS: Record<string, Electron.FileFilter> & { md: Electron.FileFilter } = {
+  md: { name: 'Markdown', extensions: ['md'] },
+  html: { name: 'Page HTML', extensions: ['html'] },
+  json: { name: 'JSON', extensions: ['json'] },
+}
+
+/** Boîte d'enregistrement native (dossier Documents par défaut), puis écriture UTF-8 ; le filtre suit l'extension du nom. */
 async function saveText(name: unknown, content: unknown): Promise<string | null> {
   if (typeof name !== 'string' || !name || name.length > 200 || /[\\/\0]/.test(name))
     throw new Error('Nom de fichier invalide.')
   if (typeof content !== 'string') throw new Error('Contenu invalide.')
+  const ext = extname(name).slice(1)
   const win = requestingWindow()
   const options: Electron.SaveDialogOptions = {
     title: 'Exporter la conversation',
     buttonLabel: 'Enregistrer',
     defaultPath: join(app.getPath('documents'), name),
-    filters: [{ name: 'Markdown', extensions: ['md'] }],
+    filters: [(Object.hasOwn(SAVE_FILTERS, ext) && SAVE_FILTERS[ext]) || SAVE_FILTERS.md],
   }
   const result = win ? await dialog.showSaveDialog(win, options) : await dialog.showSaveDialog(options)
   if (result.canceled || !result.filePath) return null

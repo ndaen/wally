@@ -241,6 +241,8 @@ test('export Markdown : ⌘K copie la conversation (sans pensées), le bouton d�
   expect(seen.menus).toEqual([
     [
       { id: 'save', label: 'Enregistrer en Markdown…' },
+      { id: 'html', label: 'Enregistrer en HTML…' },
+      { id: 'json', label: 'Enregistrer en JSON…' },
       { id: 'copy', label: 'Copier en Markdown' },
     ],
   ])

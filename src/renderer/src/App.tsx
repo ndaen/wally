@@ -47,6 +47,8 @@ import { SettingsDialog } from './components/SettingsDialog'
 import { TitleBar } from './components/TitleBar'
 import { UpdateBanner } from './components/UpdateBanner'
 import { type SettingsControls, settingsActions } from './composer/lib/settings'
+import { conversationHtml } from './lib/exportHtml'
+import { conversationJson } from './lib/exportJson'
 import { conversationMarkdown, exportFileName } from './lib/exportMarkdown'
 import { resumeCommand } from './lib/format'
 import { ipcErrorMessage } from './lib/ipcError'
@@ -304,15 +306,21 @@ export function App() {
   // Export de la conversation affichée (direct compris) : fichier choisi dans la boîte native, ou presse-papier.
   const canExport = Boolean(active && conversation && conversation.items.length > 0)
   const exportConversation = useCallback(
-    (mode: 'save' | 'copy') => {
+    (mode: 'save' | 'copy' | 'html' | 'json') => {
       if (!active || !conversation) return
-      const title = active.title
-      const markdown = conversationMarkdown(conversation, { title })
+      const options = { title: active.title }
+      const format = mode === 'html' || mode === 'json' ? mode : 'md'
+      const content =
+        format === 'html'
+          ? conversationHtml(conversation, options)
+          : format === 'json'
+            ? conversationJson(conversation, options)
+            : conversationMarkdown(conversation, options)
       const done =
         mode === 'copy'
-          ? navigator.clipboard.writeText(markdown).then(() => showFlash('Conversation copiée'))
+          ? navigator.clipboard.writeText(content).then(() => showFlash('Conversation copiée'))
           : window.wally
-              .saveText(exportFileName(active.id, active.cwd), markdown)
+              .saveText(exportFileName(active.id, active.cwd, format), content)
               .then((path) => path && showFlash('Conversation exportée'))
       done.catch((e: unknown) => showFlash(ipcErrorMessage(e), true))
     },
@@ -331,10 +339,14 @@ export function App() {
     window.wally
       .popupMenu([
         { id: 'save', label: 'Enregistrer en Markdown…' },
+        { id: 'html', label: 'Enregistrer en HTML…' },
+        { id: 'json', label: 'Enregistrer en JSON…' },
         { id: 'copy', label: 'Copier en Markdown' },
       ])
       .then(
-        (choice) => (choice === 'save' || choice === 'copy') && exportConversation(choice),
+        (choice) =>
+          (choice === 'save' || choice === 'copy' || choice === 'html' || choice === 'json') &&
+          exportConversation(choice),
         (e: unknown) => showFlash(ipcErrorMessage(e), true),
       )
   }, [exportConversation, showFlash])
@@ -500,6 +512,8 @@ export function App() {
     }
     if (canExport) {
       add('export-save', 'Exporter la conversation en Markdown…', Download, () => exportConversation('save'))
+      add('export-html', 'Exporter la conversation en HTML…', Download, () => exportConversation('html'))
+      add('export-json', 'Exporter la conversation en JSON…', Download, () => exportConversation('json'))
       add('export-copy', 'Copier la conversation en Markdown', Copy, () => exportConversation('copy'))
     }
     if (linky && activePath && isHtmlPage(activePath)) {

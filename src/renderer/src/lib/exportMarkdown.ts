@@ -29,7 +29,7 @@ function codeBlock(text: string): string {
 const COMPLETION_LABELS = { completed: 'Terminé', failed: 'Échec', stopped: 'Arrêté' } as const
 
 /** Même statut que dans le chat : celui de l'agent ou de la tâche de fond, pas le « lancé » du résultat. */
-function statusLabel(call: ToolCall, agents: Record<string, AgentNode>): string {
+export function statusLabel(call: ToolCall, agents: Record<string, AgentNode>): string {
   if (call.name === 'Agent' || call.name === 'Task') return agentDisplay(call, agents[call.id]).label
   if (call.name === 'Bash' && call.input.run_in_background === true && call.completion)
     return COMPLETION_LABELS[call.completion.status]
@@ -96,12 +96,12 @@ export function conversationMarkdown(
   return `${[...head, ...body].join('\n\n')}\n`
 }
 
-/** Nom de fichier proposé : `<8 premiers caractères de l'id>-<dossier>.md`, le dossier sans caractère gênant. */
-export function exportFileName(sessionId: string, cwd: string): string {
+/** Nom de fichier proposé : `<8 premiers caractères de l'id>-<dossier>.<ext>`, le dossier sans caractère gênant. */
+export function exportFileName(sessionId: string, cwd: string, ext: 'md' | 'html' | 'json' = 'md'): string {
   const folder = (cwd.split('/').filter(Boolean).at(-1) ?? '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^A-Za-z0-9._-]+/g, '-')
     .replace(/^[-.]+|-+$/g, '')
-  return `${sessionId.slice(0, 8)}${folder ? `-${folder}` : ''}.md`
+  return `${sessionId.slice(0, 8)}${folder ? `-${folder}` : ''}.${ext}`
 }
