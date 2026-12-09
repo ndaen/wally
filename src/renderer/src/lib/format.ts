@@ -13,6 +13,9 @@ export function modelLabel(model: string | undefined): string | null {
   return m[3] ? `${family} ${m[2]}.${m[3]}` : `${family} ${m[2]}`
 }
 
+/** Quotes simples : rien n'est interprété par le shell (`'` devient `'\''`). */
+const shellQuote = (value: string): string => `'${value.replaceAll("'", `'\\''`)}'`
+
 /** Commande à coller dans un terminal pour reprendre la session (le sélecteur `/resume` ne liste pas tout, H1). */
 export const resumeCommand = (cwd: string, sessionId: string): string =>
-  `cd ${JSON.stringify(cwd)} && claude --resume ${sessionId}`
+  `cd ${shellQuote(cwd)} && claude --resume ${shellQuote(sessionId)}`

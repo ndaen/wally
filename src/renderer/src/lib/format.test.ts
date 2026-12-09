@@ -23,9 +23,17 @@ describe('modelLabel', () => {
 })
 
 describe('resumeCommand', () => {
-  it('cite le dossier', () => {
+  it('cite le dossier et la session entre quotes simples', () => {
     expect(resumeCommand('/Users/noah/mon projet', 'abc')).toBe(
-      'cd "/Users/noah/mon projet" && claude --resume abc',
+      "cd '/Users/noah/mon projet' && claude --resume 'abc'",
     )
+  })
+
+  it.each(['/tmp/x$(touch MARK)', '/tmp/`id`', '/tmp/$HOME', '/tmp/a"b'])('laisse %s littéral', (cwd) => {
+    expect(resumeCommand(cwd, 'abc')).toBe(`cd '${cwd}' && claude --resume 'abc'`)
+  })
+
+  it("échappe l'apostrophe", () => {
+    expect(resumeCommand("/tmp/l'a", "s'1")).toBe("cd '/tmp/l'\\''a' && claude --resume 's'\\''1'")
   })
 })

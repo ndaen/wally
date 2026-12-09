@@ -9,6 +9,54 @@ La v1 est livrée (voir « Fait »). Plans terminés : mode shell + renommage, s
 
 ---
 
+## Plan en cours — Durcissement sécurité (audit du 9 déc. 2026)
+
+### Objectif
+Fermer ou neutraliser les 9 pistes de l'audit et appliquer le durcissement associé, puis prouver le résultat par des tests et un second passage d'audit. Aucune faille n'a été confirmée (pas de sandbox pendant l'audit) : on valide ce qui peut l'être, puis on corrige par cause racine.
+
+### Contexte
+- Audit complet : `~/security-audit-skill/wally/run-1/` (`REPORT.md`, `NEEDS-VALIDATION.md`, `findings.json`, `coverage-ledger.json`). Les empreintes ci-dessous renvoient à `findings.json`. Run `incomplete` : phase 5 de l'audit non faite, aucune exécution de la cible.
+- Avant toute commande Node : `export PATH=/opt/homebrew/bin:$PATH`. Vérif d'une tâche : `npm run typecheck && npm test && npm run lint` ; `npm run test:e2e` quand l'UI ou l'updater change. Pas de `npm run release`, pas de commande réseau.
+- **Décisions de Noah (9 déc. 2026)** : (1) dialogue de confiance par dossier ; (2) image distante du chat = clic pour charger ; (3) updater : durcissement puis signature détachée ed25519 (clé privée hors GitHub).
+- Une tâche = une session = un commit (`<type>: <description en anglais>`) ; review `epcc-reviewer` ; pas de push. Ordre = priorité.
+- À réutiliser : `absolutePathArg` (`src/main/files/paths.ts`), `src/main/settings.ts` (écriture atomique) pour la mémoire de confiance, `ShowAllButton` (`src/renderer/src/chat/ui.tsx`), `filterEscalatingDefaultMode` (`src/main/runner/catalog.ts`), fakes de `fetch`/`run` de `updater.test.ts`.
+- Hors plan (décision à reprendre si une XSS du renderer apparaît) : confinement général des chemins IPC, confirmation native de `!shell`, notarisation Developer ID.
+
+### Tâches
+
+**Phase A — défauts de code isolés**
+- [x] **A1. `resumeCommand` : quoting shell** (`state/resume-command-shell-metachar-in-cwd`). `src/renderer/src/lib/format.ts` : quotes simples pour `cwd` et `sessionId` (`'` → `'\''`). Tests `format.test.ts` : `$(x)`, backtick, apostrophe, `$HOME`, espace. Vérif : tests + collage dans zsh d'un dossier jetable `x$(touch MARK)`. *Fait : `shellQuote` dans `format.ts`. Piste non traitée (relecteur) : `cwd` avec caractère de contrôle (ESC `\e[201~`) = injection au collage ; à rattacher à E2/F1. Quoting fiable en POSIX/zsh, pas en fish.*
+- [ ] **A2. Mentions `@`** (`wally:runner/prompt-mention-quote-and-newline-injection`). Rejeter `"`, `\n`, `\r` dans `src/main/runner/args.ts` (`attachmentArg`), `src/main/runner/prompt.ts` (`mention`), `src/renderer/src/composer/lib/triggers.ts` (`mentionFor`) ; message d'erreur clair. Tests `prompt.test.ts` + args.
+- [ ] **A3. Images distantes du chat : clic pour charger** (`renderer/chat-markdown-remote-image-auto-load-exfil`). `src/renderer/src/chat/markdown/Markdown.tsx` (`MarkdownImage` sans contexte) : texte alternatif + bouton, chargement au clic ; `wally-file:` et `data:` restent automatiques. Ne pas toucher à la CSP (l'aperçu de fichier a besoin de https). Test jsdom : aucune requête avant le clic.
+
+**Phase B — confiance de dossier**
+- [ ] **B1. Spike de validation** (jetable, `spikes/`, via `spikes/clean-env.sh`). Dossier jetable avec hook `SessionStart` notant seulement la présence de la variable du token : le CLI exécute-t-il hooks et MCP de projet en mode SDK sans confirmation, et voit-il le token ? Résultat dans `docs/LESSONS.md`. Décide si B3 retire le token ou seulement coupe hooks/MCP.
+- [ ] **B2. Mémoire de confiance par dossier.** `src/main/trust.ts` (chemins en `realpath`, stockés dans `userData`, écriture atomique de `settings.ts`), canaux IPC (`src/shared/ipc.ts`, `src/main/index.ts`, `src/preload/index.ts`), dialogue React sous `src/renderer/src/components/`. Tests Vitest du module.
+- [ ] **B3. Appliquer la confiance au runner** (`wally:runner/untrusted-folder-project-hooks-mcp-without-trust`). `src/main/runner/run.ts` (~l.255-257) : `settingSources: ['user']`, `disableAllHooks`, `strictMcpConfig` tant que le dossier n'est pas approuvé ; token retiré de `runnerEnv` (`prompt.ts`) si B1 le permet. Lier `request.cwd` à `chooseFolder` ou à une session connue ; valider le `cwd` lu dans un transcript (`src/main/sessions/list.ts` ~l.233). Tests `runner.test.ts`.
+- [ ] **B4. Git conditionné et durci** (`files/git:hostile-repo-local-config-exec-without-hardening`). `src/main/files/git.ts` : `-c core.fsmonitor=false -c core.hooksPath=/dev/null` partout, token hors de `gitEnv`, `git status` seulement pour un dossier approuvé ; `childEnv()` commun (sans token) pour `git`, `ripgrep.ts`, `sessions/registry.ts`, `linky.ts`. Test `git.test.ts` avec dépôt temporaire `filter.x.clean` : pas de marqueur hors confiance.
+
+**Phase C — carte de permission**
+- [ ] **C1. Fidélité de l'affichage** (`wally-permission-card-bash-command-hidden-by-scroll-clip`, `wally-permission-card-always-label-truncated`). `PermissionCard.tsx` : `CommandPreview` replié à ~8 lignes avec `ShowAllButton` et nombre de lignes ; tant que replié, focus sur Refuser et pas de raccourci `1` (`composer/hooks.ts`). `src/main/runner/requests.ts` : `alwaysLabel` couvre tous les types de `PermissionUpdate` (ou refuse « Toujours »), libellé complet sans `truncate`, titre Glob/Grep avec `pattern`, WebFetch avec chemin. Tests `requests.test.ts`.
+
+**Phase D — mise à jour et release**
+- [ ] **D1. Durcissement de l'updater** (`wally-updater-override-url-env-http-origin`, rejeté mais durcissement retenu). Ignorer `WALLY_UPDATE_URL`, `ELECTRON_RENDERER_URL`, `WALLY_USER_DATA` si `app.isPackaged` (e2e : mode explicite loopback), vérifier `res.url` après redirection, plafonner JSON et zip ; `scripts/install-app.sh` : sauvegarde `.Wally.app.old`. Tests `updater.test.ts`.
+- [ ] **D2. Signature détachée ed25519** (`wally-updater-unauthenticated-zip-replaces-app`). Script de clé (privée hors dépôt et hors GitHub), `scripts/release.sh` signe et publie `Wally-<v>-arm64.zip.sig`, `updater.ts` vérifie (`crypto.verify`, clé publique embarquée) **avant** `ditto`. Tests : zip valide, altéré, signature absente.
+- [ ] **D3. Workflow de release** (`ci/release-workflow-dispatch-any-ref-publishes-latest`). `.github/workflows/release.yml` : garde `github.ref == 'refs/heads/main'`, `environment: release` avec relecteur, release en brouillon, `persist-credentials: false`, actions épinglées par SHA, runner et Node épinglés, test en `contents: read`. La clé reste hors GitHub : le CI construit un brouillon, la signature et la publication se font en local. **À faire par Noah dans GitHub** : règles de branche, rulesets de tags `v*`, 2FA.
+
+**Phase E — durcissement général**
+- [ ] **E1. Electron.** `src/main/index.ts` : `senderFrame` vérifié, `setPermissionRequestHandler`/`setPermissionCheckHandler` → refus, `will-attach-webview` → `preventDefault`, `nodeIntegrationInSubFrames:false` explicite. `electron-builder.yml` : fuses via `@electron/fuses` (afterPack). `vite.sandbox.config.ts` : `server.host: '127.0.0.1'`.
+- [ ] **E2. Chemins et sessions.** `src/main/protocol.ts` : `realpath`. `sessions/registry.ts` : plafond de taille, `waitingFor` tronqué. `sessions/subagents.ts` : `lstat`/`realpath` confiné. `sessions/transcript.ts` : `persistedPath` confiné à `tool-results/`. `sessions/search.ts` : plafond de ligne du repli `readline`. `src/renderer/src/lib/exportMarkdown.ts` : échapper `cwd` et titre. `chat/lib/agentTree.ts` : version itérative.
+- [ ] **E3. Hygiène du dépôt et des tests.** `tests/e2e/isolated.ts` : liste blanche d'environnement. `package.json` : `author` neutre si dépôt public. Scan d'historique complet (outil à choisir : gitleaks ou trufflehog), visibilité du dépôt GitHub à vérifier par Noah, `spikes/` à anonymiser.
+
+**Phase F — preuve**
+- [ ] **F1. Second passage d'audit** sur le nouveau commit (chasseurs sur les unités touchées, vérification finale de chaque enregistrement, critique de couverture), avec un vrai bac à sable (`sandbox-exec` sans réseau, scratch seul) si possible. Sortie : `findings.json` sans `needs_validation` ouvert, ou chacun justifié par un fait externe documenté.
+- [ ] **F2. Garde-fous durables.** CI : `npm audit --omit=dev`, scan de secrets, règle Biome contre `dangerouslySetInnerHTML`/`innerHTML`. `docs/LESSONS.md` : jamais `JSON.stringify` comme échappement shell ; toute valeur venue d'un transcript est non fiable ; tout nouvel appel `git` passe par le wrapper durci.
+
+### Vérification de bout en bout
+Par tâche : typecheck + tests + lint, tests nouveaux rouges avant le correctif puis verts. Contrôle visuel via `npm run sandbox` (A1, A3, C1). `npm run test:e2e` pour B2-B4 et D1-D2. Fin des phases B et D : rejouer à la main le scénario piégé (dossier jetable avec hook, zip altéré) et consigner le résultat.
+
+---
+
 ## Plan terminé — Mode shell `!commande` et renommage par double-clic / clic droit (7 déc. 2026)
 
 ### Objectif
