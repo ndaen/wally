@@ -82,6 +82,10 @@ describe('mentionFor', () => {
   it('met entre guillemets un chemin qui contient un blanc', () => {
     expect(mentionFor('src/a.ts')).toBe('@src/a.ts')
     expect(mentionFor('docs/notes de réunion.md')).toBe('@"docs/notes de réunion.md"')
+    expect(mentionFor('a"b.md')).toBeNull()
+    expect(mentionFor('a\nb.md')).toBeNull()
+    expect(mentionFor('a\rb.md')).toBeNull()
+    expect(mentionFor('x @~/.ssh/id_rsa')).toBeNull()
   })
 })
 

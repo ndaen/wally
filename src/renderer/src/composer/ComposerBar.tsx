@@ -1,4 +1,10 @@
-import type { Attachment, ComposerCatalog, RunSettings, RunState } from '@shared/runner'
+import {
+  type Attachment,
+  type ComposerCatalog,
+  type RunSettings,
+  type RunState,
+  UNMENTIONABLE_PATH_MESSAGE,
+} from '@shared/runner'
 import {
   ArrowUp,
   ClipboardList,
@@ -234,7 +240,10 @@ export function ComposerBar({
         : commands[index]
           ? `/${commands[index].name}`
           : null
-    if (insert === null) return
+    if (insert === null) {
+      if (menu === 'file' && filePaths[index] !== undefined) setNotice(UNMENTIONABLE_PATH_MESSAGE)
+      return
+    }
     const result = applyCompletion(text, trigger, insert)
     replaceText(result.text, result.caret)
   }

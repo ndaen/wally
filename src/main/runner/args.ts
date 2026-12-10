@@ -2,14 +2,16 @@
  * Arguments des méthodes « Piloter Claude » venus de la fenêtre : jamais dignes de confiance, on
  * vérifie chaque champ (types, UUID, chemins absolus) et on ne garde que les champs connus.
  */
-import type {
-  Attachment,
-  Effort,
-  ImageMediaType,
-  PermissionModeChoice,
-  RequestAnswer,
-  RunSettings,
-  SendRequest,
+import {
+  type Attachment,
+  type Effort,
+  type ImageMediaType,
+  isMentionablePath,
+  type PermissionModeChoice,
+  type RequestAnswer,
+  type RunSettings,
+  type SendRequest,
+  UNMENTIONABLE_PATH_MESSAGE,
 } from '@shared/runner'
 import { absolutePathArg } from '../files/paths'
 import { isSessionId } from '../sessions/paths'
@@ -58,7 +60,11 @@ export function runSettingsArg(value: unknown): RunSettings {
 
 function attachmentArg(value: unknown): Attachment {
   const o = record(value, 'Pièce jointe')
-  if (o.kind === 'file') return { kind: 'file', path: absolutePathArg(o.path) }
+  if (o.kind === 'file') {
+    const path = absolutePathArg(o.path)
+    if (!isMentionablePath(path)) throw new Error(UNMENTIONABLE_PATH_MESSAGE)
+    return { kind: 'file', path }
+  }
   if (o.kind === 'image') {
     if (typeof o.mediaType !== 'string' || !IMAGE_TYPES.includes(o.mediaType))
       throw new Error('Type d’image non pris en charge.')

@@ -50,6 +50,20 @@ describe('buildPrompt', () => {
     expect(p.attachments).toBe(3)
     expect(mention('/x')).toBe('@/x')
   })
+
+  it('refuse une mention avec guillemet ou saut de ligne', () => {
+    for (const path of [
+      '/a"b',
+      '/a\nb',
+      '/a\rb',
+      '/a" /etc/passwd @"/b',
+      '/a @/etc/hosts',
+      '/a b。@/etc/hosts',
+    ])
+      expect(() => mention(path)).toThrow(/guillemet/)
+    expect(mention('/a@b c.md')).toBe('@"/a@b c.md"')
+    expect(() => buildPrompt({ text: 'x', attachments: [{ kind: 'file', path: '/a"b' }] }, UUID)).toThrow()
+  })
 })
 
 describe('runnerEnv', () => {

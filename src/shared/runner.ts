@@ -270,3 +270,13 @@ export interface RunState {
   /** Dernière erreur à montrer (démarrage impossible, erreur d'API…), effacée au prochain envoi. */
   error?: string
 }
+
+/**
+ * Un chemin ne peut être mentionné par `@` sans injection que s'il n'a ni `"`, ni saut de ligne,
+ * ni `@` précédé d'un blanc ou de `。、？！` : le CLI (2.1.333) relit comme mention tout `@` ainsi
+ * placé, même à l'intérieur de `@"…"`.
+ */
+export const isMentionablePath = (path: string): boolean => !/["\n\r]|[\s。、？！]@/.test(path)
+
+export const UNMENTIONABLE_PATH_MESSAGE =
+  'Ce chemin contient un guillemet, un saut de ligne ou un « @ » après un blanc : il ne peut pas être joint.'

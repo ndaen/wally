@@ -12,7 +12,12 @@
  */
 import type { SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import type { ImageRef } from '@shared/model'
-import type { Attachment, SendRequest } from '@shared/runner'
+import {
+  type Attachment,
+  isMentionablePath,
+  type SendRequest,
+  UNMENTIONABLE_PATH_MESSAGE,
+} from '@shared/runner'
 
 export interface OutgoingPrompt {
   uuid: string
@@ -23,7 +28,10 @@ export interface OutgoingPrompt {
 }
 
 /** Mention `@` d'un fichier ; entre guillemets si le chemin contient un blanc (syntaxe du CLI). */
-export const mention = (path: string): string => (/\s/.test(path) ? `@"${path}"` : `@${path}`)
+export function mention(path: string): string {
+  if (!isMentionablePath(path)) throw new Error(UNMENTIONABLE_PATH_MESSAGE)
+  return /\s/.test(path) ? `@"${path}"` : `@${path}`
+}
 
 export function buildPrompt(
   request: Pick<SendRequest, 'text' | 'attachments' | 'steer'>,

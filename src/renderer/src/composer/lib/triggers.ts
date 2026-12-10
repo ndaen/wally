@@ -1,4 +1,4 @@
-import type { CommandOption } from '@shared/runner'
+import { type CommandOption, isMentionablePath } from '@shared/runner'
 
 /**
  * Déclencheurs de la barre de prompt : `@` ouvre la liste des fichiers (35), `/` celle des commandes
@@ -64,8 +64,9 @@ export function applyCompletion(
   return { text: `${before}${spaced}${after}`, caret: before.length + insert.length + 1 }
 }
 
-/** `@chemin`, entre guillemets si le chemin contient un blanc (le CLI accepte `@"…"`). */
-export function mentionFor(path: string): string {
+/** `@chemin`, entre guillemets si le chemin contient un blanc (le CLI accepte `@"…"`) ; `null` si le chemin n'est pas mentionnable (voir `isMentionablePath`). */
+export function mentionFor(path: string): string | null {
+  if (!isMentionablePath(path)) return null
   return /\s/.test(path) ? `@"${path}"` : `@${path}`
 }
 
