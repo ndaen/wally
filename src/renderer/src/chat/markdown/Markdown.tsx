@@ -1,6 +1,6 @@
 import type { Element, ElementContent } from 'hast'
-import { Check } from 'lucide-react'
-import { createContext, memo, type ReactNode, useContext } from 'react'
+import { Check, Image as ImageIcon } from 'lucide-react'
+import { createContext, memo, type ReactNode, useContext, useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { detectPath } from '../lib/paths'
@@ -25,7 +25,7 @@ export interface MarkdownImageProps {
 /**
  * Rendu des images, remplaçable : la visionneuse de fichiers résout les chemins relatifs depuis le
  * dossier du document et remplace les images non affichables par leur texte. Sans fournisseur (le
- * chat), l'image est rendue telle quelle.
+ * chat), `ChatImage` : une image distante ne se charge qu'au clic.
  */
 export const MarkdownImageContext = createContext<((image: MarkdownImageProps) => ReactNode) | null>(null)
 
@@ -46,7 +46,35 @@ function MarkdownImage({ src, alt, title, width, height, align }: Record<string,
       align: typeof align === 'string' ? align : undefined,
     })
   }
-  return <img src={src} alt={text} className="my-2 max-h-80 max-w-full rounded-md border border-line" />
+  return <ChatImage src={src} alt={text} />
+}
+
+/** Seules les images locales (`wally-file:`) et incorporées (`data:`) se chargent d'elles-mêmes. */
+export const isAutoLoadedImage = (src: string): boolean => /^(wally-file|data):/i.test(src)
+
+/**
+ * Image du chat. Une image distante est choisie par le texte de Claude (donc potentiellement par un
+ * contenu hostile) : la charger d'office enverrait une requête, avec ce qu'on y a glissé dans l'URL.
+ * Elle ne part qu'au clic.
+ */
+export function ChatImage({ src, alt }: { src: string; alt: string }) {
+  const [loadedSrc, setLoadedSrc] = useState<string>()
+  if (!src) return null
+  if (isAutoLoadedImage(src) || loadedSrc === src) {
+    return <img src={src} alt={alt} className="my-2 max-h-80 max-w-full rounded-md border border-line" />
+  }
+  return (
+    <button
+      type="button"
+      onClick={() => setLoadedSrc(src)}
+      title={src}
+      className="my-2 inline-flex max-w-full items-center gap-2 rounded-md border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink-soft hover:border-line-strong hover:text-ink"
+    >
+      <ImageIcon size={14} className="shrink-0" />
+      <span className="min-w-0 truncate">{alt || 'Image distante'}</span>
+      <span className="shrink-0 text-ink-faint">· charger</span>
+    </button>
+  )
 }
 
 /** Tailles relatives (em) : le même rendu sert au fil (14 px) et aux cartes (13 px). */
