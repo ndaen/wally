@@ -55,6 +55,10 @@ export interface RunnerServiceOptions {
   catalogTtlMs?: number
   probeTimeoutMs?: number
   newUuid?: () => string
+  /** Le dossier est-il approuvé (hooks et MCP du projet) ? Absent : aucun dossier ne l'est. */
+  isTrusted?: (cwd: string) => Promise<boolean>
+  /** Une nouvelle session peut-elle démarrer dans ce dossier ? (choisi dans le sélecteur, ou déjà connu). Absent : oui. */
+  canStartIn?: (cwd: string) => Promise<boolean>
   /** Exécute une commande `!` (défaut : le shell de l'utilisateur, `src/main/shell.ts`). */
   shell?: ShellFn
 }
@@ -67,7 +71,10 @@ export class RunnerService extends EventEmitter<Events> {
   private readonly options: RunnerServiceOptions
   private readonly runs = new Map<string, Run>()
   private readonly starting = new Map<string, Promise<Run>>()
-  private readonly catalogs = new Map<string, { at: number; catalog: Promise<ComposerCatalog> }>()
+  private readonly catalogs = new Map<
+    string,
+    { at: number; trusted: boolean; catalog: Promise<ComposerCatalog> }
+  >()
   /** Derniers modèles connus : repli du catalogue si la sonde échoue. */
   private lastModels: InitInfo['models'] = []
 
@@ -97,6 +104,15 @@ export class RunnerService extends EventEmitter<Events> {
   private get cliPath(): { cliPath?: string } {
     const path = this.options.cliPath
     return path && existsSync(path) ? { cliPath: path } : {}
+  }
+
+  /**
+   * La confiance d'un dossier a changé : les processus au repos qui y travaillent sont fermés, le prochain
+   * envoi les relance sous le bon régime (hooks et MCP du projet chargés ou non).
+   */
+  async folderTrustChanged(): Promise<void> {
+    for (const run of this.runs.values())
+      if (run.quiet && run.trusted !== (await this.trusted(run.cwd))) run.close()
   }
 
   getRuns(): RunState[] {
@@ -135,7 +151,9 @@ export class RunnerService extends EventEmitter<Events> {
   private async runFor(request: SendRequest): Promise<Run> {
     const live = this.runs.get(request.sessionId)
     if (live && !live.closing) {
-      if (!live.quiet || (await this.upToDate(live, request.sessionId))) return live
+      const trustChanged = live.trusted !== (await this.trusted(live.cwd))
+      if (!trustChanged && (!live.quiet || (await this.upToDate(live, request.sessionId)))) return live
+      if (trustChanged && !live.quiet) return live // un tour en cours finit sous son régime ; le prochain repartira
       // Quelqu'un a écrit dans la session depuis notre dernier tour (reprise au terminal) : un
       // nouveau processus la reprend avec tout son historique. `startRun` attend la fin de l'ancien.
       live.close()
@@ -146,6 +164,10 @@ export class RunnerService extends EventEmitter<Events> {
       this.starting.set(request.sessionId, starting)
     }
     return starting
+  }
+
+  private async trusted(cwd: string): Promise<boolean> {
+    return (await this.options.isTrusted?.(cwd).catch(() => false)) ?? false
   }
 
   /** Notre processus au repos connaît-il encore toute la session ? */
@@ -180,10 +202,13 @@ export class RunnerService extends EventEmitter<Events> {
       if (!request.cwd) throw new Error('Choisis le dossier de la nouvelle session.')
       cwd = request.cwd
       if (!(await isDirectory(cwd))) throw new Error(`Ce dossier n’existe pas : ${cwd}`)
+      if (this.options.canStartIn && !(await this.options.canStartIn(cwd)))
+        throw new Error('Choisis le dossier de la nouvelle session avec le sélecteur.')
     }
     const sdk = await this.options.loadSdk()
+    const trusted = await this.trusted(cwd)
     const mode: PermissionModeChoice =
-      request.settings.mode ?? (await readDefaults(sdk, cwd)).mode ?? 'default'
+      request.settings.mode ?? (await readDefaults(sdk, cwd, trusted)).mode ?? 'default'
     // Une nouvelle session : dès que son JSONL existe, la liste doit la connaître, sans attendre
     // la surveillance des dossiers (absente si `projects` n'existait pas encore). `sessionCwd`
     // la cherche sur le disque et la pousse à la fenêtre.
@@ -210,6 +235,7 @@ export class RunnerService extends EventEmitter<Events> {
       query: sdk.query,
       ...this.cliPath,
       env: this.env,
+      trusted,
       homeDir: this.options.homeDir,
       idleCloseMs: this.options.idleCloseMs ?? 10 * 60_000,
       emitIntervalMs: this.options.emitIntervalMs ?? 50,
@@ -295,37 +321,39 @@ export class RunnerService extends EventEmitter<Events> {
 
   async getComposerCatalog(cwd: string): Promise<ComposerCatalog> {
     const ttl = this.options.catalogTtlMs ?? 10 * 60_000
-    const live = [...this.runs.values()].find((r) => r.cwd === cwd && !r.closing)
+    const trusted = await this.trusted(cwd)
+    const live = [...this.runs.values()].find((r) => r.cwd === cwd && !r.closing && r.trusted === trusted)
     if (live) {
       try {
         const sdk = await this.options.loadSdk()
         const [init, defaults] = await Promise.all([
           live.query.initializationResult(),
-          readDefaults(sdk, cwd),
+          readDefaults(sdk, cwd, trusted),
         ])
         this.lastModels = init.models
         const catalog = toCatalog(cwd, init, defaults)
-        this.catalogs.set(cwd, { at: Date.now(), catalog: Promise.resolve(catalog) })
+        this.catalogs.set(cwd, { at: Date.now(), trusted, catalog: Promise.resolve(catalog) })
         return catalog
       } catch {
         // Run en train de s'arrêter : la sonde ou le cache prennent le relais.
       }
     }
     const cached = this.catalogs.get(cwd)
-    if (cached && Date.now() - cached.at < ttl) return cached.catalog
-    const catalog = this.probeCatalog(cwd)
-    this.catalogs.set(cwd, { at: Date.now(), catalog })
+    if (cached && cached.trusted === trusted && Date.now() - cached.at < ttl) return cached.catalog
+    const catalog = this.probeCatalog(cwd, trusted)
+    this.catalogs.set(cwd, { at: Date.now(), trusted, catalog })
     return catalog
   }
 
-  private async probeCatalog(cwd: string): Promise<ComposerCatalog> {
+  private async probeCatalog(cwd: string, trusted: boolean): Promise<ComposerCatalog> {
     const sdk = await this.options.loadSdk()
-    const defaults = readDefaults(sdk, cwd)
+    const defaults = readDefaults(sdk, cwd, trusted)
     try {
       const init = await probeInit(sdk.query, {
         cwd,
         ...this.cliPath,
         env: this.env,
+        trusted,
         timeoutMs: this.options.probeTimeoutMs ?? 20_000,
       })
       this.lastModels = init.models

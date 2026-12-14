@@ -13,7 +13,7 @@ import {
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, shell } from 'electron'
 import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
 import { run } from './files/exec'
-import { absolutePathArg } from './files/paths'
+import { absolutePathArg, nfc } from './files/paths'
 import { FilesService } from './files/service'
 import { findLinky, LinkyService, linkyKeyArg, linkyPublishArg } from './linky'
 import { buildAppMenu } from './menu'
@@ -64,7 +64,16 @@ const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH })
 /** Les fichiers des projets, en lecture seule (arborescence, recherche, Git, suivi). Pur Node. */
 const files = new FilesService({ cliPath: CLAUDE_CLI_PATH, homeDir: homedir() })
 /** Les sessions pilotées depuis la barre de prompt (une `query()` du SDK par session). Pur Node. */
-const runner = new RunnerService({ sessions, cliPath: CLAUDE_CLI_PATH, homeDir: homedir(), loadSdk })
+const runner = new RunnerService({
+  sessions,
+  cliPath: CLAUDE_CLI_PATH,
+  homeDir: homedir(),
+  loadSdk,
+  isTrusted: (cwd) => trust.isTrusted(cwd),
+  // Le renderer ne fournit pas un dossier de son cru : celui du sélecteur, ou celui d'une session connue.
+  canStartIn: async (cwd) =>
+    chosenFolders.has(cwd) || (await sessions.listSessions()).some((session) => nfc(session.cwd) === cwd),
+})
 /** Linky (facultatif) : publier un dossier ou une page HTML. Pur Node. */
 const linky = new LinkyService({ cli: findLinky() })
 
@@ -173,6 +182,9 @@ function shortIdArg(value: unknown): string {
 const requestingWindow = (): BrowserWindow | undefined =>
   BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0]
 
+/** Dossiers rendus par le sélecteur : seuls (avec ceux des sessions connues) à pouvoir ouvrir une nouvelle session. */
+const chosenFolders = new Set<string>()
+
 /** Sélecteur de dossier natif, attaché à la fenêtre qui le demande. */
 async function chooseFolder(): Promise<string | null> {
   const win = requestingWindow()
@@ -182,7 +194,10 @@ async function chooseFolder(): Promise<string | null> {
     properties: ['openDirectory', 'createDirectory'],
   }
   const result = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options)
-  return result.canceled || !result.filePaths[0] ? null : absolutePathArg(result.filePaths[0])
+  if (result.canceled || !result.filePaths[0]) return null
+  const folder = absolutePathArg(result.filePaths[0])
+  chosenFolders.add(folder)
+  return folder
 }
 
 const SAVE_FILTERS: Record<string, Electron.FileFilter> & { md: Electron.FileFilter } = {
@@ -294,7 +309,11 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
     return id
   },
   isFolderTrusted: (cwd) => trust.isTrusted(absolutePathArg(cwd)),
-  setFolderTrusted: (cwd, trusted) => trust.setTrusted(absolutePathArg(cwd), booleanArg(trusted)),
+  setFolderTrusted: async (cwd, trusted) => {
+    const state = await trust.setTrusted(absolutePathArg(cwd), booleanArg(trusted))
+    await runner.folderTrustChanged()
+    return state
+  },
   getAppSettings: async () => settings.get(),
   setAppSettings: (patch) => settings.set(appSettingsPatchArg(patch)),
   getLinky: () => linky.info(),

@@ -59,6 +59,7 @@ function start() {
     settings: { mode: 'default' },
     query: fake.query as never,
     env: {},
+    trusted: true,
     homeDir: '/tmp',
     idleCloseMs: 60_000,
     emitIntervalMs: 0,

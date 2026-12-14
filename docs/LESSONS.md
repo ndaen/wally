@@ -469,3 +469,11 @@ a besoin pour s'authentifier). Le token reste à garder hors des processus lanc�
 lui-même (`git`, `rg`… : B4).
 
 *14 déc. 2026*
+
+## Couper hooks et MCP ne suffit pas : `apiKeyHelper` du projet s'exécute
+
+**Constat** (revue de B3) : sous `disableAllHooks` + `strictMcpConfig`, avec `settingSources: ['user','project','local']`, le `apiKeyHelper` du `.claude/settings.json` d'un projet s'exécute quand même. Avec `['user']`, non. La sonde du catalogue (lancée dès l'affichage de la barre de prompt, avant le dialogue de confiance) et `readDefaults` lisaient aussi les réglages du projet.
+
+**Règle** : pour un dossier non approuvé, tout ce qui démarre le CLI ou lit des réglages (run, sonde, `readDefaults`) passe par `settingSources(trusted)` : `['user']` hors confiance. Un `cwd` lu dans un transcript est validé (absolu, sans caractère de contrôle) là où il sert (`toSummary`), pas seulement à la lecture de la tête du fichier. Conséquence visible : hors confiance, les hooks et MCP de l'utilisateur sont coupés aussi.
+
+*14 déc. 2026*

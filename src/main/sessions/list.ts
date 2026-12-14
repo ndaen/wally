@@ -47,13 +47,19 @@ export function originFromEntrypoint(entrypoint: string | undefined): SessionOri
   return 'other'
 }
 
+// biome-ignore lint/suspicious/noControlCharactersInRegex: caractères de contrôle C0 et DEL
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+/** Un `cwd` lu dans un transcript n'est repris que s'il est absolu et sans caractère de contrôle (ESC au collage de `resumeCommand`, NUL). */
+export const isPlainAbsolutePath = (path: string): boolean =>
+  path.startsWith('/') && !CONTROL_CHAR_RE.test(path)
+
 /** Premier `cwd` et premier `entrypoint` d'un JSONL (16 Ko suffisent presque toujours, sinon 64 Ko). */
 export async function readSessionHead(file: string): Promise<SessionHead> {
   const parse = (text: string): SessionHead => {
     const head: SessionHead = {}
     const cwd = firstStringField(text, 'cwd')
     const entrypoint = firstStringField(text, 'entrypoint')
-    if (cwd) head.cwd = cwd
+    if (cwd && isPlainAbsolutePath(cwd)) head.cwd = cwd
     if (entrypoint) head.entrypoint = entrypoint
     return head
   }
@@ -86,7 +92,7 @@ export function toSummary(
   origin: SessionOrigin,
   live: LiveState | undefined,
 ): SessionSummary {
-  const cwd = info.cwd || fallbackCwd
+  const cwd = info.cwd && isPlainAbsolutePath(info.cwd) ? info.cwd : fallbackCwd
   const summary: SessionSummary = {
     id: info.sessionId,
     title: pickTitle(info),

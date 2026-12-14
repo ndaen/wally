@@ -17,6 +17,7 @@
  *   (`num_turns: 0`, aucun `assistant`) : ce n'est pas un tour de Claude, voir `quietResults`.
  * Jamais de SIGKILL : `close()` du SDK (SIGTERM après 2 s si besoin, spike H5).
  */
+
 import { existsSync } from 'node:fs'
 import type {
   CanUseTool,
@@ -40,6 +41,7 @@ import type {
   ShellEntry,
 } from '@shared/runner'
 import { type ShellFn, shellDisplay, shellMessages } from '../shell'
+import { settingSources } from './catalog'
 import { LiveTail } from './live'
 import type { OutgoingPrompt } from './prompt'
 import { ABANDONED, buildRequest, type PermissionCall, toPermissionResult } from './requests'
@@ -67,6 +69,11 @@ export interface RunConfig {
   /** CLI du terminal (absent : le CLI embarqué du SDK, spec §6). */
   cliPath?: string
   env: Record<string, string | undefined>
+  /**
+   * Dossier approuvé (`TrustStore`) : hooks, MCP et réglages de projet actifs. Sinon seuls les réglages
+   * de l'utilisateur comptent, sans hooks ni MCP (le CLI les lance sans confirmation en mode SDK : spike B1).
+   */
+  trusted: boolean
   homeDir: string
   idleCloseMs: number
   emitIntervalMs: number
@@ -252,9 +259,10 @@ export class Run {
       cwd: config.cwd,
       ...(config.resume ? { resume: config.sessionId } : { sessionId: config.sessionId }),
       ...(config.cliPath ? { pathToClaudeCodeExecutable: config.cliPath } : {}),
-      // Comme au terminal : CLAUDE.md, hooks, agents, skills, MCP (83). C'est aussi le défaut du SDK
-      // (option omise = toutes les sources) ; on l'écrit pour que ça ne dépende pas d'un défaut.
-      settingSources: ['user', 'project', 'local'],
+      // Dossier approuvé : comme au terminal (CLAUDE.md, hooks, agents, skills, MCP : 83). Sinon la
+      // couche « flag » coupe les hooks et `strictMcpConfig` les MCP du projet (spike B1).
+      settingSources: settingSources(config.trusted),
+      ...(config.trusted ? {} : { settings: { disableAllHooks: true }, strictMcpConfig: true }),
       thinking: { type: 'adaptive', display: 'summarized' },
       includePartialMessages: true,
       forwardSubagentText: true,
@@ -273,6 +281,11 @@ export class Run {
     }
     this.query = config.query({ prompt: this.input, options })
     this.done = this.pump()
+  }
+
+  /** Démarré avec les hooks et MCP du projet ? */
+  get trusted(): boolean {
+    return this.config.trusted
   }
 
   /** `close()` demandé ou processus arrêté : le run n'accepte plus rien. */

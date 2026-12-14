@@ -67,12 +67,23 @@ export function toCatalog(
 }
 
 /**
+ * Sources de réglages d'un dossier : celles du projet (hooks, `apiKeyHelper`, MCP…) ne comptent que s'il est
+ * approuvé. Le CLI exécute le `apiKeyHelper` d'un projet même sous `disableAllHooks` (revue B3).
+ */
+export const settingSources = (trusted: boolean): ('user' | 'project' | 'local')[] =>
+  trusted ? ['user', 'project', 'local'] : ['user']
+
+/**
  * Réglages en vigueur quand l'utilisateur n'a rien choisi, lus dans SES settings comme le ferait le
  * CLI (le mode d'un fichier versionné du projet n'est pas pris s'il élargit les droits).
  */
-export async function readDefaults(sdk: CatalogSdk, cwd: string): Promise<ComposerCatalog['defaults']> {
+export async function readDefaults(
+  sdk: CatalogSdk,
+  cwd: string,
+  trusted: boolean,
+): Promise<ComposerCatalog['defaults']> {
   try {
-    const resolved = await sdk.resolveSettings({ cwd, settingSources: ['user', 'project', 'local'] })
+    const resolved = await sdk.resolveSettings({ cwd, settingSources: settingSources(trusted) })
     const effective = sdk.filterEscalatingDefaultMode(resolved)
     const mode = effective.permissions?.defaultMode
     const effort = effective.effortLevel
@@ -90,6 +101,7 @@ export interface ProbeOptions {
   cwd: string
   cliPath?: string
   env: Record<string, string | undefined>
+  trusted: boolean
   timeoutMs: number
 }
 
@@ -113,7 +125,7 @@ export async function probeInit(query: QueryFn, options: ProbeOptions): Promise<
     options: {
       cwd: options.cwd,
       ...(options.cliPath ? { pathToClaudeCodeExecutable: options.cliPath } : {}),
-      settingSources: ['user', 'project', 'local'],
+      settingSources: settingSources(options.trusted),
       settings: { disableAllHooks: true },
       strictMcpConfig: true,
       persistSession: false,

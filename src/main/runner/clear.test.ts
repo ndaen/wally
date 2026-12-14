@@ -40,6 +40,7 @@ describe('Run — /clear', () => {
       settings: { mode: 'default' },
       query: () => query,
       env: {},
+      trusted: true,
       homeDir: '/tmp',
       idleCloseMs: 60_000,
       emitIntervalMs: 0,

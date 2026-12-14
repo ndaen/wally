@@ -2,7 +2,14 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { FIXTURE_CWD, FIXTURE_PROJECT, FIXTURE_SESSIONS } from '../../../tests/fixtures/sessions'
 import { firstStringField } from './files'
-import { continuedInId, originFromEntrypoint, pickTitle, readSessionHead } from './list'
+import {
+  continuedInId,
+  isPlainAbsolutePath,
+  originFromEntrypoint,
+  pickTitle,
+  readSessionHead,
+  toSummary,
+} from './list'
 import { folderMatchesCwd, isClaudeMemFolder, isSessionId, lastSegment, projectFolderName } from './paths'
 
 describe('lecture de la tête des JSONL', () => {
@@ -66,5 +73,23 @@ describe('règles de la liste', () => {
     expect(isSessionId(FIXTURE_SESSIONS.agents)).toBe(true)
     expect(isSessionId('../../etc/passwd')).toBe(false)
     expect(lastSegment('/Users/demo/wally/')).toBe('wally')
+  })
+})
+
+describe('isPlainAbsolutePath', () => {
+  it('refuse le relatif et les caractères de contrôle', () => {
+    expect(isPlainAbsolutePath('/Users/x/mon projet')).toBe(true)
+    expect(isPlainAbsolutePath('relatif/x')).toBe(false)
+    expect(isPlainAbsolutePath('/a\u001b[201~b')).toBe(false)
+    expect(isPlainAbsolutePath('/a\u0000b')).toBe(false)
+  })
+})
+
+describe('toSummary : cwd du transcript', () => {
+  it('un cwd relatif ou avec caractère de contrôle est remplacé par le repli', () => {
+    const info = (cwd: string) => ({ sessionId: 's', summary: 't', lastModified: 1, cwd }) as never
+    expect(toSummary(info('/x\u001b[201~y'), '/ok', 'terminal', undefined).cwd).toBe('/ok')
+    expect(toSummary(info('relatif'), '/ok', 'terminal', undefined).cwd).toBe('/ok')
+    expect(toSummary(info('/bon'), '/ok', 'terminal', undefined).cwd).toBe('/bon')
   })
 })

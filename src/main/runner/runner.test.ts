@@ -89,6 +89,7 @@ function setup(
     homeDir: '/Users/test',
     loadSdk: async () => sdk,
     baseEnv: ENV,
+    isTrusted: async () => true,
     emitIntervalMs: 0,
     idleCloseMs: 60_000,
     ...options,
@@ -141,6 +142,53 @@ const conversation = (sessionId: string, cwd: string, items: Conversation['items
 })
 
 describe('RunnerService — nouvelle session et streaming', () => {
+  it('dossier non approuvé : réglages utilisateur seuls, sans hooks ni MCP du projet', async () => {
+    const h = setup('nouvelle', { isTrusted: async () => false })
+    await h.send('Réfléchis brièvement : combien font 17 × 23 ? Réponds avec le nombre seul.', {
+      newSession: true,
+      cwd: h.cwd,
+      settings: { model: 'haiku' },
+    })
+    expect(h.record.options[0]).toMatchObject({
+      settingSources: ['user'],
+      settings: { disableAllHooks: true },
+      strictMcpConfig: true,
+    })
+  })
+
+  it('nouvelle session : refusée dans un dossier que le sélecteur n’a pas rendu', async () => {
+    const h = setup('nouvelle', { canStartIn: async () => false })
+    await expect(
+      h.send('bonjour', { newSession: true, cwd: h.cwd, settings: { model: 'haiku' } }),
+    ).rejects.toThrow('sélecteur')
+  })
+
+  it('la confiance change : le run au repos est fermé et repart avec les réglages du projet', async () => {
+    let trusted = false
+    const h = setup('reprise', { isTrusted: async () => trusted })
+    h.sessions.cwds.set(h.sessionId, h.cwd)
+    await h.send('Premier message.')
+    await h.waitFor((s) => s.phase === 'idle', 'repos')
+    expect(h.record.options[0]?.settingSources).toEqual(['user'])
+    trusted = true
+    await h.runner.folderTrustChanged()
+    expect(h.record.calls.map((c) => c.name)).toContain('close')
+    await h.send('Second message.')
+    expect(h.record.options).toHaveLength(2)
+    expect(h.record.options[1]?.settingSources).toEqual(['user', 'project', 'local'])
+    expect(h.record.options[1]?.strictMcpConfig).toBeUndefined()
+  })
+
+  it('sans isTrusted : aucun dossier n’est approuvé', async () => {
+    const h = setup('nouvelle', { isTrusted: undefined })
+    await h.send('Réfléchis brièvement : combien font 17 × 23 ? Réponds avec le nombre seul.', {
+      newSession: true,
+      cwd: h.cwd,
+      settings: { model: 'haiku' },
+    })
+    expect(h.record.options[0]?.settingSources).toEqual(['user'])
+  })
+
   it('démarre avec le sessionId imposé et les options du terminal, sans allowedTools', async () => {
     const h = setup('nouvelle')
     await h.send('Réfléchis brièvement : combien font 17 × 23 ? Réponds avec le nombre seul.', {
@@ -571,6 +619,16 @@ describe('RunnerService — réglages, catalogue, fermeture', () => {
     expect(h.last().settings).toEqual({ model: 'sonnet', effort: 'low', mode: 'acceptEdits' })
     // Sans run : rien à faire, pas d'erreur.
     await h.runner.updateRunSettings(randomUUID(), { model: 'opus' })
+  })
+
+  it('catalogue : dossier non approuvé, la sonde ne lit que les réglages utilisateur', async () => {
+    const h = setup('sonde', { isTrusted: async () => false })
+    await h.runner.getComposerCatalog(h.cwd)
+    expect(h.record.options[0]).toMatchObject({
+      settingSources: ['user'],
+      settings: { disableAllHooks: true },
+      strictMcpConfig: true,
+    })
   })
 
   it('catalogue : la sonde (sans hooks ni MCP), mise en cache, et les défauts des settings', async () => {
