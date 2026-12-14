@@ -451,3 +451,21 @@ Un faux `spawn` (`pid: undefined`) n'exerce jamais `process.kill(-pid)`. Un proc
 Le test du mode shell construit le jeton dans la sortie (`ZEBR$(echo E)`) pour que Claude ne puisse pas le lire dans la commande elle-même. **Règle** : dans un test réel de contexte, le jeton ne doit apparaître que dans la sortie attendue.
 
 *7 déc. 2026*
+
+## En mode SDK, le CLI exécute hooks et MCP de projet sans confirmation (mais sans le token)
+
+**Constat** (spike B1, `spikes/b1-trust/probe.mjs`, CLI du terminal, 14 déc. 2026) : dans un
+dossier jetable avec `.claude/settings.json` (hooks `SessionStart` et `UserPromptSubmit`) et
+`.mcp.json` (serveur stdio), `settingSources: ['user','project','local']` lance **les deux hooks
+et le serveur MCP** dès la première session, sans aucune demande de confiance. Aucun hook ni MCP
+ne voit `CLAUDE_CODE_OAUTH_TOKEN` (le CLI le retire de leur environnement ; une variable témoin
+passée dans le même `env` est bien vue). Avec `settingSources: ['user']`, `strictMcpConfig: true`
+et `settings: { disableAllHooks: true }` : plus rien ne s'exécute.
+
+**Règle** : le risque d'un dossier non approuvé est l'exécution de code arbitraire (hooks, MCP)
+avec les droits de Noah, pas le vol du token par ces voies. B3 coupe donc hooks/MCP tant que le
+dossier n'est pas approuvé ; retirer le token de `runnerEnv` n'apporte rien contre eux (le CLI en
+a besoin pour s'authentifier). Le token reste à garder hors des processus lancés par Wally
+lui-même (`git`, `rg`… : B4).
+
+*14 déc. 2026*
