@@ -62,7 +62,11 @@ const isWebUrl = (url: string) => /^https?:\/\//i.test(url)
 /** Les sessions Claude Code (liste, conversation, recherche, suivi en direct). Pur Node. */
 const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH })
 /** Les fichiers des projets, en lecture seule (arborescence, recherche, Git, suivi). Pur Node. */
-const files = new FilesService({ cliPath: CLAUDE_CLI_PATH, homeDir: homedir() })
+const files = new FilesService({
+  cliPath: CLAUDE_CLI_PATH,
+  homeDir: homedir(),
+  isTrusted: (dir) => trust.isTrusted(dir),
+})
 /** Les sessions pilotées depuis la barre de prompt (une `query()` du SDK par session). Pur Node. */
 const runner = new RunnerService({
   sessions,
@@ -311,6 +315,7 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   isFolderTrusted: (cwd) => trust.isTrusted(absolutePathArg(cwd)),
   setFolderTrusted: async (cwd, trusted) => {
     const state = await trust.setTrusted(absolutePathArg(cwd), booleanArg(trusted))
+    files.folderTrustChanged()
     await runner.folderTrustChanged()
     return state
   },

@@ -29,6 +29,11 @@ export interface FilesServiceOptions {
   homeDir?: string
   /** Binaire git (défaut : `findGit()`), `null` pour s'en passer. */
   git?: string | null
+  /**
+   * Le dossier est-il approuvé ? `git status` peut exécuter des filtres de la config du dépôt : il ne
+   * part que pour un dossier approuvé. Défaut : non approuvé (pas de statut Git).
+   */
+  isTrusted?: (dir: string) => Promise<boolean>
   /** Durée de validité de la liste des fichiers d'un dossier qui n'est pas suivi. */
   unwatchedListTtlMs?: number
   filesWindowMs?: number
@@ -96,8 +101,14 @@ export class FilesService extends EventEmitter<Events> {
     return readFile(path)
   }
 
+  /** Le statut Git, seulement pour un dossier approuvé (sinon `null`, comme hors dépôt). */
+  private async trustedGitStatus(root: string): Promise<GitStatus | null> {
+    if (!(await this.options.isTrusted?.(root).catch(() => false))) return null
+    return getGitStatus(root, this.git)
+  }
+
   async getGitStatus(root: string): Promise<GitStatus | null> {
-    const status = await getGitStatus(root, this.git)
+    const status = await this.trustedGitStatus(root)
     this.remember(status)
     if (this.watched?.root === root) this.watched.lastStatus = JSON.stringify(status)
     return status
@@ -217,7 +228,7 @@ export class FilesService extends EventEmitter<Events> {
         watched.gitDirty = false
         let status: GitStatus | null
         try {
-          status = await getGitStatus(watched.root, this.git)
+          status = await this.trustedGitStatus(watched.root)
         } catch {
           continue // git trop lent : on garde le dernier statut poussé
         }
@@ -231,6 +242,11 @@ export class FilesService extends EventEmitter<Events> {
     } finally {
       watched.gitRunning = false
     }
+  }
+
+  /** La confiance d'un dossier a changé : le statut du projet suivi est recalculé. */
+  folderTrustChanged(): void {
+    if (this.watched) void this.refreshGit(this.watched)
   }
 
   /** Pour les tests et le diagnostic. */

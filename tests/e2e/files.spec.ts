@@ -105,7 +105,10 @@ test.beforeEach(async () => {
     join(home, 'projects', project.replace(/[^a-zA-Z0-9]/g, '-')),
   )
 
-  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: home }) })
+  app = await electron.launch({
+    args: ['.'],
+    env: isolatedEnv({ CLAUDE_CONFIG_DIR: home }, { trusted: [project] }),
+  })
 })
 
 test.afterEach(async () => {

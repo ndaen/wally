@@ -17,6 +17,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { LiveState } from '@shared/model'
+import { childEnv } from '../childEnv'
 
 const execFileAsync = promisify(execFile)
 
@@ -94,7 +95,7 @@ export async function probeProcesses(pids: readonly number[]): Promise<Map<numbe
   let stdout = ''
   try {
     ;({ stdout } = await execFileAsync('/bin/ps', ['-o', 'pid=,ppid=,lstart=', '-p', alive.join(',')], {
-      env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' },
+      env: { ...childEnv(), LC_ALL: 'C', TZ: 'UTC' },
       timeout: 2000,
     }))
   } catch (e) {

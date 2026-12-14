@@ -22,6 +22,7 @@ import {
   type LinkyPublishRequest,
   type LinkyPushed,
 } from '@shared/linky'
+import { childEnv } from './childEnv'
 import { isExecutable, run } from './files/exec'
 import { absolutePathArg, errorCode, fsErrorMessage, nfc } from './files/paths'
 
@@ -207,7 +208,7 @@ export class LinkyService {
 
   constructor(options: LinkyServiceOptions) {
     this.cli = options.cli
-    this.env = { ...(options.env ?? process.env), LINKY_NO_COPY: '1' }
+    this.env = { ...childEnv(options.env ?? process.env), LINKY_NO_COPY: '1' }
     this.timeouts = { ...TIMEOUTS, ...options.timeouts }
   }
 

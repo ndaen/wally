@@ -11,6 +11,7 @@ import { readlinkSync } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
 import { dirname, join, relative, resolve } from 'node:path'
 import type { GitChange, GitChangeStatus, GitStatus } from '@shared/files'
+import { childEnv } from '../childEnv'
 import { isExecutable, type RunOptions, type RunResult, run } from './exec'
 import { nfc } from './paths'
 
@@ -48,14 +49,17 @@ export function findGit(): string | null {
 }
 
 /**
- * L'environnement de l'app, sans aucune variable `GIT_*` héritée (un `GIT_DIR` ou un
- * `GIT_INDEX_FILE` ferait lire un autre dépôt), plus les nôtres.
+ * L'environnement de l'app (`childEnv` : sans le jeton Claude), sans aucune variable `GIT_*` héritée
+ * (un `GIT_DIR` ou un `GIT_INDEX_FILE` ferait lire un autre dépôt), plus les nôtres.
  */
 function gitEnv(): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {}
-  for (const [key, value] of Object.entries(process.env)) if (!key.startsWith('GIT_')) env[key] = value
+  for (const [key, value] of Object.entries(childEnv())) if (!key.startsWith('GIT_')) env[key] = value
   env.GIT_OPTIONAL_LOCKS = '0'
   env.GIT_TERMINAL_PROMPT = '0'
+  // Jamais de réseau : dans un clone partiel, un objet absent déclencherait un fetch paresseux qui
+  // exécute la config de transport du dépôt (`core.sshCommand`, `credential.helper`…).
+  env.GIT_NO_LAZY_FETCH = '1'
   return env
 }
 
@@ -68,6 +72,14 @@ export interface GitOptions {
 
 const TIMEOUT_MS = 10_000
 
+/**
+ * Réglages passés à chaque appel : la config du dépôt lu est celle d'un tiers. Pas de démon
+ * `fsmonitor` (il survivrait à l'app et exécute un programme du dépôt), pas de hooks. Les filtres
+ * (`filter.*.clean`) que `git status` lance sur les fichiers modifiés ne se coupent pas ainsi :
+ * `getGitStatus` n'est appelé que pour un dossier approuvé (voir `FilesService`).
+ */
+export const HARDENING_ARGS = ['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null']
+
 /** `git -C <cwd> …` ; `null` si git est introuvable. */
 async function git(
   cwd: string,
@@ -77,7 +89,7 @@ async function git(
 ): Promise<RunResult | null> {
   const bin = options.git === undefined ? findGit() : options.git
   if (!bin) return null
-  return run(bin, ['-C', cwd, ...args], {
+  return run(bin, [...HARDENING_ARGS, '-C', cwd, ...args], {
     timeoutMs: TIMEOUT_MS,
     ...extra,
     env: gitEnv(),
@@ -277,17 +289,8 @@ export function parseStatus(
   return status
 }
 
-/** `git status`, sans démon fsmonitor (il survivrait à l'app) et avec renommages, quel que soit le réglage. */
-const STATUS_ARGS = [
-  '-c',
-  'core.fsmonitor=false',
-  'status',
-  '--porcelain=v2',
-  '--branch',
-  '-z',
-  '--untracked-files=all',
-  '--find-renames',
-]
+/** `git status`, avec renommages quel que soit le réglage. */
+const STATUS_ARGS = ['status', '--porcelain=v2', '--branch', '-z', '--untracked-files=all', '--find-renames']
 
 /**
  * Statut du dépôt qui contient `root` (le dépôt entier), `null` hors dépôt.

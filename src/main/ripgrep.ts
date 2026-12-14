@@ -5,6 +5,7 @@
  */
 import { type ChildProcess, spawn } from 'node:child_process'
 import { createInterface } from 'node:readline'
+import { childEnv } from './childEnv'
 
 /**
  * Lance ripgrep et passe chaque ligne de sa sortie à `onLine`, qui peut l'arrêter (`stop`).
@@ -24,6 +25,7 @@ export function runRipgrep(
     const child: ChildProcess = spawn(cliPath, args, {
       argv0: 'rg',
       cwd,
+      env: childEnv(),
       stdio: ['ignore', 'pipe', 'ignore'],
     })
     let stopped = false

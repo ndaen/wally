@@ -477,3 +477,11 @@ lui-même (`git`, `rg`… : B4).
 **Règle** : pour un dossier non approuvé, tout ce qui démarre le CLI ou lit des réglages (run, sonde, `readDefaults`) passe par `settingSources(trusted)` : `['user']` hors confiance. Un `cwd` lu dans un transcript est validé (absolu, sans caractère de contrôle) là où il sert (`toSummary`), pas seulement à la lecture de la tête du fichier. Conséquence visible : hors confiance, les hooks et MCP de l'utilisateur sont coupés aussi.
 
 *14 déc. 2026*
+
+## Git sur un dépôt tiers : `status` lance les filtres, `cat-file` peut aller sur le réseau
+
+**Constat** (B4, vérifié) : `git status` exécute `filter.*.clean` sur les fichiers modifiés même avec `core.fsmonitor=false` ; `rev-parse` et `check-ignore` n'exécutent rien ; `cat-file` dans un clone partiel déclenche un fetch paresseux qui lance `core.sshCommand` (coupé par `GIT_NO_LAZY_FETCH=1`).
+
+**Règle** : tout appel git passe par le wrapper `git()` (`HARDENING_ARGS` + `GIT_NO_LAZY_FETCH`, environnement `childEnv()` sans jeton) ; `git status` seulement pour un dossier approuvé. Tout processus lancé par Wally sur du contenu tiers reçoit `childEnv()`.
+
+*14 déc. 2026*

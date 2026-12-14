@@ -12,7 +12,12 @@ afterAll(cleanup)
 const CLI = join(homedir(), '.local/bin/claude')
 
 function serviceWithLog() {
-  const files = new FilesService({ cliPath: CLI, filesWindowMs: 100, gitWindowMs: 150 })
+  const files = new FilesService({
+    cliPath: CLI,
+    filesWindowMs: 100,
+    gitWindowMs: 150,
+    isTrusted: async () => true,
+  })
   const changes: ProjectChange[] = []
   const statuses: GitStatusUpdate[] = []
   files.on('projectChanged', (c) => changes.push(c))
@@ -115,7 +120,7 @@ describe.runIf(GIT)('FilesService : suivi du projet', () => {
     const root = join(temp, 'renamed')
     makeRepo(root, { 'from.ts': 'contenu assez long pour un renommage\n' })
     git(root, 'mv', 'from.ts', 'to.ts')
-    const files = new FilesService()
+    const files = new FilesService({ isTrusted: async () => true })
     expect((await files.getFileDiff(join(root, 'to.ts'))).original).toBeNull()
     await files.getGitStatus(root)
     expect((await files.getFileDiff(join(root, 'to.ts'))).original).toBe(
@@ -157,5 +162,90 @@ describe.runIf(existsSync(CLI))('FilesService : recherche', () => {
     expect((await files.searchFiles(root, 'two')).paths).toEqual([join(root, 'two.ts')])
     await expect(files.searchFiles(join(temp, 'absent'), 'x')).rejects.toThrow(/^Dossier introuvable/)
     files.stop()
+  })
+})
+
+/**
+ * Dépôt hostile : sa config lance un programme sur `git status` (`filter.x.clean` sur un fichier
+ * modifié, `core.fsmonitor`). Chaque programme dépose un marqueur.
+ */
+function hostileRepo(name: string) {
+  const root = join(temp, name)
+  makeRepo(root, { 'f.txt': 'a\n', '.gitattributes': '* filter=x\n' })
+  const clean = join(root, 'MARK-clean')
+  const monitor = join(root, 'MARK-fsmonitor')
+  git(root, 'config', 'filter.x.clean', `touch '${clean}'; cat`)
+  git(root, 'config', 'core.fsmonitor', `touch '${monitor}'; true`)
+  writeFileSync(join(root, 'f.txt'), 'a\n') // même contenu, autre date : git relit le fichier par le filtre
+  return { root, clean, monitor }
+}
+
+describe.runIf(GIT)('FilesService : dépôt hostile', () => {
+  it('dossier non approuvé : pas de statut Git, aucun programme du dépôt lancé', async () => {
+    const { root, clean, monitor } = hostileRepo('hostile-untrusted')
+    const files = new FilesService({ cliPath: CLI })
+    const asked = new FilesService({ cliPath: CLI, isTrusted: async () => false })
+    try {
+      expect(await files.getGitStatus(root)).toBeNull()
+      expect(await asked.getGitStatus(root)).toBeNull()
+      await files.getFileDiff(join(root, 'f.txt'))
+      await files.listDirectory(root)
+      expect(existsSync(clean)).toBe(false)
+      expect(existsSync(monitor)).toBe(false)
+    } finally {
+      files.stop()
+      asked.stop()
+    }
+  })
+
+  it('dossier approuvé : statut Git ; le filtre tourne (c’est pourquoi on garde la condition), pas fsmonitor', async () => {
+    const { root, clean, monitor } = hostileRepo('hostile-trusted')
+    const files = new FilesService({ cliPath: CLI, isTrusted: async (dir) => dir === root })
+    try {
+      expect((await files.getGitStatus(root))?.branch).toBe('main')
+      expect(existsSync(clean)).toBe(true)
+      expect(existsSync(monitor)).toBe(false)
+    } finally {
+      files.stop()
+    }
+  })
+
+  it('la confiance accordée pendant le suivi fait apparaître le statut', async () => {
+    const { root } = hostileRepo('hostile-late')
+    let trusted = false
+    const files = new FilesService({ cliPath: CLI, gitWindowMs: 100, isTrusted: async () => trusted })
+    const statuses: GitStatusUpdate[] = []
+    files.on('gitStatusUpdated', (u) => statuses.push(u))
+    try {
+      await sleep(300)
+      await files.watchProject(root)
+      await sleep(300)
+      statuses.length = 0
+      trusted = true
+      files.folderTrustChanged()
+      await waitFor(() => statuses.some((u) => u.status?.branch === 'main'))
+    } finally {
+      files.stop()
+    }
+  })
+
+  it('clone partiel : la lecture au HEAD ne lance aucun transport du dépôt', async () => {
+    const root = join(temp, 'hostile-partial')
+    makeRepo(root, { 'f.txt': 'a\n' })
+    const blob = git(root, 'rev-parse', 'HEAD:f.txt').trim()
+    rmSync(join(root, '.git/objects', blob.slice(0, 2), blob.slice(2)))
+    const mark = join(root, 'MARK-fetch')
+    git(root, 'config', 'core.repositoryformatversion', '1')
+    git(root, 'config', 'extensions.partialClone', 'origin')
+    git(root, 'config', 'remote.origin.url', 'ssh://example.invalid/x')
+    git(root, 'config', 'remote.origin.promisor', 'true')
+    git(root, 'config', 'core.sshCommand', `touch '${mark}'; false`)
+    const files = new FilesService({ cliPath: CLI })
+    try {
+      expect((await files.getFileDiff(join(root, 'f.txt'))).original).toBeNull()
+      expect(existsSync(mark)).toBe(false)
+    } finally {
+      files.stop()
+    }
   })
 })
