@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type ExpectedPage, isPermissionAllowed, isTrustedSender } from './security'
+import { type ExpectedPage, hasForbiddenLaunchArg, isPermissionAllowed, isTrustedSender } from './security'
 
 const packaged: ExpectedPage = {
   fileUrl: 'file:///Applications/Wally.app/Contents/Resources/app.asar/out/renderer/index.html',
@@ -68,5 +68,29 @@ describe('isPermissionAllowed', () => {
     expect(isPermissionAllowed(w, { url: 'https://evil.example/', isMainFrame: true }, packaged)).toBe(false)
     expect(isPermissionAllowed(w, { url: null, isMainFrame: true }, packaged)).toBe(false)
     expect(isPermissionAllowed(w, null, packaged)).toBe(false)
+  })
+})
+
+describe('hasForbiddenLaunchArg', () => {
+  it.each([
+    ['--remote-debugging-port=9222'],
+    ['--remote-debugging-pipe'],
+    ['--user-data-dir=/tmp/x'],
+    ['--inspect'],
+    ['--inspect-brk=9229'],
+    ['--js-flags=--expose-gc'],
+    ['-remote-debugging-port=9222'],
+    ['-remote-debugging-pipe'],
+    ['-user-data-dir=/tmp/x'],
+    ['-js-flags=--expose-gc'],
+  ])('refuse %s', (arg) => {
+    expect(hasForbiddenLaunchArg(['/Applications/Wally.app/Contents/MacOS/Wally', arg])).toBe(true)
+  })
+
+  it('accepte les arguments ordinaires', () => {
+    expect(hasForbiddenLaunchArg(['/x/Wally', '--no-sandbox-not', '/tmp/dossier', '-psn_0_12345'])).toBe(
+      false,
+    )
+    expect(hasForbiddenLaunchArg([])).toBe(false)
   })
 })

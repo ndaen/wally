@@ -50,6 +50,20 @@ gh attestation verify "$WORK/$NAME" --repo "$REPO" \
 BUILT=$(unzip -p "$WORK/$NAME" Wally.app/Contents/Info.plist | plutil -extract CFBundleShortVersionString raw -o - -)
 [ "$BUILT" = "$VERSION" ] || { echo "Le paquet est en $BUILT, pas en $VERSION." >&2; exit 1; }
 
+# Ce que le zip embarque, pour que Noah juge avant de signer : commits depuis le dernier tag publié,
+# et diff des fichiers qui pilotent la construction (dépendances, workflows, scripts, packaging).
+LAST_TAG=$(git tag --list 'v*' --sort=-v:refname | grep -vxF "$TAG" | head -1 || true)
+if [ -n "$LAST_TAG" ]; then
+  echo "== Commits $LAST_TAG..$TARGET =="
+  git --no-pager log --oneline "$LAST_TAG..$TARGET" | cat -v
+  echo "== Fichiers de construction modifiés depuis $LAST_TAG =="
+  git --no-pager diff --stat "$LAST_TAG" "$TARGET" -- package.json package-lock.json .github scripts electron-builder.yml
+else
+  echo "Aucun tag publié précédent : relis l'historique à la main (git log $TARGET)."
+fi
+read -r -p 'Signer ? (oui/non) ' ANSWER || ANSWER=
+[ "$ANSWER" = oui ] || { echo "Signature refusée : rien n'est publié." >&2; exit 1; }
+
 LOCAL_SHA=$(shasum -a 256 "$WORK/$NAME" | cut -d' ' -f1)
 echo "SHA-256 du zip à signer : $LOCAL_SHA"
 node scripts/sign-release.mjs "$WORK/$NAME" "$KEY"

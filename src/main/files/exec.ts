@@ -4,6 +4,7 @@
  */
 import { spawn } from 'node:child_process'
 import { accessSync, constants } from 'node:fs'
+import { childEnv } from '../childEnv'
 
 /** Vrai si `path` existe et peut être exécuté. */
 export function isExecutable(path: string): boolean {
@@ -47,10 +48,10 @@ export interface RunResult {
   timedOut: boolean
 }
 
-/** Lance `file` avec `args` et lit sa sortie. Rejette seulement si le programme ne démarre pas. */
+/** Lance `file` avec `args` et lit sa sortie. Sans `env`, l'enfant reçoit `childEnv()` (jamais le jeton Claude).  Rejette seulement si le programme ne démarre pas. */
 export function run(file: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
   const {
-    env,
+    env = childEnv(),
     input,
     timeoutMs,
     maxBytes = Number.POSITIVE_INFINITY,

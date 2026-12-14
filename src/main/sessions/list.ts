@@ -47,8 +47,8 @@ export function originFromEntrypoint(entrypoint: string | undefined): SessionOri
   return 'other'
 }
 
-// biome-ignore lint/suspicious/noControlCharactersInRegex: caractères de contrôle C0 et DEL
-const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f]/
+// biome-ignore lint/suspicious/noControlCharactersInRegex: contrôle C0, DEL, C1 (U+009B = CSI) et séparateurs de ligne Unicode
+const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
 /** Un `cwd` lu dans un transcript n'est repris que s'il est absolu et sans caractère de contrôle (ESC au collage de `resumeCommand`, NUL). */
 export const isPlainAbsolutePath = (path: string): boolean =>
   path.startsWith('/') && !CONTROL_CHAR_RE.test(path)

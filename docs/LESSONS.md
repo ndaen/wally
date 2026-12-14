@@ -410,7 +410,7 @@ capturer `sessionId` dans une fermeture ; lire `run.sessionId`, et se fier au `s
 
 ### Mise à jour automatique : points connus et pièges
 - **Pas d'`electron-updater`** : app signée ad hoc, pas de Developer ID ; ne pas ajouter de contrôle `codesign`/`spctl` (l'original est rejeté aussi). Télécharger par Node `fetch` évite la quarantaine.
-- **Lancer une app extraite** exige `--user-data-dir` (verrou d'instance unique).
+- **Lancer une app extraite** : `--user-data-dir` est refusé par le paquet depuis F1 (code 1) ; quitter d'abord la vraie Wally (verrou d'instance partagé), ou tester sur l'Electron non packagé.
 - **État `error` persistant** : après une erreur, une détection sans nouveauté laisse l'état `error` ; `installUpdate` redétecte pour permettre de réessayer.
 - **Progression non couverte en e2e** (hors `/Applications` le téléchargement échoue aussitôt) ; `role=status` annonce chaque % à VoiceOver.
 - **Course rare** `cleanup()`/`download()` au lancement ; si Wally est relancée depuis le Dock pendant le `ditto` du script, l'ancienne app est déplacée puis supprimée en tournant.

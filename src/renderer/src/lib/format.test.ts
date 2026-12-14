@@ -36,4 +36,14 @@ describe('resumeCommand', () => {
   it("échappe l'apostrophe", () => {
     expect(resumeCommand("/tmp/l'a", "s'1")).toBe("cd '/tmp/l'\\''a' && claude --resume 's'\\''1'")
   })
+
+  it.each(['/tmp/a\u001b[31mb', '/tmp/a\u009bb', '/tmp/a\u2028b', "/tmp/a\u001b'b\\c"])(
+    'ne laisse aucun caractère de contrôle en clair pour %j',
+    (cwd) => {
+      const cmd = resumeCommand(cwd, 'abc')
+      expect(cmd).toMatch(/^cd \$'/)
+      // biome-ignore lint/suspicious/noControlCharactersInRegex: vérification volontaire
+      expect(cmd).not.toMatch(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/)
+    },
+  )
 })

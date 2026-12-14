@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { Diagnostic } from '@shared/ipc'
 import { app } from 'electron'
+import { childEnv } from './childEnv'
 import { testEnv } from './testEnv'
 
 const execFileAsync = promisify(execFile)
@@ -34,7 +35,10 @@ export const CLAUDE_CLI_PATH = pickCliPath(cliCandidates(homedir(), testEnv), ex
 async function readCliVersion(): Promise<string | null> {
   if (!existsSync(CLAUDE_CLI_PATH)) return null
   try {
-    const { stdout } = await execFileAsync(CLAUDE_CLI_PATH, ['--version'], { timeout: 10_000 })
+    const { stdout } = await execFileAsync(CLAUDE_CLI_PATH, ['--version'], {
+      timeout: 10_000,
+      env: childEnv(),
+    })
     return stdout.trim() || null
   } catch {
     return null

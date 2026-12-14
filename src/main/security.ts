@@ -59,3 +59,14 @@ export function isPermissionAllowed(
   if (!requester?.url || !requester.isMainFrame) return false
   return isExpectedPage(requester.url, expected)
 }
+
+/**
+ * Arguments de ligne de commande que l'app packagée refuse : les fuses n'ouvrent ni débogage à distance
+ * ni redirection de `userData`, mais Chromium les accepte quand même, avec le préfixe `--` comme `-` (démontré : `-remote-debugging-port=9556` ouvre le port) (port de débogage = exécution de
+ * code dans l'app, donc accès au jeton ; `--user-data-dir` = données et mises à jour redirigées).
+ */
+const FORBIDDEN_LAUNCH_ARGS = /^--?(remote-debugging-(port|pipe)|user-data-dir|inspect[a-z-]*|js-flags)(=|$)/
+
+export function hasForbiddenLaunchArg(argv: readonly string[]): boolean {
+  return argv.some((arg) => FORBIDDEN_LAUNCH_ARGS.test(arg))
+}

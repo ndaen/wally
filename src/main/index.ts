@@ -12,6 +12,7 @@ import {
   type WallyInvokeApi,
 } from '@shared/ipc'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, session, shell } from 'electron'
+import { childEnv } from './childEnv'
 import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
 import { run } from './files/exec'
 import { absolutePathArg, nfc } from './files/paths'
@@ -22,7 +23,7 @@ import { Notifier } from './notify'
 import { handleFileScheme, registerFileSchemePrivileges } from './protocol'
 import { requestAnswerArg, runSettingsArg, sendRequestArg } from './runner/args'
 import { RunnerService } from './runner/service'
-import { isPermissionAllowed, isTrustedSender } from './security'
+import { hasForbiddenLaunchArg, isPermissionAllowed, isTrustedSender } from './security'
 import { isSessionId } from './sessions/paths'
 import { loadSdk } from './sessions/sdk'
 import { SessionService } from './sessions/service'
@@ -30,6 +31,10 @@ import { SettingsStore } from './settings'
 import { testEnv } from './testEnv'
 import { TrustStore } from './trust'
 import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
+
+// Packagée, pas de débogage à distance ni de `userData` redirigé par la ligne de commande : on quitte
+// avant tout le reste (les tests e2e lancent l'Electron de node_modules, non packagé).
+if (app.isPackaged && hasForbiddenLaunchArg(process.argv)) app.exit(1)
 
 // Jamais le dossier de la vraie Wally hors paquet : tests → `WALLY_USER_DATA`, dev → `Wally-dev`.
 // À poser avant tout usage de `userData` (`localStorage`, réglages, verrou d'instance).
@@ -115,7 +120,7 @@ const updater = new Updater({
     fetch: globalThis.fetch,
     run: (file, args, signal) => run(file, args, { signal }),
     spawnDetached: (file, args) => {
-      const child = spawn(file, args, { detached: true, stdio: 'ignore' })
+      const child = spawn(file, args, { detached: true, stdio: 'ignore', env: childEnv() })
       child.on('error', (e) => console.error('[updater] script d’installation impossible :', e))
       child.unref()
     },

@@ -82,6 +82,10 @@ describe('isPlainAbsolutePath', () => {
     expect(isPlainAbsolutePath('relatif/x')).toBe(false)
     expect(isPlainAbsolutePath('/a\u001b[201~b')).toBe(false)
     expect(isPlainAbsolutePath('/a\u0000b')).toBe(false)
+    expect(isPlainAbsolutePath('/a\u009b31mb')).toBe(false)
+    expect(isPlainAbsolutePath('/a\u2028b')).toBe(false)
+    expect(isPlainAbsolutePath('/a\u2029b')).toBe(false)
+    expect(isPlainAbsolutePath('/a\u007fb')).toBe(false)
   })
 })
 
