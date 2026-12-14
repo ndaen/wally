@@ -21,5 +21,5 @@ export default defineConfig({
     ],
   },
   plugins: [react(), tailwindcss()],
-  server: { port: 5180 },
+  server: { host: '127.0.0.1', port: 5180 },
 })

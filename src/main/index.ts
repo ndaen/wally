@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { extname, join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import {
   type AppSettings,
   EVENTS,
@@ -10,7 +11,7 @@ import {
   type PopupMenuItem,
   type WallyInvokeApi,
 } from '@shared/ipc'
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, shell } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, session, shell } from 'electron'
 import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
 import { run } from './files/exec'
 import { absolutePathArg, nfc } from './files/paths'
@@ -21,10 +22,12 @@ import { Notifier } from './notify'
 import { handleFileScheme, registerFileSchemePrivileges } from './protocol'
 import { requestAnswerArg, runSettingsArg, sendRequestArg } from './runner/args'
 import { RunnerService } from './runner/service'
+import { isPermissionAllowed, isTrustedSender } from './security'
 import { isSessionId } from './sessions/paths'
 import { loadSdk } from './sessions/sdk'
 import { SessionService } from './sessions/service'
 import { SettingsStore } from './settings'
+import { testEnv } from './testEnv'
 import { TrustStore } from './trust'
 import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
 
@@ -32,7 +35,6 @@ import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './u
 // À poser avant tout usage de `userData` (`localStorage`, réglages, verrou d'instance).
 // Packagée, les variables d'environnement de test (`WALLY_USER_DATA`, `WALLY_UPDATE_URL`,
 // `ELECTRON_RENDERER_URL`) sont ignorées : un environnement hostile ne redirige ni données, ni mises à jour, ni page.
-const testEnv = app.isPackaged ? {} : process.env
 const userData =
   testEnv.WALLY_USER_DATA || (app.isPackaged ? undefined : join(app.getPath('appData'), 'Wally-dev'))
 if (userData) app.setPath('userData', userData)
@@ -82,7 +84,7 @@ const runner = new RunnerService({
     chosenFolders.has(cwd) || (await sessions.listSessions()).some((session) => nfc(session.cwd) === cwd),
 })
 /** Linky (facultatif) : publier un dossier ou une page HTML. Pur Node. */
-const linky = new LinkyService({ cli: findLinky() })
+const linky = new LinkyService({ cli: findLinky(testEnv) })
 
 /** Réglages (`<userData>/settings.json`). Hors paquet (tests, dev), le démarrage de session reste en mémoire. */
 const settings = new SettingsStore(
@@ -335,9 +337,54 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   saveText: (name, content) => saveText(name, content),
 }
 
+/** La page que la fenêtre principale a le droit d'afficher (voir `loadURL`/`loadFile` de `createWindow`). */
+const rendererIndex = join(import.meta.dirname, '../renderer/index.html')
+const expectedPage = {
+  fileUrl: pathToFileURL(rendererIndex).href,
+  devOrigin: testEnv.ELECTRON_RENDERER_URL || undefined,
+}
+
+/** Seule la frame principale de la fenêtre principale, sur la page attendue, peut appeler l'IPC. */
+function isTrustedIpcEvent(event: Electron.IpcMainInvokeEvent): boolean {
+  const frame = event.senderFrame
+  return isTrustedSender(
+    frame
+      ? {
+          url: frame.url,
+          isMainFrame: frame === event.sender.mainFrame,
+          isMainWindow:
+            mainWindow !== null && !mainWindow.isDestroyed() && event.sender === mainWindow.webContents,
+        }
+      : null,
+    expectedPage,
+  )
+}
+
+/** Aucune permission du navigateur (caméra, position, notifications web…) ; aucun `<webview>`. */
+function lockDownWebContents(): void {
+  const allowed = (permission: string, details: { requestingUrl?: string; isMainFrame?: boolean }): boolean =>
+    isPermissionAllowed(
+      permission,
+      { url: details.requestingUrl ?? null, isMainFrame: details.isMainFrame === true },
+      expectedPage,
+    )
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback, details) =>
+    callback(allowed(permission, details)),
+  )
+  session.defaultSession.setPermissionCheckHandler((_wc, permission, _origin, details) =>
+    allowed(permission, details),
+  )
+  app.on('web-contents-created', (_event, contents) => {
+    contents.on('will-attach-webview', (event) => event.preventDefault())
+  })
+}
+
 function registerIpc(): void {
   for (const key of Object.keys(INVOKE) as (keyof WallyInvokeApi)[])
-    ipcMain.handle(INVOKE[key], (_event, ...args: unknown[]) => handlers[key](...args))
+    ipcMain.handle(INVOKE[key], (event, ...args: unknown[]) => {
+      if (!isTrustedIpcEvent(event)) throw new Error('Appel IPC refusé : appelant non reconnu.')
+      return handlers[key](...args)
+    })
   sessions.on('sessionsUpdated', (update) => {
     broadcast(EVENTS.sessionsUpdated, update)
     notifier.onSessions(update)
@@ -368,6 +415,7 @@ function createWindow(): void {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      nodeIntegrationInSubFrames: false,
     },
   })
 
@@ -395,7 +443,7 @@ function createWindow(): void {
 
   const devServerUrl = testEnv.ELECTRON_RENDERER_URL
   if (devServerUrl) void win.loadURL(devServerUrl)
-  else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
+  else void win.loadFile(rendererIndex)
 }
 
 app.on('second-instance', () => showWindow())
@@ -408,6 +456,7 @@ app.whenReady().then(async () => {
   if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, '../../build/icon.png'))
   handleFileScheme()
   Menu.setApplicationMenu(buildAppMenu(showWindow))
+  lockDownWebContents()
   registerIpc()
   createWindow()
   // Pas de vérification hors paquet (dev, tests) sauf avec un faux serveur de release.

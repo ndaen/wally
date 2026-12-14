@@ -14,3 +14,14 @@ mac:
   icon: build/icon.icns
   target: dir
   identity: null
+
+# Fuses d'Electron (flippées par electron-builder juste avant la signature) : Wally n'utilise ni
+# ELECTRON_RUN_AS_NODE, ni NODE_OPTIONS, ni --inspect (le CLI de Claude est un binaire à part).
+# Le binaire modifié est re-signé ad hoc (pas de Developer ID).
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  onlyLoadAppFromAsar: true
+  enableEmbeddedAsarIntegrityValidation: true
+  resetAdHocDarwinSignature: true

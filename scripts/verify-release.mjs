@@ -10,7 +10,9 @@ if (!zip) {
   console.error('Usage : node scripts/verify-release.mjs <zip>')
   process.exit(2)
 }
-const pub = /PUBLIC_KEY = '([^']+)'/.exec(readFileSync(fileURLToPath(new URL('../src/main/updater.ts', import.meta.url)), 'utf8'))?.[1]
+const pub = /PUBLIC_KEY = '([^']+)'/.exec(
+  readFileSync(fileURLToPath(new URL('../src/main/updater.ts', import.meta.url)), 'utf8'),
+)?.[1]
 if (!pub) {
   console.error('PUBLIC_KEY introuvable dans src/main/updater.ts.')
   process.exit(1)

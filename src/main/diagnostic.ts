@@ -5,12 +5,13 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { Diagnostic } from '@shared/ipc'
 import { app } from 'electron'
+import { testEnv } from './testEnv'
 
 const execFileAsync = promisify(execFile)
 
 /**
  * Où chercher le CLI de Claude Code, dans l'ordre. Une app lancée depuis le Dock n'a pas le PATH du
- * terminal (spike H1) : on vise des chemins absolus. `WALLY_CLAUDE_CLI` force un chemin.
+ * terminal (spike H1) : on vise des chemins absolus. `WALLY_CLAUDE_CLI` force un chemin (hors paquet seulement : packagée, l'environnement ne redirige pas le CLI).
  */
 export function cliCandidates(home: string, env: NodeJS.ProcessEnv = process.env): string[] {
   return [
@@ -28,7 +29,7 @@ export function pickCliPath(candidates: string[], exists: (path: string) => bool
 }
 
 /** Le CLI que pilote Wally : celui du terminal de l'utilisateur, par chemin absolu. */
-export const CLAUDE_CLI_PATH = pickCliPath(cliCandidates(homedir()), existsSync)
+export const CLAUDE_CLI_PATH = pickCliPath(cliCandidates(homedir(), testEnv), existsSync)
 
 async function readCliVersion(): Promise<string | null> {
   if (!existsSync(CLAUDE_CLI_PATH)) return null

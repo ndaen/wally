@@ -29,8 +29,8 @@ Authentification : `CLAUDE_CODE_OAUTH_TOKEN`, fourni aux apps du Dock par le Lau
 | App Mac | `npm run package` → `dist/mac-arm64/Wally.app` |
 | Tests unitaires | `npm test` (Vitest) |
 | Test de bout en bout | `npm run test:e2e` (Playwright `_electron`, captures dans `.claude/screenshots/playwright/`) |
-| Bac à sable de la visionneuse | `npm run sandbox` puis `http://localhost:5180/viewer-sandbox.html?s=md` (Vite seul, sans Electron) |
-| Bac à sable de la barre de prompt | `npm run sandbox` puis `http://localhost:5180/composer-sandbox.html?s=perm-bash` |
+| Bac à sable de la visionneuse | `npm run sandbox` puis `http://127.0.0.1:5180/viewer-sandbox.html?s=md` (Vite seul, sans Electron) |
+| Bac à sable de la barre de prompt | `npm run sandbox` puis `http://127.0.0.1:5180/composer-sandbox.html?s=perm-bash` |
 | e2e réel (vrai Claude, haiku, quota) | `npm run build && WALLY_E2E_REAL=1 spikes/clean-env.sh npx playwright test tests/e2e/runner.spec.ts` (sous-agents : `tests/e2e/agents.real.spec.ts`) |
 | Lint / format | `npm run lint` / `npm run format` (Biome ; les `.md` sont exclus) |
 | Typecheck | `npm run typecheck` (TypeScript 7) |
