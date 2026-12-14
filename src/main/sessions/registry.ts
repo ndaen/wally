@@ -13,7 +13,7 @@
 import { execFile } from 'node:child_process'
 import { EventEmitter } from 'node:events'
 import { type FSWatcher, watch } from 'node:fs'
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import type { LiveState } from '@shared/model'
@@ -39,6 +39,10 @@ export interface ProcessProbe {
   lstart: string
 }
 
+/** Un enregistrement fait quelques centaines d'octets : au-delà, le fichier n'est pas de nous. */
+const MAX_RECORD_BYTES = 64 * 1024
+/** `waitingFor` s'affiche tel quel dans la fenêtre. */
+const MAX_WAITING_FOR = 200
 const RECORD_NAME_RE = /^\d+\.json$/
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -62,6 +66,8 @@ export async function readRegistry(dir: string, retryDelayMs = 40): Promise<Regi
       for (let attempt = 0; attempt < 3; attempt++) {
         let text: string
         try {
+          const s = await stat(join(dir, name))
+          if (!s.isFile() || s.size > MAX_RECORD_BYTES) return null // fifo, périphérique : jamais lus
           text = await readFile(join(dir, name), 'utf8')
         } catch {
           return null // disparu entre readdir et readFile : le processus vient de sortir
@@ -109,6 +115,12 @@ export async function probeProcesses(pids: readonly number[]): Promise<Map<numbe
   return probes
 }
 
+/** Coupe par points de code (jamais au milieu d'une paire de substitution). */
+function truncateWaiting(text: unknown): string {
+  const chars = [...String(text)]
+  return chars.length > MAX_WAITING_FOR ? `${chars.slice(0, MAX_WAITING_FOR).join('')}…` : chars.join('')
+}
+
 const sameStart = (a: string, b: string) => a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim()
 
 const HOLDER_RANK: Record<LiveState['holder'], number> = { terminal: 0, other: 1, wally: 2 }
@@ -132,7 +144,7 @@ export function computeLiveStates(
       probe.ppid === selfPid ? 'wally' : r.entrypoint === 'cli' ? 'terminal' : 'other'
     const status: LiveState['status'] = r.status === 'busy' || r.status === 'waiting' ? r.status : 'idle'
     const state: LiveState = { holder, status, pid: r.pid }
-    if (status === 'waiting' && r.waitingFor) state.waitingFor = r.waitingFor
+    if (status === 'waiting' && r.waitingFor) state.waitingFor = truncateWaiting(r.waitingFor)
     const updatedAt = r.statusUpdatedAt ?? 0
     const current = best.get(r.sessionId)
     if (

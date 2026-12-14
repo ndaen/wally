@@ -4,7 +4,7 @@
  * `viewableMediaType` pour ne servir que les images et les PDF.
  */
 import { constants } from 'node:fs'
-import { open } from 'node:fs/promises'
+import { open, realpath } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { type FileContent, type FileDiff, fileUrl } from '@shared/files'
 import { type GitOptions, readAtHead } from './git'
@@ -38,6 +38,17 @@ const MEDIA_TYPES: Record<string, string> = {
 /** Type MIME d'une image ou d'un PDF affichable ; `null` pour tout le reste. */
 export function viewableMediaType(path: string): string | null {
   return MEDIA_TYPES[extname(path).toLowerCase()] ?? null
+}
+
+/**
+ * Chemin réel (liens suivis) d'une image ou d'un PDF, avec son type : le type se juge sur la cible,
+ * pas sur le nom du lien (`leurre.png` → `~/.ssh/id_rsa` ne passe pas). `null` si absent ou refusé.
+ */
+export async function realViewablePath(path: string): Promise<{ path: string; mediaType: string } | null> {
+  const real = await realpath(path).catch(() => null)
+  if (!real) return null
+  const mediaType = viewableMediaType(real)
+  return mediaType ? { path: real.normalize('NFC'), mediaType } : null
 }
 
 export const isBinary = (bytes: Buffer): boolean => bytes.subarray(0, SNIFF_BYTES).includes(0)

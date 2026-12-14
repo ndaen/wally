@@ -3,11 +3,11 @@
  * qui n'a pas accès au disque. Rien d'autre n'est servi : 403 pour tout autre type, 404 si absent.
  */
 import { stat } from 'node:fs/promises'
-import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FILE_SCHEME, pathFromFileUrl } from '@shared/files'
 import { net, protocol } from 'electron'
-import { viewableMediaType } from './files/read'
+import { absolutePathArg } from './files/paths'
+import { realViewablePath, viewableMediaType } from './files/read'
 
 /** À appeler avant `app.whenReady()`. */
 export function registerFileSchemePrivileges(): void {
@@ -31,9 +31,17 @@ async function serveFile(request: Request): Promise<Response> {
   if (request.method !== 'GET' && request.method !== 'HEAD') return refuse(405, 'Méthode non permise.')
   const decoded = pathFromFileUrl(request.url)
   if (!decoded) return refuse(400, 'Adresse de fichier invalide.')
-  const path = resolve(decoded).normalize('NFC')
-  const mediaType = viewableMediaType(path)
-  if (!mediaType) return refuse(403, 'Seuls les images et les PDF sont servis.')
+  let requested: string
+  try {
+    requested = absolutePathArg(decoded)
+  } catch {
+    return refuse(400, 'Adresse de fichier invalide.')
+  }
+  // Le type se juge sur le fichier réel : un lien `.png` vers un autre fichier ne passe pas.
+  if (!viewableMediaType(requested)) return refuse(403, 'Seuls les images et les PDF sont servis.')
+  const target = await realViewablePath(requested)
+  if (!target) return refuse(404, 'Fichier introuvable ou type non servi.')
+  const { path, mediaType } = target
   const s = await stat(path).catch(() => null)
   if (!s?.isFile()) return refuse(404, 'Fichier introuvable.')
   // Le chargeur de fichiers de Chromium sait servir une plage (la visionneuse PDF en demande).

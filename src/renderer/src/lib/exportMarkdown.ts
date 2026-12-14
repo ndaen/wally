@@ -18,6 +18,9 @@ function inlineCode(text: string): string {
   return longest ? `${fence} ${text} ${fence}` : `${fence}${text}${fence}`
 }
 
+/** Texte libre (titre) rendu inerte : aucun lien, balise, emphase ni titre de plus. */
+const escapeInline = (text: string): string => text.replace(/[\\`*_{}[\]()<>#+!|~]/g, '\\$&')
+
 /** Bloc de code dont la clôture est plus longue que toute suite de backticks du contenu. */
 function codeBlock(text: string): string {
   const longest = Math.max(2, ...[...text.matchAll(/`+/g)].map((m) => m[0].length))
@@ -86,8 +89,8 @@ export function conversationMarkdown(
   options: { title: string; now?: number },
 ): string {
   const head = [
-    `# ${options.title.replace(/\s+/g, ' ').trim() || 'Conversation'}`,
-    `*Exportée de Wally le ${DATE.format(options.now ?? Date.now())} · ${conversation.cwd}*`,
+    `# ${escapeInline(options.title.replace(/\s+/g, ' ').trim()) || 'Conversation'}`,
+    `*Exportée de Wally le ${DATE.format(options.now ?? Date.now())} · ${inlineCode(conversation.cwd.replace(/\s+/g, ' '))}*`,
   ]
   if (conversation.startsAtCompaction) head.push('*L’historique commence à une compaction.*')
   const body = conversation.items.flatMap(

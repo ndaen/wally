@@ -9,7 +9,6 @@
  * Node si le CLI manque. Pur Node, sans Electron.
  */
 import { createReadStream, existsSync } from 'node:fs'
-import { createInterface } from 'node:readline'
 import { runRipgrep } from '../ripgrep'
 
 export interface SearchTarget {
@@ -136,14 +135,48 @@ export function mayBeReadable(line: string): boolean {
   return !line.includes('"type":"tool_result"') && !line.includes('"type":"tool_use"')
 }
 
+/**
+ * Lignes d'un fichier, sans jamais garder en mémoire une ligne de plus de `MAX_LINE_BYTES` :
+ * `readline` accumulerait toute la ligne avant de l'émettre ; ici, la suite d'une ligne trop
+ * longue est jetée dès qu'elle passe le plafond (compté en unités UTF-16, pas en octets).
+ */
+async function* boundedLines(file: string, signal?: AbortSignal): AsyncGenerator<string> {
+  const stream = createReadStream(file, { encoding: 'utf8', highWaterMark: 64 * 1024 })
+  let pending = ''
+  let skipping = false
+  try {
+    for await (const chunk of stream as AsyncIterable<string>) {
+      if (signal?.aborted) return
+      let rest = chunk
+      for (;;) {
+        const nl = rest.indexOf('\n')
+        const part = nl < 0 ? rest : rest.slice(0, nl)
+        if (!skipping) {
+          pending += part
+          if (pending.length > MAX_LINE_BYTES) {
+            pending = ''
+            skipping = true
+          }
+        }
+        if (nl < 0) break
+        if (!skipping && pending) yield pending.endsWith('\r') ? pending.slice(0, -1) : pending
+        pending = ''
+        skipping = false
+        rest = rest.slice(nl + 1)
+      }
+    }
+    if (!skipping && pending) yield pending
+  } finally {
+    stream.destroy()
+  }
+}
+
 /** Repli sans CLI : lecture ligne à ligne en Node, arrêtée à la première ligne lisible trouvée. */
 async function firstHitNode(file: string, term: string, signal?: AbortSignal): Promise<string | null> {
   const termLower = term.toLowerCase()
   const rawLower = jsonEscaped(term).toLowerCase()
-  const stream = createReadStream(file, { encoding: 'utf8' })
-  const lines = createInterface({ input: stream, crlfDelay: Number.POSITIVE_INFINITY })
   try {
-    for await (const line of lines) {
+    for await (const line of boundedLines(file, signal)) {
       if (signal?.aborted) return null
       if (!line.toLowerCase().includes(rawLower) || !mayBeReadable(line)) continue
       const snippet = matchLine(line, termLower)
@@ -152,9 +185,6 @@ async function firstHitNode(file: string, term: string, signal?: AbortSignal): P
     return null
   } catch {
     return null
-  } finally {
-    lines.close()
-    stream.destroy()
   }
 }
 

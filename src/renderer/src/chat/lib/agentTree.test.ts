@@ -68,4 +68,15 @@ describe('arbre des agents', () => {
     expect(flattenAgentTree(tree.finished).map((n) => n.agent.toolUseId)).toEqual(['x', 'y', 'z'])
     expect(tree.counts.total).toBe(3)
   })
+
+  it('une chaîne très profonde ne fait pas déborder la pile', () => {
+    const N = 50_000
+    const nodes = Array.from({ length: N }, (_, i) =>
+      node(`n${i}`, { startedAt: i, ...(i > 0 ? { parentToolUseId: `n${i - 1}` } : {}) }),
+    )
+    const tree = buildAgentTree(map(...nodes))
+    const flat = flattenAgentTree(tree.finished)
+    expect(flat).toHaveLength(N)
+    expect(flat.at(-1)?.level).toBe(N - 1)
+  })
 })

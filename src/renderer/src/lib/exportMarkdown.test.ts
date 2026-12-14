@@ -20,7 +20,7 @@ describe('conversationMarkdown', () => {
       opts,
     )
     expect(md.startsWith('# Ma session\n\n*Exportée de Wally le ')).toBe(true)
-    expect(md).toContain('/p/app*')
+    expect(md).toContain('`/p/app`*')
     expect(md.indexOf('## Vous\n\nBonjour')).toBeLessThan(md.indexOf('## Claude\n\nSalut !'))
     expect(md.endsWith('\n')).toBe(true)
   })
@@ -167,5 +167,23 @@ describe('exportFileName', () => {
     expect(exportFileName(id, '/p/Mon projet été')).toBe(`66dcb5f0-Mon-projet-ete.md`)
     expect(exportFileName(id, '/p/.cache')).toBe(`66dcb5f0-cache.md`)
     expect(exportFileName(id, '/')).toBe(`66dcb5f0.md`)
+  })
+})
+
+describe('échappement du titre et du dossier', () => {
+  it('le titre ne produit ni lien, ni HTML, ni titre de plus', () => {
+    const md = conversationMarkdown(conv([]), {
+      title: '[clic](javascript:alert(1)) <img src=x onerror=1> `x` *a* _b_\n# autre',
+      now: NOW,
+    })
+    const heading = md.split('\n')[0] ?? ''
+    expect(heading).toBe(
+      '# \\[clic\\]\\(javascript:alert\\(1\\)\\) \\<img src=x onerror=1\\> \\`x\\` \\*a\\* \\_b\\_ \\# autre',
+    )
+  })
+
+  it('le dossier est en code en ligne, même avec des backticks', () => {
+    const md = conversationMarkdown(conv([], { cwd: '/p/[a](b)`c`<i>' }), opts)
+    expect(md).toContain('`` /p/[a](b)`c`<i> ``')
   })
 })

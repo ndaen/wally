@@ -1,15 +1,31 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, rmSync, statSync, symlinkSync } from 'node:fs'
+import { chmodSync, mkdirSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileUrl, pathFromFileUrl } from '@shared/files'
 import { afterAll, describe, expect, it } from 'vitest'
-import { getFileDiff, readFile, viewableMediaType } from './read'
+import { getFileDiff, readFile, realViewablePath, viewableMediaType } from './read'
 import { GIT, git, makeRepo, tempDir, write } from './testing'
 
 const { dir: temp, cleanup } = tempDir('read')
 afterAll(cleanup)
 
 const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex')
+
+describe('realViewablePath', () => {
+  it('suit les liens et refuse une cible qui n’est pas une image ou un PDF', async () => {
+    const dir = join(temp, 'rvp')
+    mkdirSync(dir, { recursive: true })
+    write(dir, { 'secret.txt': 'x', 'a.png': 'x' })
+    symlinkSync(join(dir, 'secret.txt'), join(dir, 'leurre.png'))
+    symlinkSync(join(dir, 'a.png'), join(dir, 'lien.png'))
+    expect(await realViewablePath(join(dir, 'leurre.png'))).toBeNull()
+    expect(await realViewablePath(join(dir, 'absent.png'))).toBeNull()
+    expect(await realViewablePath(join(dir, 'lien.png'))).toEqual({
+      path: realpathSync(join(dir, 'a.png')),
+      mediaType: 'image/png',
+    })
+  })
+})
 
 describe('readFile', () => {
   it('texte UTF-8, BOM retiré, caractères invalides remplacés', async () => {

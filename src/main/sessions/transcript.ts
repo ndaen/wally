@@ -17,6 +17,7 @@
  *
  * Aucun accès disque ici : tout se teste sur des fixtures.
  */
+import { basename, dirname } from 'node:path'
 import type {
   AgentNode,
   AgentStatus,
@@ -27,6 +28,8 @@ import type {
   ToolResult,
   TranscriptItem,
 } from '@shared/model'
+import { absolutePathArg } from '../files/paths'
+import { isSessionId } from './paths'
 
 // ─── Entrées ────────────────────────────────────────────────────────────────
 
@@ -143,11 +146,26 @@ function toImageRef(block: Rec): ImageRef | undefined {
   return undefined
 }
 
+/** Chemin déporté fiable : absolu, `…/<sessionId>/tool-results/<fichier>`. */
+export function safePersistedPath(raw: string): string | undefined {
+  let path: string
+  try {
+    path = absolutePathArg(raw)
+  } catch {
+    return undefined
+  }
+  // `absolutePathArg` normalise (`..` résolus) : il reste à exiger un fichier dans un `tool-results/`.
+  return basename(dirname(path)) === 'tool-results' && isSessionId(basename(dirname(dirname(path))))
+    ? path
+    : undefined
+}
+
 /** `<persisted-output>` : le CLI a déporté la sortie complète dans `tool-results/` (spike H2). */
 export function parsePersistedOutput(text: string): { path?: string; preview: string } | undefined {
   const inner = tagContent(text, 'persisted-output')
   if (inner === undefined) return undefined
-  const path = inner.match(/Full output saved to: (.+)$/m)?.[1]?.trim()
+  const rawPath = inner.match(/Full output saved to: (.+)$/m)?.[1]?.trim()
+  const path = rawPath ? safePersistedPath(rawPath) : undefined
   const previewAt = inner.search(/Preview \([^)]*\):\n/)
   const preview = previewAt >= 0 ? inner.slice(inner.indexOf('\n', previewAt) + 1) : inner
   return { ...(path ? { path } : {}), preview: preview.replace(/\n+$/, '') }

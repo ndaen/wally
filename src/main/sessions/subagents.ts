@@ -6,9 +6,9 @@
  * et perd les appels d'outils parallèles ; `listSubagents()` ignore les liens symboliques des
  * sessions forkées ; le `meta.json` n'est pas exposé (spikes H3 et H7).
  */
-import type { Dirent } from 'node:fs'
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import type { Dirent, Stats } from 'node:fs'
+import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { dirname, join, sep } from 'node:path'
 import type { SubagentMeta, SubagentTranscript, TranscriptEntry } from './transcript'
 
 const AGENT_FILE_RE = /^agent-(.+)\.jsonl$/
@@ -94,7 +94,29 @@ export function parseSubagentMeta(text: string): SubagentMeta | undefined {
   return meta
 }
 
-async function listAgentFiles(dir: string, depth: number): Promise<{ agentId: string; path: string }[]> {
+/**
+ * `stat` d'un fichier de sous-agent, avec son chemin réel. Un lien symbolique n'est suivi que s'il
+ * reste dans le dossier `projects/` (sessions forkées) : un lien vers `~/.ssh/…` serait sinon lu et
+ * son contenu affiché dans le chat. `null` si absent, cassé ou hors du dossier.
+ */
+async function confinedStat(path: string, root: string): Promise<{ real: string; st: Stats } | null> {
+  const l = await lstat(path).catch(() => null)
+  if (!l) return null
+  if (!l.isSymbolicLink()) return l.isFile() ? { real: path, st: l } : null
+  const real = await realpath(path).catch(() => null)
+  if (!real?.startsWith(root + sep)) return null
+  const st = await stat(real).catch(() => null)
+  return st?.isFile() ? { real, st } : null
+}
+
+/** Racine du confinement : `projects/` (un fork depuis un autre worktree vit dans un autre dossier du même `projects/`). */
+const confinementRoot = (sessionDir: string) => realpath(dirname(dirname(sessionDir))).catch(() => null)
+
+async function listAgentFiles(
+  dir: string,
+  depth: number,
+  root: string,
+): Promise<{ agentId: string; path: string }[]> {
   let dirents: Dirent[]
   try {
     dirents = await readdir(dir, { withFileTypes: true })
@@ -105,16 +127,21 @@ async function listAgentFiles(dir: string, depth: number): Promise<{ agentId: st
   for (const d of dirents) {
     const match = d.name.match(AGENT_FILE_RE)
     // Un lien symbolique (session forkée) pointe vers la transcription de la session d'origine.
-    if (match?.[1] && (d.isFile() || d.isSymbolicLink()))
-      found.push({ agentId: match[1], path: join(dir, d.name) })
-    else if (d.isDirectory() && depth < MAX_DEPTH)
-      found.push(...(await listAgentFiles(join(dir, d.name), depth + 1)))
+    if (match?.[1] && (d.isFile() || d.isSymbolicLink())) {
+      const path = join(dir, d.name)
+      // Un lien (fork) n'est listé que s'il mène à un fichier ordinaire sous la racine.
+      if (d.isFile() || (await confinedStat(path, root))) found.push({ agentId: match[1], path })
+    } else if (d.isDirectory() && depth < MAX_DEPTH)
+      found.push(...(await listAgentFiles(join(dir, d.name), depth + 1, root)))
   }
   return found
 }
 
 /** Les JSONL de sous-agents d'une session (liens symboliques compris). */
-export const listSubagentFiles = (sessionDir: string) => listAgentFiles(join(sessionDir, 'subagents'), 0)
+export async function listSubagentFiles(sessionDir: string): Promise<{ agentId: string; path: string }[]> {
+  const root = await confinementRoot(sessionDir)
+  return root ? listAgentFiles(join(sessionDir, 'subagents'), 0, root) : []
+}
 
 /** Un agent déjà lu : clé `taille + mtimeMs` du JSONL et du meta, pour savoir s'il a bougé. */
 interface CachedAgent {
@@ -159,8 +186,6 @@ export class SubagentCache {
   }
 }
 
-const statOf = (path: string) => stat(path).catch(() => null)
-
 /**
  * Toutes les transcriptions de sous-agents d'une session (`sessionDir` = `<dossier projet>/<sessionId>`).
  * Avec un `cache`, les agents dont taille et mtime n'ont pas changé sont repris tels quels.
@@ -169,14 +194,18 @@ export async function readSubagents(
   sessionDir: string,
   cache?: SubagentCache,
 ): Promise<SubagentTranscript[]> {
+  const root = await confinementRoot(sessionDir)
+  if (!root) return []
   const files = await listSubagentFiles(sessionDir)
   const previous = cache?.open(sessionDir)
   const kept = new Map<string, CachedAgent>()
   const transcripts = await Promise.all(
     files.map(async ({ agentId, path }): Promise<SubagentTranscript | null> => {
       const metaPath = path.replace(/\.jsonl$/, '.meta.json')
-      const [st, metaSt] = await Promise.all([statOf(path), statOf(metaPath)])
-      if (!st) return null // lien cassé : la session d'origine a été purgée
+      const [file, metaFile] = await Promise.all([confinedStat(path, root), confinedStat(metaPath, root)])
+      if (!file) return null // lien cassé (session d'origine purgée) ou sorti du projet
+      const st = file.st
+      const metaSt = metaFile?.st
       const old = previous?.get(path)
       const sameFile = old !== undefined && old.size === st.size && old.mtimeMs === st.mtimeMs
       const sameMeta =
@@ -186,12 +215,12 @@ export async function readSubagents(
       let entries = old?.entries as TranscriptEntry[]
       let meta = old?.meta
       if (!sameFile) {
-        const text = await readFile(path, 'utf8').catch(() => null)
+        const text = await readFile(file.real, 'utf8').catch(() => null)
         if (text === null) return null
         entries = parseSubagentLines(text)
       }
       if (!sameMeta) {
-        const metaText = metaSt ? await readFile(metaPath, 'utf8').catch(() => null) : null
+        const metaText = metaFile ? await readFile(metaFile.real, 'utf8').catch(() => null) : null
         meta = metaText === null ? undefined : parseSubagentMeta(metaText)
       }
       kept.set(path, {

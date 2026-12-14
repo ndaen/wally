@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -156,5 +156,33 @@ describe('LiveRegistry', () => {
     } finally {
       registry.stop()
     }
+  })
+})
+
+describe('registre : entrées hostiles', () => {
+  it('ignore un fichier trop gros', async () => {
+    const dir = join(temp, 'gros')
+    mkdirSync(dir)
+    writeFileSync(join(dir, '1.json'), JSON.stringify({ pid: 1, sessionId: 'a', pad: 'x'.repeat(200_000) }))
+    writeFileSync(join(dir, '2.json'), JSON.stringify({ pid: 2, sessionId: 'b' }))
+    expect((await readRegistry(dir)).map((r) => r.sessionId)).toEqual(['b'])
+  })
+
+  it('ignore une fifo nommée comme un enregistrement', async () => {
+    const dir = join(temp, 'fifo')
+    mkdirSync(dir)
+    writeFileSync(join(dir, '2.json'), JSON.stringify({ pid: 2, sessionId: 'b' }))
+    execFileSync('mkfifo', [join(dir, '3.json')])
+    expect((await readRegistry(dir)).map((r) => r.sessionId)).toEqual(['b'])
+  })
+
+  it('tronque waitingFor', () => {
+    const probes = new Map([[7, { ppid: 1, lstart: 'x' }]])
+    const states = computeLiveStates(
+      [{ pid: 7, sessionId: 's', procStart: 'x', status: 'waiting', waitingFor: 'a'.repeat(5000) }],
+      probes,
+      99,
+    )
+    expect(states.get('s')?.waitingFor?.length).toBeLessThanOrEqual(201)
   })
 })

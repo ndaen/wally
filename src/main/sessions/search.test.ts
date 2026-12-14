@@ -189,3 +189,13 @@ describe('recherche dans les fixtures', () => {
     expect((await searchTargets(targets, 'réponds', { signal: abort.signal })).size).toBe(0)
   })
 })
+
+describe('repli Node : lignes géantes', () => {
+  it('ignore une ligne au-delà du plafond sans la charger, trouve la suivante', async () => {
+    const file = join(temp, 'geante.jsonl')
+    const huge = line(userLine('cible '.repeat(1))).replace('cible ', `cible ${'x'.repeat(3_000_000)}`)
+    writeFileSync(file, `${huge}\n${line(userLine('cible normale'))}\n`)
+    const hits = await searchTargets([{ sessionId: 's1', path: file }], 'cible')
+    expect(hits.get('s1')).toContain('cible normale')
+  })
+})

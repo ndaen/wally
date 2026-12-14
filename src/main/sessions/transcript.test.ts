@@ -16,6 +16,7 @@ import {
   parseTaskNotification,
   parseUsage,
   type SubagentTranscript,
+  safePersistedPath,
   type TranscriptEntry,
 } from './transcript'
 
@@ -408,8 +409,11 @@ describe('arbre des agents', () => {
 describe('petites fonctions', () => {
   it('parsePersistedOutput', () => {
     const text =
-      '<persisted-output>\nOutput too large (223.5KB). Full output saved to: /tmp/s/tool-results/b.txt\n\nPreview (first 2KB):\n1\n2\n</persisted-output>'
-    expect(parsePersistedOutput(text)).toEqual({ path: '/tmp/s/tool-results/b.txt', preview: '1\n2' })
+      '<persisted-output>\nOutput too large (223.5KB). Full output saved to: /tmp/11111111-2222-3333-4444-555555555555/tool-results/b.txt\n\nPreview (first 2KB):\n1\n2\n</persisted-output>'
+    expect(parsePersistedOutput(text)).toEqual({
+      path: '/tmp/11111111-2222-3333-4444-555555555555/tool-results/b.txt',
+      preview: '1\n2',
+    })
     expect(parsePersistedOutput('rien')).toBeUndefined()
   })
 
@@ -813,5 +817,23 @@ describe('arrêts et tâches de fond (messages de arret.json)', () => {
     )
     expect(n?.result).toBe('Voir <result>x</result> ici')
     expect(n?.usage).toEqual({ toolUses: 2 })
+  })
+})
+
+describe('chemin de sortie déportée', () => {
+  const persisted = (path: string) =>
+    `<persisted-output>\nOutput too large (1KB). Full output saved to: ${path}\n\nPreview (first 2KB):\nx\n</persisted-output>`
+  it('ne garde que les chemins absolus de tool-results/', () => {
+    expect(
+      safePersistedPath('/h/.claude/projects/p/11111111-2222-3333-4444-555555555555/tool-results/b.txt'),
+    ).toBe('/h/.claude/projects/p/11111111-2222-3333-4444-555555555555/tool-results/b.txt')
+    expect(safePersistedPath('/h/s/tool-results/b.txt')).toBeUndefined() // pas un identifiant de session
+    expect(safePersistedPath('/etc/passwd')).toBeUndefined()
+    expect(safePersistedPath('/h/s/tool-results/../../../etc/passwd')).toBeUndefined()
+    expect(safePersistedPath('tool-results/b.txt')).toBeUndefined()
+    expect(safePersistedPath('/h/s/tool-results/')).toBeUndefined()
+  })
+  it('parsePersistedOutput applique le confinement', () => {
+    expect(parsePersistedOutput(persisted('/etc/passwd'))).toEqual({ preview: 'x' })
   })
 })

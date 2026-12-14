@@ -43,20 +43,28 @@ export function buildAgentTree(agents: Record<string, AgentNode>): AgentTree {
         childrenOf.set(parent, list)
       } else roots.push(agent)
     }
-    const build = (agent: AgentNode, level: number, seen: Set<string>): AgentTreeNode => {
-      seen.add(agent.toolUseId)
-      const children = (childrenOf.get(agent.toolUseId) ?? [])
-        .filter((c) => !seen.has(c.toolUseId))
-        .sort(byStart)
-        .map((c) => build(c, level + 1, seen))
-      return { agent, level, children }
-    }
     const seen = new Set<string>()
-    const nodes = roots.sort(byStart).map((r) => build(r, 0, seen))
+    // Parcours en profondeur avec une pile explicite : une chaîne d'agents très profonde (données
+    // d'un transcript, non fiables) ne doit pas faire déborder la pile d'appels.
+    const build = (root: AgentNode): AgentTreeNode => {
+      const top: AgentTreeNode = { agent: root, level: 0, children: [] }
+      const stack: AgentTreeNode[] = [top]
+      seen.add(root.toolUseId)
+      for (let node = stack.pop(); node; node = stack.pop()) {
+        const kids = (childrenOf.get(node.agent.toolUseId) ?? [])
+          .filter((c) => !seen.has(c.toolUseId))
+          .sort(byStart)
+        for (const c of kids) seen.add(c.toolUseId)
+        node.children = kids.map((c) => ({ agent: c, level: node.level + 1, children: [] }))
+        for (let k = node.children.length - 1; k >= 0; k--) stack.push(node.children[k] as AgentTreeNode)
+      }
+      return top
+    }
+    const nodes = roots.sort(byStart).map((r) => (seen.has(r.toolUseId) ? null : build(r)))
+    const built = nodes.filter((n): n is AgentTreeNode => n !== null)
     // Un cycle de parents (données incohérentes) : ce qui reste devient racine plutôt que de disparaître.
-    for (const agent of members.sort(byStart))
-      if (!seen.has(agent.toolUseId)) nodes.push(build(agent, 0, seen))
-    return nodes
+    for (const agent of members.sort(byStart)) if (!seen.has(agent.toolUseId)) built.push(build(agent))
+    return built
   }
   const running = group(isRunning)
   const finished = group((a) => !isRunning(a))
@@ -68,7 +76,13 @@ export function buildAgentTree(agents: Record<string, AgentNode>): AgentTree {
   }
 }
 
-/** L'arbre aplati dans l'ordre d'affichage (parent puis enfants). */
+/** L'arbre aplati dans l'ordre d'affichage (parent puis enfants), sans récursion. */
 export function flattenAgentTree(nodes: readonly AgentTreeNode[]): AgentTreeNode[] {
-  return nodes.flatMap((n) => [n, ...flattenAgentTree(n.children)])
+  const out: AgentTreeNode[] = []
+  const stack = [...nodes].reverse()
+  for (let n = stack.pop(); n; n = stack.pop()) {
+    out.push(n)
+    for (let i = n.children.length - 1; i >= 0; i--) stack.push(n.children[i] as AgentTreeNode)
+  }
+  return out
 }
