@@ -49,6 +49,7 @@ puis toutes les 6 h (seulement packagée, ou avec `WALLY_UPDATE_URL`) → banni�
 téléchargement par `fetch` (pas de quarantaine) dans `userData/updates/`, contrôle de l'`Info.plist`, puis
 script détaché qui attend la sortie de Wally, remplace `/Applications/Wally.app` et la rouvre. Une
 confirmation est demandée si un run Claude est actif. Pour publier : bumper `version` dans `package.json`, commiter, pousser `main` : le workflow `.github/workflows/release.yml` (runner macOS arm64) vérifie (typecheck + tests) puis lance `npm run release` ; sans nouvelle version il ne fait rien. `npm run release` en local reste le secours.
+`WALLY_UPDATE_URL` (faux serveur des e2e) ne vaut qu'hors paquet et en loopback http ; packagée, elle est ignorée, tout comme `WALLY_USER_DATA` et `ELECTRON_RENDERER_URL`.
 **Numérotation** : la v1 est livrée ; chaque ajout de la phase « v2 » incrémente `1.x.y` (nouvelle fonction → `1.(x+1).0`, correctif → `1.x.(y+1)`). On passe à `2.0.0` seulement quand toutes les tâches de la v2 sont faites.
 
 ## Fichiers de suivi

@@ -30,8 +30,11 @@ import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './u
 
 // Jamais le dossier de la vraie Wally hors paquet : tests → `WALLY_USER_DATA`, dev → `Wally-dev`.
 // À poser avant tout usage de `userData` (`localStorage`, réglages, verrou d'instance).
+// Packagée, les variables d'environnement de test (`WALLY_USER_DATA`, `WALLY_UPDATE_URL`,
+// `ELECTRON_RENDERER_URL`) sont ignorées : un environnement hostile ne redirige ni données, ni mises à jour, ni page.
+const testEnv = app.isPackaged ? {} : process.env
 const userData =
-  process.env.WALLY_USER_DATA || (app.isPackaged ? undefined : join(app.getPath('appData'), 'Wally-dev'))
+  testEnv.WALLY_USER_DATA || (app.isPackaged ? undefined : join(app.getPath('appData'), 'Wally-dev'))
 if (userData) app.setPath('userData', userData)
 
 // Le verrou d'instance suit `userData` : demandé APRÈS le `setPath` ci-dessus, les tests (dossier à
@@ -99,7 +102,7 @@ const trust = new TrustStore(join(app.getPath('userData'), 'trusted.json'))
 const updater = new Updater({
   currentVersion: app.getVersion(),
   fetch: globalThis.fetch,
-  url: process.env.WALLY_UPDATE_URL || undefined,
+  url: testEnv.WALLY_UPDATE_URL || undefined,
   log: (message) => console.warn(message),
   onChange: (state) => broadcast(EVENTS.updateState, state),
   install: {
@@ -370,7 +373,7 @@ function createWindow(): void {
 
   mainWindow ??= win
   // Tests e2e (`WALLY_E2E_HIDDEN=1`) : la fenêtre reste cachée, elle ne vole ni l'écran ni le focus.
-  if (process.env.WALLY_E2E_HIDDEN !== '1') win.once('ready-to-show', () => win.show())
+  if (testEnv.WALLY_E2E_HIDDEN !== '1') win.once('ready-to-show', () => win.show())
   // Plus de fenêtre pour l'afficher : inutile de suivre la conversation ni le projet.
   win.on('closed', () => {
     if (mainWindow === win) mainWindow = null
@@ -390,7 +393,7 @@ function createWindow(): void {
     if (isWebUrl(url)) void shell.openExternal(url)
   })
 
-  const devServerUrl = process.env.ELECTRON_RENDERER_URL
+  const devServerUrl = testEnv.ELECTRON_RENDERER_URL
   if (devServerUrl) void win.loadURL(devServerUrl)
   else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'))
 }
@@ -408,7 +411,7 @@ app.whenReady().then(async () => {
   registerIpc()
   createWindow()
   // Pas de vérification hors paquet (dev, tests) sauf avec un faux serveur de release.
-  if (app.isPackaged || process.env.WALLY_UPDATE_URL) {
+  if (app.isPackaged || testEnv.WALLY_UPDATE_URL) {
     void updater.cleanup().then(() => {
       stopUpdateChecks = startUpdateChecks(updater)
     })

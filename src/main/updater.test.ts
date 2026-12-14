@@ -7,7 +7,10 @@ import {
   countActiveRuns,
   INSTALL_SCRIPT,
   isNewer,
+  MAX_RELEASE_JSON_BYTES,
+  MAX_ZIP_BYTES,
   parseVersion,
+  RELEASES_URL,
   runInstallFlow,
   startUpdateChecks,
   Updater,
@@ -35,8 +38,10 @@ function setup(response: () => Promise<unknown>, currentVersion = '0.1.0') {
   })
   return { updater, logs, changes }
 }
-const ok = (body: unknown) => async () => ({ ok: true, status: 200, json: async () => body })
-const fail = (status: number) => async () => ({ ok: false, status, json: async () => ({}) })
+const ok =
+  (body: unknown, extra: Record<string, unknown> = {}) =>
+  async () => ({ ok: true, status: 200, body: new Response(JSON.stringify(body)).body, ...extra })
+const fail = (status: number) => async () => ({ ok: false, status, body: null })
 
 describe('versions', () => {
   it('parse et compare', () => {
@@ -91,9 +96,7 @@ describe('Updater.check', () => {
     const bad = setup(async () => ({
       ok: true,
       status: 200,
-      json: async () => {
-        throw new Error('bad json')
-      },
+      body: new Response('{pas du json').body,
     }))
     expect((await bad.updater.check()).status).toBe('idle')
     const off = setup(async () => {
@@ -101,6 +104,43 @@ describe('Updater.check', () => {
     })
     expect((await off.updater.check()).status).toBe('idle')
     expect(off.logs[0]).toContain('fetch failed')
+  })
+
+  it('refuse une réponse redirigée hors de GitHub, ou trop grosse', async () => {
+    for (const extra of [
+      { url: 'https://evil.com/repos/ndaen/wally/releases/latest' },
+      { url: 'http://api.github.com/repos/ndaen/wally/releases/latest' },
+      { headers: { get: () => String(MAX_RELEASE_JSON_BYTES + 1) } },
+      { url: 'https://github.com.evil.com/x' },
+      { url: 'https://evilgithubusercontent.com/x' },
+      // Flux sans fin : le plafond doit couper la lecture.
+      { body: new ReadableStream({ pull: (c) => c.enqueue(new Uint8Array(65_536)) }) },
+    ]) {
+      const { updater, logs } = setup(ok(release(), extra))
+      expect((await updater.check()).status).toBe('idle')
+      expect(logs).toHaveLength(1)
+    }
+    const good = setup(ok(release(), { url: RELEASES_URL }))
+    expect((await good.updater.check()).status).toBe('available')
+  })
+
+  it('une surcharge d’URL non loopback est ignorée ; loopback, suivie', async () => {
+    const seen: string[] = []
+    const make = (url: string) =>
+      new Updater({
+        currentVersion: '0.1.0',
+        url,
+        fetch: (async (u: string) => {
+          seen.push(u)
+          return ok(release())()
+        }) as never,
+        log: () => {},
+      })
+    await make('https://evil.com/').check()
+    await make('http://localhost.evil.com/').check()
+    await make('http://127.0.0.1.evil.com/').check()
+    await make('http://127.0.0.1:5555/').check()
+    expect(seen).toEqual([RELEASES_URL, RELEASES_URL, RELEASES_URL, 'http://127.0.0.1:5555/'])
   })
 
   it('une erreur ne fait pas oublier une mise à jour déjà détectée', async () => {
@@ -169,6 +209,8 @@ describe('download + install', () => {
   async function ready(opts: {
     zip: Buffer
     url?: string
+    resUrl?: string
+    length?: number
     packaged?: boolean
     bundle?: string
     status?: number
@@ -187,7 +229,8 @@ describe('download + install', () => {
         fetch: async () => ({
           ok: (opts.status ?? 200) === 200,
           status: opts.status ?? 200,
-          headers: { get: () => String(opts.zip.length) },
+          url: opts.resUrl ?? opts.url ?? URL_OK,
+          headers: { get: () => String(opts.length ?? opts.zip.length) },
           body: new Response(new Uint8Array(opts.zip)).body,
         }),
         run: (f, a) => run(f, a),
@@ -227,6 +270,23 @@ describe('download + install', () => {
   ])('refuse l’URL %s', async (url) => {
     const { updater } = await ready({ zip: await makeZip(), url })
     expect((await updater.download()).status).toBe('error')
+  })
+
+  it('refuse une redirection hors GitHub et un zip plus gros que le plafond', async () => {
+    const zip = await makeZip()
+    for (const resUrl of [
+      'https://evil.com/w.zip',
+      'http://github.com/w.zip',
+      'https://evilgithubusercontent.com/w.zip',
+      'https://github.com.evil.com/w.zip',
+    ]) {
+      expect((await (await ready({ zip, resUrl })).updater.download()).status).toBe('error')
+    }
+    const cdn = 'https://release-assets.githubusercontent.com/github-production-release-asset/w.zip'
+    expect((await (await ready({ zip, resUrl: cdn })).updater.download()).status).toBe('ready')
+    const big = await ready({ zip, length: MAX_ZIP_BYTES + 1 })
+    const s = await big.updater.download()
+    expect(s.status).toBe('error')
   })
 
   it('refuse hors /Applications ou non packagée', async () => {

@@ -23,7 +23,10 @@ type FetchLike = (
 ) => Promise<{
   ok: boolean
   status: number
-  json(): Promise<unknown>
+  /** URL finale après redirections. */
+  url?: string
+  headers?: { get(name: string): string | null }
+  body: ReadableStream<Uint8Array> | null
 }>
 
 type DownloadFetch = (
@@ -32,12 +35,18 @@ type DownloadFetch = (
 ) => Promise<{
   ok: boolean
   status: number
+  url?: string
   headers: { get(name: string): string | null }
   body: ReadableStream<Uint8Array> | null
 }>
 
+/** Plafonds : la réponse de l'API et le zip viennent du réseau, jamais d'une taille de confiance. */
+export const MAX_RELEASE_JSON_BYTES = 1_000_000
+export const MAX_ZIP_BYTES = 500_000_000
+
 export const BUNDLE_ID = 'com.ndaen.wally'
 export const INSTALL_PATH = '/Applications/Wally.app'
+const ASSET_CDN_HOSTS = new Set(['objects.githubusercontent.com', 'release-assets.githubusercontent.com'])
 const ASSET_PREFIX = '/ndaen/wally/releases/download/'
 
 /** Script détaché : attend la sortie de Wally (`$1` = pid), échange l'app (`$2` → `$3`), relance. */
@@ -104,6 +113,49 @@ export function isTrustedAssetUrl(raw: string, override?: string): boolean {
   return u.protocol === 'https:' && u.hostname === 'github.com' && u.pathname.startsWith(ASSET_PREFIX)
 }
 
+/** Lit le corps en flux, abandonne au-delà de `max` octets. */
+async function readCapped(body: ReadableStream<Uint8Array> | null, max: number): Promise<string> {
+  if (!body) throw new Error('réponse vide')
+  const reader = body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel().catch(() => {})
+      throw new Error('réponse de l’API trop volumineuse')
+    }
+    chunks.push(value)
+  }
+  return Buffer.concat(chunks).toString('utf8')
+}
+
+function isLoopback(raw: string): boolean {
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost')
+  } catch {
+    return false
+  }
+}
+
+/** Hôte final d'une réponse (après redirections) : GitHub en HTTPS, ou l'origine de la surcharge. `url` absente : pas de redirection connue. */
+function isTrustedFinalUrl(final: string | undefined, kind: 'api' | 'asset', override?: string): boolean {
+  if (!final) return true
+  let u: URL
+  try {
+    u = new URL(final)
+  } catch {
+    return false
+  }
+  if (override) return u.origin === new URL(override).origin
+  if (u.protocol !== 'https:') return false
+  if (kind === 'api') return u.hostname === 'api.github.com'
+  return u.hostname === 'github.com' || ASSET_CDN_HOSTS.has(u.hostname)
+}
+
 /** `v1.2.3` ou `1.2.3` (suffixe `-beta` ignoré) → `[1, 2, 3]` ; autre forme → `null`. */
 export function parseVersion(raw: string): [number, number, number] | null {
   const m = /^v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/.exec(raw.trim())
@@ -159,7 +211,12 @@ export class Updater {
   private readonly abort = new AbortController()
   private checking: Promise<UpdateState> | null = null
 
-  constructor(private readonly deps: UpdaterDeps) {}
+  /** Surcharge d'URL (faux serveur des tests) : acceptée seulement en loopback. */
+  private readonly override: string | undefined
+
+  constructor(private readonly deps: UpdaterDeps) {
+    this.override = deps.url && isLoopback(deps.url) ? deps.url : undefined
+  }
 
   /** Relecture non rétrécie par TypeScript : l'état change pendant les `await`. */
   private statusNow(): UpdateState['status'] {
@@ -194,7 +251,7 @@ export class Updater {
     const status = this.current.status
     if (status === 'downloading' || status === 'ready') return this.current
     try {
-      const res = await this.deps.fetch(this.deps.url ?? RELEASES_URL, {
+      const res = await this.deps.fetch(this.override ?? RELEASES_URL, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'Wally' },
         signal: AbortSignal.timeout(15_000),
       })
@@ -202,7 +259,20 @@ export class Updater {
         this.log(`[updater] GitHub a répondu ${res.status}`)
         return this.current
       }
-      const update = pickUpdate(await res.json(), this.deps.currentVersion)
+      if (!isTrustedFinalUrl(res.url, 'api', this.override)) {
+        this.log(`[updater] réponse redirigée vers un hôte refusé (${res.url})`)
+        void res.body?.cancel().catch(() => {})
+        return this.current
+      }
+      if (Number(res.headers?.get('content-length')) > MAX_RELEASE_JSON_BYTES) {
+        this.log('[updater] réponse de l’API trop volumineuse')
+        void res.body?.cancel().catch(() => {})
+        return this.current
+      }
+      const update = pickUpdate(
+        JSON.parse(await readCapped(res.body, MAX_RELEASE_JSON_BYTES)),
+        this.deps.currentVersion,
+      )
       // L'état a pu changer pendant l'attente (téléchargement lancé entre-temps) : on le relit.
       const now = this.statusNow()
       if (now === 'downloading' || now === 'ready') return this.current
@@ -237,7 +307,7 @@ export class Updater {
     if (!i || cur.status !== 'available') return cur
     const { version, assetUrl } = cur
     if (!this.canInstall) return this.fail(version, 'Wally doit être installée dans /Applications.')
-    if (!isTrustedAssetUrl(assetUrl, this.deps.url))
+    if (!isTrustedAssetUrl(assetUrl, this.override))
       return this.fail(version, 'Adresse de téléchargement refusée.')
     this.setState({ status: 'downloading', version, progress: 0 })
     const dir = join(i.updatesDir, version)
@@ -246,13 +316,20 @@ export class Updater {
       await mkdir(dir, { recursive: true })
       const zip = join(dir, 'Wally.zip')
       const res = await i.fetch(assetUrl, { signal: this.abort.signal })
-      if (!res.ok || !res.body) throw new Error(`téléchargement refusé (HTTP ${res.status})`)
+      if (!res.ok || !res.body) {
+        void res.body?.cancel().catch(() => {})
+        throw new Error(`téléchargement refusé (HTTP ${res.status})`)
+      }
+      if (!isTrustedFinalUrl(res.url, 'asset', this.override))
+        throw new Error('téléchargement redirigé hors de GitHub')
       const total = Number(res.headers.get('content-length')) || 0
+      if (total > MAX_ZIP_BYTES) throw new Error('archive trop volumineuse')
       let got = 0
       let lastPercent = 0
       const body = Readable.fromWeb(res.body as never)
       body.on('data', (chunk: Buffer) => {
         got += chunk.length
+        if (got > MAX_ZIP_BYTES) body.destroy(new Error('archive trop volumineuse'))
         // Un événement par pourcent entier : la fenêtre ne se redessine pas à chaque morceau reçu.
         const percent = total ? Math.min(Math.floor((got / total) * 100), 100) : 0
         if (percent > lastPercent && this.statusNow() === 'downloading') {
