@@ -9,7 +9,7 @@ La v1 est livrée (voir « Fait »). Plans terminés : mode shell + renommage, s
 
 ---
 
-## Plan en cours — Durcissement sécurité (audit du 9 déc. 2026)
+## Plan terminé — Durcissement sécurité (audit du 9 déc. 2026, clos le 14 déc.)
 
 ### Objectif
 Fermer ou neutraliser les 9 pistes de l'audit et appliquer le durcissement associé, puis prouver le résultat par des tests et un second passage d'audit. Aucune faille n'a été confirmée (pas de sandbox pendant l'audit) : on valide ce qui peut l'être, puis on corrige par cause racine.
@@ -65,6 +65,13 @@ Fermer ou neutraliser les 9 pistes de l'audit et appliquer le durcissement assoc
 
 ### Vérification de bout en bout
 Par tâche : typecheck + tests + lint, tests nouveaux rouges avant le correctif puis verts. Contrôle visuel via `npm run sandbox` (A1, A3, C1). `npm run test:e2e` pour B2-B4 et D1-D2. Fin des phases B et D : rejouer à la main le scénario piégé (dossier jetable avec hook, zip altéré) et consigner le résultat.
+
+
+### Review (14 déc. 2026)
+- **Livré** : 9 pistes de l'audit fermées ou neutralisées, chacune avec tests (A1-A3, B1-B4, C1, D1-D3, E1-E3, F1-F2 ; ~25 commits `fix:`/`chore:` sur `main`, non poussés). Second audit (F1) : toutes les pistes fermées sauf Mermaid, rouvert puis refermé par isolation du rendu.
+- **Écarté** : confirmation native côté main des actions à fort impact (I1), notarisation Developer ID, confinement général des chemins IPC : décisions reportées (aucune faille exploitable sans XSS du renderer démontrée).
+- **Reste ouvert (Noah)** : réglages GitHub (environnement `release` + relecteur, rulesets de branche et de tags `v*`, 2FA, immutabilité des releases) ; première release signée en local (`scripts/publish-draft.sh`) pour tester workflow, attestation et signature de bout en bout ; sauvegarde de `~/.config/wally/release-ed25519.pem` ; test manuel de `Wally.app` packagée (Mermaid dans l'asar, mise à jour sur un paquet fusé, scénario « zip altéré ») ; `author` de `package.json` (dépôt public, e-mail déjà dans les commits) ; scan d'historique avec gitleaks.
+- **Leçons** : un correctif de sécurité se prouve par un test qui échoue sans lui (plusieurs auditeurs ont trouvé des contournements : tiret simple de Chromium, FIFO et `/dev/zero`, rendu Mermaid avant affichage, attestation de provenance absente) ; relire chaque lot par un relecteur indépendant a trouvé un défaut important à presque chaque tour.
 
 ---
 
