@@ -34,7 +34,7 @@ Authentification : `CLAUDE_CODE_OAUTH_TOKEN`, fourni aux apps du Dock par le Lau
 | e2e réel (vrai Claude, haiku, quota) | `npm run build && WALLY_E2E_REAL=1 spikes/clean-env.sh npx playwright test tests/e2e/runner.spec.ts` (sous-agents : `tests/e2e/agents.real.spec.ts`) |
 | Lint / format | `npm run lint` / `npm run format` (Biome ; les `.md` sont exclus) |
 | Typecheck | `npm run typecheck` (TypeScript 7) |
-| Publier une version | `npm run release` (`-- --dry-run` : build + zip sans rien publier) ; voir « Mises à jour » |
+| Publier une version | pousser `main`, approuver l'environnement `release`, puis `scripts/publish-draft.sh <v>` ; secours : `npm run release` (`-- --dry-run` : build + zip sans rien publier) ; voir « Mises à jour » |
 
 **Avant toute commande Node : `export PATH=/opt/homebrew/bin:$PATH`.** Le `node` de
 `/usr/local/bin` est x86_64 et casse TypeScript 7 (binaire natif). Electron 45 télécharge
@@ -48,7 +48,7 @@ zippe `Wally-<v>-arm64.zip` et crée la release `v<v>` sur `ndaen/wally` → Wal
 puis toutes les 6 h (seulement packagée, ou avec `WALLY_UPDATE_URL`) → bannière / ⌘K / Réglages →
 téléchargement par `fetch` (pas de quarantaine) dans `userData/updates/`, contrôle de l'`Info.plist`, puis
 script détaché qui attend la sortie de Wally, remplace `/Applications/Wally.app` et la rouvre. Une
-confirmation est demandée si un run Claude est actif. Pour publier : bumper `version` dans `package.json`, commiter, pousser `main`, puis `npm run release` en local sur la seule machine qui a la clé de signature ; d'ici D3, le workflow `.github/workflows/release.yml` échoue à l'étape « Publier » (clé de signature introuvable) et ne publie rien.
+confirmation est demandée si un run Claude est actif. Pour publier : bumper `version` dans `package.json`, commiter, pousser `main` : le workflow `.github/workflows/release.yml` (tests en `contents: read`, puis job `release` sous l'environnement GitHub `release` à relecteur requis, `main` seulement, actions épinglées par SHA, macos-15, Node 26.10.0) lance `npm run release -- --ci` : build + zip + release **en brouillon, non signée** (pas de `.sig`, pas de tag, invisible de l'updater). Le job atteste la provenance du zip (`actions/attest-build-provenance`). Noah la signe et la publie en local : `scripts/publish-draft.sh <version>` : brouillon seul, commit cible ancêtre de `HEAD`, `gh attestation verify` (workflow `release.yml`, `refs/heads/main`, commit cible) **avant toute extraction** (échec = rien n'est signé), version de l'`Info.plist`, signature, contrôle de `PUBLIC_KEY`, `.sig`, empreinte du zip distant inchangée, puis publication. `npm run release` en local (signe et publie d'un coup) reste le secours.
 `WALLY_UPDATE_URL` (faux serveur des e2e) ne vaut qu'hors paquet et en loopback http ; packagée, elle est ignorée, tout comme `WALLY_USER_DATA` et `ELECTRON_RENDERER_URL`.
 **Signature (ed25519, détachée)** : chaque release contient `Wally-<v>-arm64.zip` et `Wally-<v>-arm64.zip.sig`. L'updater
 télécharge le `.sig` (même contrôle d'origine que le zip, plafond 1 Ko) puis vérifie le zip avec `crypto.verify` et la clé
@@ -57,9 +57,7 @@ La clé privée vit seulement dans `~/.config/wally/release-ed25519.pem` (droits
 `*.pem` est gitignoré). Création : `node scripts/gen-release-key.mjs` (refuse d'écraser, n'affiche que la clé publique à coller
 dans `PUBLIC_KEY`). `npm run release` (script `scripts/release.sh`) signe avec `scripts/sign-release.mjs`, revérifie avec
 `PUBLIC_KEY` puis publie zip + `.sig` ; changer de clé = publier une version signée par l'ancienne qui embarque la nouvelle
-`PUBLIC_KEY`, sinon les installations existantes refusent tout. **Le workflow GitHub Actions actuel ne peut pas signer** : sans clé,
-`release.sh` s'arrête avant le build et rien n'est publié. La tâche D3 du plan « Durcissement sécurité » le transforme en brouillon ; la
-signature et la publication se font alors en local.
+`PUBLIC_KEY`, sinon les installations existantes refusent tout. **La clé ne va jamais sur GitHub** : le workflow ne peut donc pas signer, il ne produit qu'un brouillon (`release.sh --ci`, refusé hors GitHub Actions et hors `refs/heads/main` : garde-fou contre les erreurs, pas une barrière ; la barrière est l'attestation vérifiée avant signature). Sans `.sig`, aucune installation ne le prend.
 
 **Numérotation** : la v1 est livrée ; chaque ajout de la phase « v2 » incrémente `1.x.y` (nouvelle fonction → `1.(x+1).0`, correctif → `1.x.(y+1)`). On passe à `2.0.0` seulement quand toutes les tâches de la v2 sont faites.
 
