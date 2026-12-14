@@ -7,11 +7,11 @@
  * Parcours : nouvelle session dans un dossier jetable, `!echo WALLY-<n>` puis ↵, l'item `!` montre la
  * sortie, un seul item après relecture du JSONL, aucun indicateur de tour (Stop, « Claude travaille »).
  */
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { mkdtempSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, type Page, test } from '@playwright/test'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const REAL = process.env.WALLY_E2E_REAL === '1'
 const SCREENSHOTS = '.claude/screenshots/playwright'
@@ -44,8 +44,8 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   await app?.close()
-  rmSync(config, { recursive: true, force: true })
-  rmSync(project, { recursive: true, force: true })
+  removeDir(config)
+  removeDir(project)
 })
 
 test('!commande : sortie dans le chat, un seul item après relecture, aucun tour', async () => {

@@ -2,9 +2,9 @@
   "label": "G1-sdk-reprise-autre-cwd",
   "date": "2026-11-30T18:15:28.759Z",
   "sdkVersion": "0.3.332",
-  "sdkEntry": "/Users/ndaen/app-idea/wally/spikes/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs",
+  "sdkEntry": "/Users/utilisateur/app-idea/wally/spikes/node_modules/@anthropic-ai/claude-agent-sdk/sdk.mjs",
   "options": {
-    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1/autre",
+    "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1/autre",
     "model": "haiku",
     "resume": "1a9908c4-2813-4906-908a-8f22060f1034",
     "forkSession": false,
@@ -19,7 +19,7 @@
     "session_id": "1a9908c4-2813-4906-908a-8f22060f1034",
     "claude_code_version": "2.1.332",
     "model": "claude-haiku-5-5",
-    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1/autre",
+    "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1/autre",
     "permissionMode": "auto",
     "apiKeySource": "none",
     "output_style": "default",
@@ -70,7 +70,7 @@
       "size": 566625,
       "lines": 114,
       "sha": "c3741c5959288890",
-      "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/G1-sdk-reprise-autre-cwd-apres--1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
+      "copy": "/private/tmp/claude-501/-Users-utilisateur-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/G1-sdk-reprise-autre-cwd-apres--1a9908c4-2813-4906-908a-8f22060f1034.jsonl",
       "appendOnly": true,
       "linesBefore": 102,
       "newEntries": [
@@ -158,7 +158,7 @@
           "i": 109,
           "type": "api-request-blob",
           "sessionId": "1a9908c4-2813-4906-908a-8f22060f1034",
-          "content": "text:\"# Environment update\\n - Primary working directory: /Users/ndaen/wally-\"",
+          "content": "text:\"# Environment update\\n - Primary working directory: /Users/utilisateur/wally-\"",
           "keys": "hash,message,sessionId,type"
         },
         {

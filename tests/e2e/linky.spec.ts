@@ -21,7 +21,7 @@ import {
   FIXTURE_SESSIONS,
   FIXTURE_TITLES,
 } from '../fixtures/sessions'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
 
@@ -170,7 +170,7 @@ test.afterEach(async () => {
   }
   app = undefined
   savedClipboard = undefined
-  for (const dir of [home, project, fake]) rmSync(dir, { recursive: true, force: true })
+  for (const dir of [home, project, fake]) removeDir(dir)
 })
 
 test('Linky : publier une page depuis la colonne Fichiers, la mettre à jour, publier depuis ⌘K', async () => {

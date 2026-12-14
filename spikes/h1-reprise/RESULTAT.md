@@ -2,7 +2,7 @@
 
 > 30 nov. 2026, de 19 h 03 à 19 h 16. SDK `@anthropic-ai/claude-agent-sdk@0.3.332`, Claude Code 2.1.332,
 > modèle `haiku` (`claude-haiku-5-5`). Sandbox `~/wally-spike-sandboxes/h1/`, dont les sessions vont dans
-> `~/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h1/`.
+> `~/.claude/projects/-Users-utilisateur-wally-spike-sandboxes-h1/`.
 
 ## Verdict en bref
 
@@ -21,7 +21,7 @@
    `claude -p --resume <id>`, avec l'historique ?
 3. Où vont les lignes : même fichier ou nouveau fichier / nouvel ID ? Effet de `forkSession` ? Quelles
    entrées chaque côté ajoute-t-il ?
-4. CLI embarqué par le SDK (défaut) ou `pathToClaudeCodeExecutable: '/Users/ndaen/.local/bin/claude'` :
+4. CLI embarqué par le SDK (défaut) ou `pathToClaudeCodeExecutable: '/Users/utilisateur/.local/bin/claude'` :
    versions, compatibilité, lequel retenir.
 
 ## Méthode

@@ -13,11 +13,11 @@
  * Stop en plein streaming, tour joué au terminal pendant que Wally est au repos, puis reprise dans
  * Wally avec tout l'historique.)
  */
-import { mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, type Page, test } from '@playwright/test'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const REAL = process.env.WALLY_E2E_REAL === '1'
 const SCREENSHOTS = '.claude/screenshots/playwright'
@@ -69,8 +69,8 @@ test.afterAll(async () => {
     }, savedPrefs)
     .catch(() => {})
   await app?.close()
-  rmSync(config, { recursive: true, force: true })
-  rmSync(project, { recursive: true, force: true })
+  removeDir(config)
+  removeDir(project)
 })
 
 const shot = (name: string) => win.screenshot({ path: `${SCREENSHOTS}/${name}.png` })

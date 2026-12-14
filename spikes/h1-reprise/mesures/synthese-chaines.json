@@ -14,28 +14,28 @@
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "chaîne",
         "prompt": "Retiens le code WALLY-H1-A et réponds juste OK."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Quel code t'ai-je donné ? Réponds juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Redonne-moi le code, juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Quel était le code ? Juste le code."
       }
@@ -78,49 +78,49 @@
       {
         "entrypoint": "cli",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "chaîne",
         "prompt": "Retiens le code WALLY-H1-A et réponds juste OK."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Quel code t'ai-je donné ? Réponds juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Redonne-moi le code, juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Le code, s'il te plaît. Juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.300",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Rappelle le code. Juste le code."
       },
       {
         "entrypoint": "sdk-cli",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "chaîne",
         "prompt": "Quel code ? Juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1/autre",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1/autre",
         "contentForm": "blocs",
         "prompt": "Le code ? Juste le code."
       }
@@ -169,7 +169,7 @@
       {
         "entrypoint": "wally",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Retiens le code WALLY-H1-F et réponds juste OK."
       }
@@ -206,28 +206,28 @@
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "chaîne",
         "prompt": "Retiens le code WALLY-H1-B et réponds juste OK."
       },
       {
         "entrypoint": "cli",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "chaîne",
         "prompt": "Quel code t'ai-je donné ? Réponds juste le code."
       },
       {
         "entrypoint": "sdk-cli",
         "version": "2.1.332",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "chaîne",
         "prompt": "Rappelle-moi le code, juste le code."
       },
       {
         "entrypoint": "sdk-ts",
         "version": "2.1.330",
-        "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+        "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
         "contentForm": "blocs",
         "prompt": "Quel code ? Juste le code."
       }

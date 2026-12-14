@@ -7,7 +7,6 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
@@ -16,7 +15,7 @@ import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test'
 import type { WallyApi } from '@shared/ipc'
 import { FIXTURE_CWD, FIXTURE_FOLDER, FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
 
@@ -52,7 +51,7 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   await app.close()
-  for (const dir of [home, project, userData]) rmSync(dir, { recursive: true, force: true })
+  for (const dir of [home, project, userData]) removeDir(dir)
 })
 
 test('dossier inconnu : le premier envoi demande la confiance, Échap annule sans rien mémoriser', async () => {

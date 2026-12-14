@@ -9,12 +9,12 @@
  * disparus), puis un second agent de fond interrompu par `app.close()` et relu après relance.
  */
 import { execFile } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { type ElectronApplication, _electron as electron, expect, type Page, test } from '@playwright/test'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const REAL = process.env.WALLY_E2E_REAL === '1'
 const SCREENSHOTS = '.claude/screenshots/playwright'
@@ -93,8 +93,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await app?.close().catch(() => {})
   await execFileAsync('pkill', ['-f', project]).catch(() => {})
-  rmSync(config, { recursive: true, force: true })
-  rmSync(project, { recursive: true, force: true })
+  removeDir(config)
+  removeDir(project)
 })
 
 const loop = (file: string) => `for i in $(seq 1 40); do date >> ${file}; sleep 1; done`

@@ -1,9 +1,9 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test'
 import { FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
 
@@ -19,7 +19,7 @@ test.beforeEach(async () => {
 
 test.afterEach(async () => {
   await app.close()
-  rmSync(home, { recursive: true, force: true })
+  removeDir(home)
 })
 
 test('la fenêtre liste les sessions et affiche une conversation avec ses agents', async () => {

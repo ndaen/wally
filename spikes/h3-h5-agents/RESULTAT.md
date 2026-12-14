@@ -326,5 +326,5 @@ cd ~/app-idea/wally/spikes/h3-h5-agents
 ../clean-env.sh node h5-stop.mjs stoptask-agent model=haiku          # interrupt | interrupt-pta | stoptask-bash | abort | bgbash-close …
 ```
 
-Les 17 sessions créées sont dans `~/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h3/`
+Les 17 sessions créées sont dans `~/.claude/projects/-Users-utilisateur-wally-spike-sandboxes-h3/`
 (rien n'a été supprimé dans `~/.claude/`). Les fichiers d'horloge sont dans `~/wally-spike-sandboxes/h3/`.

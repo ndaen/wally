@@ -1,6 +1,6 @@
 # Session 56600b1b-a325-409d-88ed-c766f36945fd (journal direct : h3-stream-fwd1-part1-think)
 listSubagents → ["a5ae4a1c9d72d679e"]
-fichiers dans ~/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h3/56600b1b-a325-409d-88ed-c766f36945fd/subagents : agent-a5ae4a1c9d72d679e.jsonl, agent-a5ae4a1c9d72d679e.meta.json
+fichiers dans ~/.claude/projects/-Users-utilisateur-wally-spike-sandboxes-h3/56600b1b-a325-409d-88ed-c766f36945fd/subagents : agent-a5ae4a1c9d72d679e.jsonl, agent-a5ae4a1c9d72d679e.meta.json
 
 ## agent a5ae4a1c9d72d679e
 meta.json : {"agentType":"general-purpose","isBuiltIn":true,"description":"Sous-agent H3","toolUseId":"toolu_019ea39t3U75DmiFbp5a8shk","spawnDepth":1,"requestShape":"foreground","requestNonInteractive":true,"model":"claude-sonnet-5-5","modelNotNamed":true,"pickedEffortModel":"claude-sonnet-5-5","finished":true}

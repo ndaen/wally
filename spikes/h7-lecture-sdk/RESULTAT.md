@@ -42,7 +42,7 @@ passage sur les fichiers depuis le début du spike. La machine était chargée p
 ### Corpus (30 nov., 19 h)
 
 1 598 JSONL de sessions à la racine des dossiers projets (505 Mo au total), dont **1 438 claude-mem** (tous dans
-le seul dossier `-Users-ndaen--claude-mem-observer-sessions`, `cwd` = `~/.claude-mem/observer-sessions`,
+le seul dossier `-Users-utilisateur--claude-mem-observer-sessions`, `cwd` = `~/.claude-mem/observer-sessions`,
 221 Mo) et 160 à 175 autres selon l'heure (les autres spikes en créaient pendant les mesures). Hors claude-mem :
 234 JSONL sessions + sous-agents = 303 Mio. 8 sessions dépassent 5 Mio, 5 ont une compaction, 17 ont des
 sous-agents, 18 des images.

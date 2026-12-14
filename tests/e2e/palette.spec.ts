@@ -6,7 +6,6 @@ import {
   readFileSync,
   realpathSync,
   renameSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
@@ -14,7 +13,7 @@ import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test'
 import { FIXTURE_CWD, FIXTURE_FOLDER, FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
 
@@ -55,8 +54,8 @@ test.afterEach(async () => {
     await app.evaluate(({ clipboard }, text) => clipboard.writeText(text), savedClipboard)
   savedClipboard = undefined
   await app.close()
-  rmSync(home, { recursive: true, force: true })
-  rmSync(project, { recursive: true, force: true })
+  removeDir(home)
+  removeDir(project)
 })
 
 test('palette ⌘K : action, session (titre puis contenu), fichier ; Réglages ; notification cliquée', async () => {

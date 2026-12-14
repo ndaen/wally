@@ -6,14 +6,14 @@
 {"t":1796062341920.5,"evt":"entree","etiquette":"p1-texte","tAvantEnvoi":1796062341910.9}
 {"t":1796062413967.8,"evt":"texte","etiquette":"p2-bash-long","texte":"Exécute avec l'outil Bash exactement cette commande : sleep 8 && echo termine"}
 {"t":1796062414580.2,"evt":"entree","etiquette":"p2-bash-long","tAvantEnvoi":1796062414570.3}
-{"t":1796062450066.6,"evt":"texte","etiquette":"p3-write","texte":"Crée avec l'outil Write le fichier /Users/ndaen/wally-spike-sandboxes/h2/note.txt contenant uniquement le mot bonjour."}
+{"t":1796062450066.6,"evt":"texte","etiquette":"p3-write","texte":"Crée avec l'outil Write le fichier /Users/utilisateur/wally-spike-sandboxes/h2/note.txt contenant uniquement le mot bonjour."}
 {"t":1796062450680.2,"evt":"entree","etiquette":"p3-write","tAvantEnvoi":1796062450669.3}
 {"t":1796062476839.8,"evt":"touche","etiquette":"p3-autoriser","touche":"Enter","tAvantEnvoi":1796062476831.4}
 {"t":1796062490799.2,"evt":"texte","etiquette":"p4-question","texte":"Utilise l'outil AskUserQuestion pour me demander si je préfère rouge ou bleu, puis réponds en une phrase."}
 {"t":1796062491411.2,"evt":"entree","etiquette":"p4-question","tAvantEnvoi":1796062491401.4}
 {"t":1796062508606.7,"evt":"touche","etiquette":"p4-repondre","touche":"Down","tAvantEnvoi":1796062508596.9}
 {"t":1796062508867.2,"evt":"touche","etiquette":"p4-repondre","touche":"Enter","tAvantEnvoi":1796062508859}
-{"t":1796062526099.9,"evt":"texte","etiquette":"p5-sous-agent","texte":"Lance un sous-agent avec l'outil Agent (subagent_type general-purpose) qui exécute d'abord ls -la /Users/ndaen/wally-spike-sandboxes/h2 avec Bash, puis sleep 4 avec Bash, puis te résume le résultat en une phrase."}
+{"t":1796062526099.9,"evt":"texte","etiquette":"p5-sous-agent","texte":"Lance un sous-agent avec l'outil Agent (subagent_type general-purpose) qui exécute d'abord ls -la /Users/utilisateur/wally-spike-sandboxes/h2 avec Bash, puis sleep 4 avec Bash, puis te résume le résultat en une phrase."}
 {"t":1796062526712.8,"evt":"entree","etiquette":"p5-sous-agent","tAvantEnvoi":1796062526701.6}
 {"t":1796062569262.1,"evt":"texte","etiquette":"p6-gros-resultat","texte":"Exécute avec l'outil Bash exactement cette commande : seq 1 60000 — puis dis-moi seulement combien de lignes elle a affichées."}
 {"t":1796062569872.9,"evt":"entree","etiquette":"p6-gros-resultat","tAvantEnvoi":1796062569863.4}

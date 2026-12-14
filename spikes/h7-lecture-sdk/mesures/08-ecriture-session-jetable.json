@@ -4,7 +4,7 @@
     {
       "etape": "1. session créée en direct",
       "sessionId": "8d8b40e1-cc1a-40b9-8944-9a011116d6f1",
-      "fichier": "~/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h7/8d8b40e1-cc1a-40b9-8944-9a011116d6f1.jsonl",
+      "fichier": "~/.claude/projects/-Users-utilisateur-wally-spike-sandboxes-h7/8d8b40e1-cc1a-40b9-8944-9a011116d6f1.jsonl",
       "messagesRecus": 6,
       "structureDirect": [
         {
@@ -130,7 +130,7 @@
       "getSessionInfo": {
         "summary": "Titre posé par le SDK (H7)",
         "customTitle": "Titre posé par le SDK (H7)",
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par le SDK (H7)",
@@ -150,7 +150,7 @@
         "summary": "Titre posé par le SDK (H7)",
         "customTitle": "Titre posé par le SDK (H7)",
         "tag": "wally-h7",
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par le SDK (H7)",
@@ -175,7 +175,7 @@
         "customTitle": "Titre posé par le SDK (H7)",
         "tag": "wally-h7",
         "archived": true,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par le SDK (H7)",
@@ -223,7 +223,7 @@
         "customTitle": "Titre posé par le SDK (H7)",
         "tag": "wally-h7",
         "archived": false,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par le SDK (H7)",
@@ -260,7 +260,7 @@
         "customTitle": "Titre posé par le CLI (H7)",
         "tag": "wally-h7",
         "archived": false,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       }
     },
     {
@@ -306,7 +306,7 @@
         "customTitle": "Titre posé par claude --name (H7)",
         "tag": "wally-h7",
         "archived": false,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par claude --name (H7)",
@@ -322,7 +322,7 @@
         "customTitle": "Titre posé par claude --name (H7)",
         "tag": "wally-h7",
         "archived": true,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "archivedJson": {
         "archived": false,
@@ -334,7 +334,7 @@
         "customTitle": "Titre posé par claude --name (H7)",
         "tag": "wally-h7",
         "archived": false,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par claude --name (H7)",
@@ -469,7 +469,7 @@
         "customTitle": "Titre posé par claude --name (H7)",
         "tag": "wally-h7",
         "archived": false,
-        "firstPrompt": "Lis le fichier /Users/ndaen/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
+        "firstPrompt": "Lis le fichier /Users/utilisateur/wally-spike-sandboxes/h7/note.txt avec l'outil Read, puis réponds en un seul mot : OK."
       },
       "listSessions": {
         "customTitle": "Titre posé par claude --name (H7)",

@@ -2,11 +2,11 @@
   "label": "D1-sdk-0.3.332-avec-cli-2.1.330",
   "date": "2026-11-30T18:08:52.972Z",
   "options": {
-    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+    "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
     "model": "haiku",
     "resume": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
     "forkSession": false,
-    "pathToClaudeCodeExecutable": "/Users/ndaen/.local/share/claude/versions/2.1.330",
+    "pathToClaudeCodeExecutable": "/Users/utilisateur/.local/share/claude/versions/2.1.330",
     "prompt": "string",
     "settingSources": "(non fourni : défaut du SDK = toutes les sources, comme le CLI)"
   },
@@ -16,7 +16,7 @@
     "session_id": "a439a72e-caa9-4a3a-8544-a7ba6e70c89c",
     "claude_code_version": "2.1.330",
     "model": "claude-haiku-5-5",
-    "cwd": "/Users/ndaen/wally-spike-sandboxes/h1",
+    "cwd": "/Users/utilisateur/wally-spike-sandboxes/h1",
     "permissionMode": "auto",
     "apiKeySource": "none",
     "output_style": "default",
@@ -65,7 +65,7 @@
       "size": 445436,
       "lines": 89,
       "sha": "765a5d6bfe01e0fb",
-      "copy": "/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/D1-sdk-0.3.332-avec-cli-2.1.330-apres--a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
+      "copy": "/private/tmp/claude-501/-Users-utilisateur-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots/D1-sdk-0.3.332-avec-cli-2.1.330-apres--a439a72e-caa9-4a3a-8544-a7ba6e70c89c.jsonl",
       "appendOnly": true,
       "linesBefore": 73,
       "newEntries": [

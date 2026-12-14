@@ -2,17 +2,17 @@
 // Jetable : ce n'est pas du code de l'app.
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const SANDBOX = join(homedir(), 'wally-spike-sandboxes', 'h1');
-export const PROJECT_DIR = join(homedir(), '.claude', 'projects', '-Users-ndaen-wally-spike-sandboxes-h1');
-export const NOAH_CLI = '/Users/ndaen/.local/bin/claude';
+export const PROJECT_DIR = join(homedir(), '.claude', 'projects', `${homedir().replace(/\//g, '-')}-wally-spike-sandboxes-h1`);
+export const NOAH_CLI = join(homedir(), '.local', 'bin', 'claude');
 export const MESURES = new URL('./mesures/', import.meta.url).pathname;
 // Copies brutes des JSONL : hors du dépôt (scratchpad de la session), seules les synthèses vont dans mesures/.
 export const SNAPSHOTS =
   process.env.H1_SNAPSHOTS ??
-  '/private/tmp/claude-501/-Users-ndaen-app-idea/aaa32e7d-b86e-434b-bf87-50f7a6451149/scratchpad/h1-snapshots';
+  join(tmpdir(), 'wally-h1-snapshots');
 
 export const sessionFile = (id) => join(PROJECT_DIR, `${id}.jsonl`);
 export const sha = (buf) => createHash('sha256').update(buf).digest('hex').slice(0, 16);

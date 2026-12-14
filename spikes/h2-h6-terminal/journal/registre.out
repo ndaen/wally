@@ -1,4 +1,4 @@
-Observation de /Users/ndaen/.claude/sessions (filtre cwd : /Users/ndaen/wally-spike-sandboxes/h2, scrutation 50 ms)
+Observation de /Users/utilisateur/.claude/sessions (filtre cwd : /Users/utilisateur/wally-spike-sandboxes/h2, scrutation 50 ms)
 18:11:55.655 APPARU 89271.json sessionId=ee9bceb8-39fc-4cbc-ae90-404f5515a27d status=undefined kind=interactive entrypoint=cli
 18:11:55.745 VIE 89271.json non-verifie -> vivant
 18:11:55.995 MODIFIÉ 89271.json status: undefined -> "idle"

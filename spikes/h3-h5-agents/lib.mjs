@@ -4,9 +4,10 @@
 // - canal d'entrée « streaming input » qu'on garde ouvert tant qu'on veut
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
-import path from 'node:path';
+import path, { join } from 'node:path';
+import { homedir } from 'node:os';
 
-export const SANDBOX = '/Users/ndaen/wally-spike-sandboxes/h3';
+export const SANDBOX = join(homedir(), 'wally-spike-sandboxes', 'h3');
 export const LOG_DIR = new URL('./logs/', import.meta.url).pathname;
 export const SLUG_DIR = path.join(process.env.HOME, '.claude/projects', SANDBOX.replace(/[^a-zA-Z0-9]/g, '-'));
 

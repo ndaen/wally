@@ -1,12 +1,12 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, type Page, test } from '@playwright/test'
 import { FIXTURE_HOME } from '../fixtures/sessions'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
 
@@ -54,7 +54,7 @@ test.beforeEach(async () => {
 test.afterEach(async () => {
   await app.close()
   server.close()
-  rmSync(home, { recursive: true, force: true })
+  removeDir(home)
 })
 
 /** Lance « Rechercher une mise à jour » par la palette (la vérification automatique attend ~30 s). */

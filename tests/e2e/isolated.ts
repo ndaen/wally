@@ -8,10 +8,21 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+/** Variables héritées par l'app de test (liste blanche) : le reste de `process.env` (jetons, clés, session Claude parente) n'y entre pas. */
+const ALLOWED =
+  /^(PATH|HOME|USER|LOGNAME|SHELL|TMPDIR|LANG|LC_[A-Z_]+|TERM|__CF_USER_TEXT_ENCODING|WALLY_[A-Z0-9_]+)$/
+/** Le jeton OAuth n'est transmis qu'aux specs réelles (`WALLY_E2E_REAL=1`, lancées via `spikes/clean-env.sh`). */
+const REAL_ONLY = ['CLAUDE_CODE_OAUTH_TOKEN']
+
+/** `rmSync` récursif tolérant : l'app peut encore écrire dans le dossier à sa fermeture (`ENOTEMPTY`). */
+export function removeDir(dir: string): void {
+  rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+}
+
 const created: string[] = []
 // Les dossiers jetables disparaissent avec le processus de test.
 process.on('exit', () => {
-  for (const dir of created) rmSync(dir, { recursive: true, force: true })
+  for (const dir of created) removeDir(dir)
 })
 
 /**
@@ -31,6 +42,10 @@ export function isolatedEnv(
   if (options.trusted)
     writeFileSync(join(userData, 'trusted.json'), JSON.stringify({ folders: options.trusted }))
   const env: Record<string, string> = {}
-  for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value
+  const real = process.env.WALLY_E2E_REAL === '1'
+  for (const [key, value] of Object.entries(process.env)) {
+    if (value === undefined) continue
+    if (ALLOWED.test(key) || (real && REAL_ONLY.includes(key))) env[key] = value
+  }
   return { ...env, WALLY_USER_DATA: userData, WALLY_LINKY_CLI: '', WALLY_E2E_HIDDEN: '1', ...extra }
 }

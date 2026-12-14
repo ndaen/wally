@@ -42,7 +42,7 @@ sortie (propre, Ctrl+C, signal, `kill -9`), après `/clear` ou `/resume`, et pou
 **Contenu d'un enregistrement** (session interactive dans tmux) :
 
 ```json
-{"pid":89271,"sessionId":"ee9bceb8-…","cwd":"/Users/ndaen/wally-spike-sandboxes/h2","startedAt":1796062315651,
+{"pid":89271,"sessionId":"ee9bceb8-…","cwd":"/Users/utilisateur/wally-spike-sandboxes/h2","startedAt":1796062315651,
  "procStart":"Mon Nov 30 18:11:34 2026","version":"2.1.332","peerProtocol":1,"peerFeatures":[…],
  "kind":"interactive","entrypoint":"cli","pidDomain":"darwin","tmux":"wally-h2:@1.%1",
  "messagingSocketPath":"/tmp/cc-socks/89271.sock","name":"h2-4e","nameSource":"derived",
@@ -326,5 +326,5 @@ Reproduire : lancer `registre.mjs`, `suiveur-jsonl.mjs` et `ecran.mjs` en fond d
 Tout processus claude passe par `../clean-env.sh` (déjà fait par `lancer.sh`).
 
 Effets de bord laissés : le sandbox `~/wally-spike-sandboxes/h2/` (dossier approuvé dans la config du CLI),
-5 sessions dans `~/.claude/projects/-Users-ndaen-wally-spike-sandboxes-h2/`, `file-history` et `session-env`
+5 sessions dans `~/.claude/projects/-Users-utilisateur-wally-spike-sandboxes-h2/`, `file-history` et `session-env`
 de la session principale. Aucun processus ne tourne, aucun fichier orphelin dans `~/.claude/sessions/`.
