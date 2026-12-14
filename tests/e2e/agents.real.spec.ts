@@ -52,7 +52,10 @@ const shot = (name: string) => win.screenshot({ path: `${SCREENSHOTS}/${name}.pn
 const userData = mkdtempSync(join(tmpdir(), 'wally-e2e-data-'))
 
 async function launch() {
-  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: config }, { userData }) })
+  app = await electron.launch({
+    args: ['.'],
+    env: isolatedEnv({ CLAUDE_CONFIG_DIR: config }, { userData, trusted: [project] }),
+  })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1500, height: 950 })
 }

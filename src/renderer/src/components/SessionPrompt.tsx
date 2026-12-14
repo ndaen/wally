@@ -1,12 +1,14 @@
 import type { Conversation, SessionSummary } from '@shared/model'
 import type { Attachment, ComposerCatalog, RequestAnswer, RunSettings, RunState } from '@shared/runner'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OpenFileOptions } from '../chat/context'
+import { restoreQueue } from '../composer/lib/queueRestore'
 import type { SettingsControls } from '../composer/lib/settings'
 import { PromptArea } from '../composer/PromptArea'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTo } from '../lib/path'
 import { initialSettings, rememberSettings } from '../state/prefs'
+import { TrustDialog } from './TrustDialog'
 
 interface Props {
   session: SessionSummary
@@ -64,21 +66,75 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
   }, [onControls, locked, settings, catalog, onSettingsChange])
   useEffect(() => () => onControls?.(null), [onControls])
 
-  const onSend = useCallback(
+  const send = useCallback(
     (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) =>
-      report(
-        window.wally.sendPrompt({
-          sessionId,
-          ...(isNew ? { newSession: true, cwd } : {}),
-          text,
-          attachments,
-          settings,
-          ...(steer ? { steer: true } : {}),
-          ...(shell ? { shell: true } : {}),
-        }),
-      ),
-    [sessionId, isNew, cwd, settings, report],
+      window.wally.sendPrompt({
+        sessionId,
+        ...(isNew ? { newSession: true, cwd } : {}),
+        text,
+        attachments,
+        settings,
+        ...(steer ? { steer: true } : {}),
+        ...(shell ? { shell: true } : {}),
+      }),
+    [sessionId, isNew, cwd, settings],
   )
+
+  // Confiance du dossier : demandée une fois par session affichée, avant le premier envoi (même une
+  // commande `!` démarre le processus Claude, donc ses hooks et MCP). Le prompt part après le choix ;
+  // annulé ou en échec, il revient dans la barre (elle l'a déjà vidée à l'envoi).
+  const trustDecided = useRef(false)
+  const [pendingSend, setPendingSend] = useState<Parameters<typeof send> | null>(null)
+  const restore = useCallback(
+    ([text, attachments, , shell]: Parameters<typeof send>) =>
+      restoreQueue(sessionId, [
+        { id: 'trust', text: shell ? `!${text}` : text, attachments: attachments.length },
+      ]),
+    [sessionId],
+  )
+  const onSend = useCallback(
+    (...args: Parameters<typeof send>) => {
+      if (trustDecided.current) return report(send(...args))
+      report(
+        window.wally.isFolderTrusted(cwd).then(
+          (trusted) => {
+            if (trusted) {
+              trustDecided.current = true
+              return send(...args)
+            }
+            setPendingSend(args)
+          },
+          (e: unknown) => {
+            restore(args)
+            throw e
+          },
+        ),
+      )
+    },
+    [cwd, send, report, restore],
+  )
+  const onTrustChoice = (choice: 'trust' | 'once' | 'cancel') => {
+    const args = pendingSend
+    setPendingSend(null)
+    if (!args) return
+    if (choice === 'cancel') return restore(args)
+    if (choice === 'once') {
+      trustDecided.current = true
+      return report(send(...args))
+    }
+    report(
+      window.wally.setFolderTrusted(cwd, true).then(
+        () => {
+          trustDecided.current = true
+          return send(...args)
+        },
+        (e: unknown) => {
+          restore(args)
+          throw e
+        },
+      ),
+    )
+  }
 
   const searchFiles = useCallback(
     (query: string) =>
@@ -92,6 +148,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
 
   return (
     <>
+      {pendingSend && <TrustDialog cwd={cwd} onChoose={onTrustChoice} />}
       {error && (
         <p role="alert" className="mx-auto mb-2 w-full max-w-[760px] text-[12px] text-del">
           {error}

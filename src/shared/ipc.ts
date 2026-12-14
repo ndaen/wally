@@ -99,6 +99,10 @@ export interface WallyInvokeApi {
   getAppSettings(): Promise<AppSettings>
   /** Applique les champs donnés et retourne les réglages complets. */
   setAppSettings(patch: Partial<AppSettings>): Promise<AppSettings>
+  /** Le dossier est-il approuvé (hooks et serveurs MCP du projet autorisés) ? Chemin comparé en `realpath`. */
+  isFolderTrusted(cwd: string): Promise<boolean>
+  /** Approuve ou retire un dossier ; renvoie son état final. */
+  setFolderTrusted(cwd: string, trusted: boolean): Promise<boolean>
   /** Session choisie par un clic sur une notification pendant que la fenêtre n'était pas chargée ; vidée à la lecture. */
   takePendingSelection(): Promise<string | null>
 
@@ -190,6 +194,8 @@ export const INVOKE = {
   popupMenu: 'wally:popup-menu',
   getAppSettings: 'wally:get-app-settings',
   setAppSettings: 'wally:set-app-settings',
+  isFolderTrusted: 'wally:is-folder-trusted',
+  setFolderTrusted: 'wally:set-folder-trusted',
   takePendingSelection: 'wally:take-pending-selection',
   getLinky: 'wally:get-linky',
   linkyPagesFor: 'wally:linky-pages-for',

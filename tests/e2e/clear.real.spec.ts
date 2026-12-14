@@ -37,7 +37,10 @@ test.beforeAll(async () => {
   config = realpathSync(mkdtempSync(join(tmpdir(), 'wally-e2e-real-config-')))
   project = realpathSync(mkdtempSync(join(tmpdir(), 'wally-e2e-real-project-')))
   writeFileSync(join(project, 'README.md'), '# Projet témoin\n')
-  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: config }) })
+  app = await electron.launch({
+    args: ['.'],
+    env: isolatedEnv({ CLAUDE_CONFIG_DIR: config }, { trusted: [project] }),
+  })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1440, height: 900 })
   // Le sélecteur de dossier natif ne se pilote pas : il répond le projet de test.

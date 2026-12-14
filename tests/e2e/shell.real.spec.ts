@@ -28,7 +28,10 @@ test.beforeAll(async () => {
   if (!process.env.CLAUDE_CODE_OAUTH_TOKEN) throw new Error('lancer via spikes/clean-env.sh (jeton absent)')
   config = realpathSync(mkdtempSync(join(tmpdir(), 'wally-e2e-shell-config-')))
   project = realpathSync(mkdtempSync(join(tmpdir(), 'wally-e2e-shell-project-')))
-  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: config }) })
+  app = await electron.launch({
+    args: ['.'],
+    env: isolatedEnv({ CLAUDE_CONFIG_DIR: config }, { trusted: [project] }),
+  })
   win = await app.firstWindow()
   await win.setViewportSize({ width: 1440, height: 900 })
   await app.evaluate(({ dialog }, dir) => {

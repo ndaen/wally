@@ -25,6 +25,7 @@ import { isSessionId } from './sessions/paths'
 import { loadSdk } from './sessions/sdk'
 import { SessionService } from './sessions/service'
 import { SettingsStore } from './settings'
+import { TrustStore } from './trust'
 import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
 
 // Jamais le dossier de la vraie Wally hors paquet : tests → `WALLY_USER_DATA`, dev → `Wally-dev`.
@@ -77,6 +78,9 @@ const settings = new SettingsStore(
       }
     : null,
 )
+
+/** Dossiers approuvés (`<userData>/trusted.json`) : hooks et MCP de projet. */
+const trust = new TrustStore(join(app.getPath('userData'), 'trusted.json'))
 
 /** Mise à jour depuis GitHub Releases. `WALLY_UPDATE_URL` : faux serveur des tests e2e. */
 const updater = new Updater({
@@ -289,6 +293,8 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
     pendingSelection = null
     return id
   },
+  isFolderTrusted: (cwd) => trust.isTrusted(absolutePathArg(cwd)),
+  setFolderTrusted: (cwd, trusted) => trust.setTrusted(absolutePathArg(cwd), booleanArg(trusted)),
   getAppSettings: async () => settings.get(),
   setAppSettings: (patch) => settings.set(appSettingsPatchArg(patch)),
   getLinky: () => linky.info(),
@@ -370,6 +376,7 @@ app.on('second-instance', () => showWindow())
 app.whenReady().then(async () => {
   if (!gotLock) return
   await settings.load()
+  await trust.load()
   // Hors paquet (dev, tests), le Dock montrerait l'icône d'Electron : le paquet, lui, prend build/icon.icns.
   if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, '../../build/icon.png'))
   handleFileScheme()
