@@ -1,0 +1,46 @@
+# Garde-fous de sécurité, séparés de la release : audit des dépendances + scan de secrets.
+# Lecture seule du dépôt ; aucune action tierce hors checkout / setup-node (épinglées par SHA).
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26.10.0
+      # Attention : `--omit=dev` n'audite presque rien de ce qui est livré. Seul @anthropic-ai/claude-agent-sdk
+      # est en `dependencies` ; electron, react, mermaid, shiki, CodeMirror… sont des devDependencies que Vite
+      # intègre au bundle. Ce premier audit est donc étroit mais strict : high ou critical bloque.
+      - name: Audit des dépendances de production (high)
+        run: npm audit --omit=dev --audit-level=high
+      # Audit complet (build inclus) : seul le niveau critical bloque. Le code de sortie n'est jamais masqué ;
+      # un registre injoignable fait échouer le job (pas de succès silencieux).
+      - name: Audit complet (critical)
+        run: npm audit --audit-level=critical
+      # Information seulement (aujourd'hui : `tar`, high, outil de build) : visible sans bloquer.
+      - name: Audit complet (high, informatif)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Scan de secrets
+        run: scripts/scan-secrets.sh

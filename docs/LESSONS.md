@@ -444,8 +444,7 @@ Un agent a écrit un menu contextuel React (~130 lignes) alors que `window.wally
 Chaque `!cmd` génère deux `result ""` (`num_turns:0`, sans `assistant`). **Règle** : le `Run` ne doit y voir ni tour, ni notification, ni jetons ; l'état de reconnaissance (`turnSawOutput`) se remet à zéro à chaque fin de tour, sinon le `result ""` d'un `/clear` est avalé et le tour reste `running` à vie. Un test réel ne voit pas ce défaut (la fin de tour fantôme survient quand le run est déjà idle) : le test unitaire sur la séquence tour → `!cmd` → `/clear` est indispensable.
 
 ### Tuer une commande : tester avec de vrais processus, et prévoir l'orphelin
-Un faux `spawn` (`pid: undefined`) n'exerce jamais `process.kill(-pid)`. Un processus qui quitte le groupe (`setsid`, `ssh -fN`) garde les tubes ouverts et bloque la promesse. **Règle** : résoudre après un dernier délai en détruisant stdout/stderr ; tester avec `sleep`/`perl setsid` réels. Un regex `[^
-]*` sans ancre est quadratique : ancrer (`^…` en mode `m`) avant de nettoyer une sortie de 30 000 caractères dans le processus principal.
+Un faux `spawn` (`pid: undefined`) n'exerce jamais `process.kill(-pid)`. Un processus qui quitte le groupe (`setsid`, `ssh -fN`) garde les tubes ouverts et bloque la promesse. **Règle** : résoudre après un dernier délai en détruisant stdout/stderr ; tester avec `sleep`/`perl setsid` réels. Un regex `[^\n]*` sans ancre est quadratique : ancrer (`^…` en mode `m`) avant de nettoyer une sortie de 30 000 caractères dans le processus principal.
 
 ### Un test réel qui passe ne prouve pas la bonne chose si le jeton est dans la commande
 Le test du mode shell construit le jeton dans la sortie (`ZEBR$(echo E)`) pour que Claude ne puisse pas le lire dans la commande elle-même. **Règle** : dans un test réel de contexte, le jeton ne doit apparaître que dans la sortie attendue.
@@ -483,5 +482,15 @@ lui-même (`git`, `rg`… : B4).
 **Constat** (B4, vérifié) : `git status` exécute `filter.*.clean` sur les fichiers modifiés même avec `core.fsmonitor=false` ; `rev-parse` et `check-ignore` n'exécutent rien ; `cat-file` dans un clone partiel déclenche un fetch paresseux qui lance `core.sshCommand` (coupé par `GIT_NO_LAZY_FETCH=1`).
 
 **Règle** : tout appel git passe par le wrapper `git()` (`HARDENING_ARGS` + `GIT_NO_LAZY_FETCH`, environnement `childEnv()` sans jeton) ; `git status` seulement pour un dossier approuvé. Tout processus lancé par Wally sur du contenu tiers reçoit `childEnv()`.
+
+*14 déc. 2026*
+
+## Garde-fous durables : ce que le code et la CI ne disent pas tout seuls
+**Constat** : le durcissement a produit des règles qui ne tiennent que si on les relit. Les règles git et `childEnv()` sont dans l'entrée B4 ci-dessus.
+**Règle** :
+- **Jamais `JSON.stringify` comme échappement shell.** Les guillemets doubles JSON laissent passer `$(…)`, les backticks et `$VAR`. Passer les valeurs en arguments (`execFile`, tableau d'arguments) ou par variables d'environnement.
+- **Toute valeur venue d'un transcript est non fiable** (chemin, commande, nom, cwd, sortie d'outil) : le JSONL est du contenu écrit par un modèle ou un tiers. La valider (forme, chemin confiné) avant un `spawn`, un accès disque, une URL ou du HTML.
+- Git et `childEnv()` : voir l'entrée B4.
+- Biome refuse `dangerouslySetInnerHTML` (`security/noDangerouslySetInnerHtml`) et `innerHTML`/`outerHTML`/`insertAdjacentHTML` (plugin `biome-plugins/no-inner-html.grit`). Usage justifié : `// biome-ignore lint/plugin/no-inner-html: <motif>` (ou `lint/security/noDangerouslySetInnerHtml` pour React). `security.yml` lance `npm audit` et `scripts/scan-secrets.sh`.
 
 *14 déc. 2026*

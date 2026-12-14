@@ -1,0 +1,12 @@
+language js
+
+// Interdit l'affectation de innerHTML / outerHTML (injection HTML). Utiliser textContent ou React.
+or {
+  `$obj.innerHTML = $val`,
+  `$obj.outerHTML = $val`,
+  `$obj.innerHTML += $val`,
+  `$obj.outerHTML += $val`,
+  `$obj.insertAdjacentHTML($pos, $html)`
+} where {
+  register_diagnostic(span=$obj, message="innerHTML/outerHTML/insertAdjacentHTML interdits : utiliser textContent ou un composant React (voir docs/LESSONS.md).", severity="error")
+}

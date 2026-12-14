@@ -28,8 +28,16 @@
     }
   },
   "linter": {
-    "enabled": true
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "security": {
+        "noDangerouslySetInnerHtml": "error",
+        "noDangerouslySetInnerHtmlWithChildren": "error"
+      }
+    }
   },
+  "plugins": ["./biome-plugins/no-inner-html.grit"],
   "assist": {
     "actions": {
       "source": {
