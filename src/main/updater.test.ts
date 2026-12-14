@@ -1,3 +1,4 @@
+import { createPublicKey, generateKeyPairSync, sign } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -8,7 +9,9 @@ import {
   INSTALL_SCRIPT,
   isNewer,
   MAX_RELEASE_JSON_BYTES,
+  MAX_SIG_BYTES,
   MAX_ZIP_BYTES,
+  PUBLIC_KEY,
   parseVersion,
   RELEASES_URL,
   runInstallFlow,
@@ -23,6 +26,7 @@ const release = (over: Record<string, unknown> = {}) => ({
   assets: [
     { name: 'Wally-0.2.0-arm64.zip.blockmap', browser_download_url: 'https://x/b' },
     { name: 'Wally-0.2.0-arm64.zip', browser_download_url: 'https://x/w.zip' },
+    { name: 'Wally-0.2.0-arm64.zip.sig', browser_download_url: 'https://x/w.zip.sig' },
   ],
   ...over,
 })
@@ -62,6 +66,7 @@ describe('Updater.check', () => {
       status: 'available',
       version: '0.2.0',
       assetUrl: 'https://x/w.zip',
+      sigUrl: 'https://x/w.zip.sig',
       notes: 'Notes',
     })
     expect(changes).toHaveLength(1)
@@ -182,6 +187,8 @@ describe('Updater.check', () => {
   )
 })
 
+type DownloadFetch = NonNullable<ConstructorParameters<typeof Updater>[0]['install']>['fetch']
+
 describe('download + install', () => {
   const dirs: string[] = []
   afterAll(() => Promise.all(dirs.map((d) => rm(d, { recursive: true, force: true }))))
@@ -191,6 +198,25 @@ describe('download + install', () => {
     return d
   }
   const URL_OK = 'https://github.com/ndaen/wally/releases/download/v0.2.0/Wally-0.2.0-arm64.zip'
+  const SIG_URL = `${URL_OK}.sig`
+  const testKey = generateKeyPairSync('ed25519')
+  const otherKey = generateKeyPairSync('ed25519')
+  const testPub = testKey.publicKey.export({ type: 'spki', format: 'der' }).toString('base64')
+  /** Ajoute au faux `fetch` la réponse du `.sig` valide de `zip`. */
+  const withSig =
+    (zip: Buffer, inner: DownloadFetch) => async (url: string, init?: { signal?: AbortSignal }) => {
+      if (!url.endsWith('.sig')) return inner(url, init)
+      const sig = signWith(zip)
+      return {
+        ok: true,
+        status: 200,
+        url,
+        headers: { get: () => String(sig.length) },
+        body: new Response(new Uint8Array(sig)).body,
+      }
+    }
+  const signWith = (zip: Buffer, key = testKey.privateKey) =>
+    Buffer.from(`${sign(null, zip, key).toString('base64')}\n`)
 
   /** Un zip contenant `Wally.app` avec le plist voulu (vrai `ditto`, vrai `plutil`). */
   async function makeZip(id = 'com.ndaen.wally', version = '0.2.0') {
@@ -214,9 +240,17 @@ describe('download + install', () => {
     packaged?: boolean
     bundle?: string
     status?: number
+    /** Contenu du `.sig` ; défaut : signature valide de `zip`. `null` : asset introuvable (404). */
+    sig?: Buffer | null
+    /** `false` : la release n'annonce pas de `.sig`. */
+    withSigUrl?: boolean
+    sigUrl?: string
+    /** Clé publique de vérification ; défaut : celle de test. */
+    publicKey?: string
   }) {
     const updatesDir = await tmp()
     const spawned: string[][] = []
+    const runs: string[] = []
     const updater = new Updater({
       currentVersion: '0.1.0',
       fetch: (async () => ({ ok: true, status: 200, json: async () => ({}) })) as never,
@@ -226,14 +260,31 @@ describe('download + install', () => {
         isPackaged: opts.packaged ?? true,
         appBundlePath: opts.bundle ?? '/Applications/Wally.app',
         pid: 4242,
-        fetch: async () => ({
-          ok: (opts.status ?? 200) === 200,
-          status: opts.status ?? 200,
-          url: opts.resUrl ?? opts.url ?? URL_OK,
-          headers: { get: () => String(opts.length ?? opts.zip.length) },
-          body: new Response(new Uint8Array(opts.zip)).body,
-        }),
-        run: (f, a) => run(f, a),
+        publicKey:
+          opts.publicKey ?? testKey.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+        fetch: async (url: string) => {
+          if (url.endsWith('.sig')) {
+            const sig = opts.sig === undefined ? signWith(opts.zip) : opts.sig
+            return {
+              ok: sig !== null,
+              status: sig ? 200 : 404,
+              url,
+              headers: { get: () => String(sig?.length ?? 0) },
+              body: sig ? new Response(new Uint8Array(sig)).body : null,
+            }
+          }
+          return {
+            ok: (opts.status ?? 200) === 200,
+            status: opts.status ?? 200,
+            url: opts.resUrl ?? opts.url ?? URL_OK,
+            headers: { get: () => String(opts.length ?? opts.zip.length) },
+            body: new Response(new Uint8Array(opts.zip)).body,
+          }
+        },
+        run: (f, a) => {
+          runs.push(f)
+          return run(f, a)
+        },
         spawnDetached: (f, a) => spawned.push([f, ...a]),
       },
     })
@@ -242,9 +293,10 @@ describe('download + install', () => {
       version: '0.2.0',
       assetUrl: opts.url ?? URL_OK,
       assetName: 'w.zip',
+      ...(opts.withSigUrl === false ? {} : { sigUrl: opts.sigUrl ?? SIG_URL }),
       notes: '',
     })
-    return { updater, updatesDir, spawned }
+    return { updater, updatesDir, spawned, runs }
   }
 
   it('télécharge, extrait, contrôle → ready ; install lance le script', async () => {
@@ -260,6 +312,46 @@ describe('download + install', () => {
       expect.stringContaining('Wally.app'),
       '/Applications/Wally.app',
     ])
+  })
+
+  it('signature : zip altéré, signature absente, d’une autre clé ou illisible → error, rien installé', async () => {
+    const zip = await makeZip()
+    const tampered = Buffer.concat([zip, Buffer.from('x')])
+    const flipped = Buffer.from(zip)
+    const mid = Math.floor(flipped.length / 2)
+    flipped[mid] = (flipped[mid] ?? 0) ^ 0xff
+    const cases: [string, Parameters<typeof ready>[0], RegExp][] = [
+      ['altéré', { zip: tampered, sig: signWith(zip) }, /[Ss]ignature/],
+      ['octet modifié au milieu', { zip: flipped, sig: signWith(zip) }, /[Ss]ignature/],
+      ['autre clé', { zip, sig: signWith(zip, otherKey.privateKey) }, /[Ss]ignature/],
+      ['.sig 404', { zip, sig: null }, /[Ss]ignature/],
+      ['release sans .sig', { zip, withSigUrl: false }, /[Ss]ignature/],
+      ['.sig illisible', { zip, sig: Buffer.from('pas de la base64 !') }, /[Ss]ignature/],
+      ['.sig vide', { zip, sig: Buffer.alloc(0) }, /[Ss]ignature/],
+      ['.sig énorme', { zip, sig: Buffer.alloc(MAX_SIG_BYTES + 1, 65) }, /[Ss]ignature/],
+      [
+        'URL du .sig refusée',
+        { zip, sigUrl: 'https://evil.com/ndaen/wally/releases/download/v/x.sig' },
+        /[Ss]ignature/,
+      ],
+      ['mauvaise clé publique', { zip, publicKey: PUBLIC_KEY }, /[Ss]ignature/],
+    ]
+    for (const [label, opts, msg] of cases) {
+      const { updater, runs } = await ready(opts)
+      const s = await updater.download()
+      expect(s.status, label).toBe('error')
+      if (s.status === 'error') expect(s.message, label).toMatch(msg)
+      // Vérifié avant l'extraction : `ditto` n'a jamais été lancé.
+      expect(runs, label).not.toContain('/usr/bin/ditto')
+    }
+    const valid = await ready({ zip })
+    expect((await valid.updater.download()).status).toBe('ready')
+    expect(valid.runs).toContain('/usr/bin/ditto')
+  })
+
+  it('la clé publique embarquée est une clé ed25519 valide', () => {
+    const key = createPublicKey({ key: Buffer.from(PUBLIC_KEY, 'base64'), format: 'der', type: 'spki' })
+    expect(key.asymmetricKeyType).toBe('ed25519')
   })
 
   it.each([
@@ -365,7 +457,8 @@ describe('download + install', () => {
         isPackaged: true,
         appBundlePath: '/Applications/Wally.app',
         pid: 1,
-        fetch: async () => ({
+        publicKey: testPub,
+        fetch: withSig(zip, async () => ({
           ok: true,
           status: 200,
           headers: { get: () => String(zip.length) },
@@ -376,7 +469,7 @@ describe('download + install', () => {
               c.close()
             },
           }),
-        }),
+        })),
         run: (f, a) => run(f, a),
         spawnDetached: () => {},
       },
@@ -386,6 +479,7 @@ describe('download + install', () => {
       version: '0.2.0',
       assetUrl: URL_OK,
       assetName: 'w.zip',
+      sigUrl: SIG_URL,
       notes: '',
     })
     expect((await seen.download()).status).toBe('ready')
@@ -408,7 +502,8 @@ describe('download + install', () => {
         isPackaged: true,
         appBundlePath: '/Applications/Wally.app',
         pid: 1,
-        fetch: async (_url, init) => ({
+        publicKey: testPub,
+        fetch: withSig(Buffer.alloc(0), async (_url, init) => ({
           ok: true,
           status: 200,
           headers: { get: () => '1000' },
@@ -422,7 +517,7 @@ describe('download + install', () => {
               })
             },
           }),
-        }),
+        })),
         run: (f, a) => run(f, a),
         spawnDetached: () => {},
       },
@@ -432,6 +527,7 @@ describe('download + install', () => {
       version: '0.2.0',
       assetUrl: URL_OK,
       assetName: 'w.zip',
+      sigUrl: SIG_URL,
       notes: '',
     })
     const pending = updater.download()
@@ -458,12 +554,13 @@ describe('download + install', () => {
         isPackaged: true,
         appBundlePath: '/Applications/Wally.app',
         pid: 1,
-        fetch: async () => ({
+        publicKey: testPub,
+        fetch: withSig(zip, async () => ({
           ok: true,
           status: 200,
           headers: { get: () => String(zip.length) },
           body: new Response(new Uint8Array(zip)).body,
-        }),
+        })),
         // `ditto` factice qui ne rend la main qu'à l'abandon, comme `run` tué par son signal.
         run: (_f, _a, signal) =>
           new Promise((resolve) => {
@@ -480,6 +577,7 @@ describe('download + install', () => {
       version: '0.2.0',
       assetUrl: URL_OK,
       assetName: 'w.zip',
+      sigUrl: SIG_URL,
       notes: '',
     })
     const pending = updater.download()

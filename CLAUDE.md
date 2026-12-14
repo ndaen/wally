@@ -48,8 +48,19 @@ zippe `Wally-<v>-arm64.zip` et crée la release `v<v>` sur `ndaen/wally` → Wal
 puis toutes les 6 h (seulement packagée, ou avec `WALLY_UPDATE_URL`) → bannière / ⌘K / Réglages →
 téléchargement par `fetch` (pas de quarantaine) dans `userData/updates/`, contrôle de l'`Info.plist`, puis
 script détaché qui attend la sortie de Wally, remplace `/Applications/Wally.app` et la rouvre. Une
-confirmation est demandée si un run Claude est actif. Pour publier : bumper `version` dans `package.json`, commiter, pousser `main` : le workflow `.github/workflows/release.yml` (runner macOS arm64) vérifie (typecheck + tests) puis lance `npm run release` ; sans nouvelle version il ne fait rien. `npm run release` en local reste le secours.
+confirmation est demandée si un run Claude est actif. Pour publier : bumper `version` dans `package.json`, commiter, pousser `main`, puis `npm run release` en local sur la seule machine qui a la clé de signature ; d'ici D3, le workflow `.github/workflows/release.yml` échoue à l'étape « Publier » (clé de signature introuvable) et ne publie rien.
 `WALLY_UPDATE_URL` (faux serveur des e2e) ne vaut qu'hors paquet et en loopback http ; packagée, elle est ignorée, tout comme `WALLY_USER_DATA` et `ELECTRON_RENDERER_URL`.
+**Signature (ed25519, détachée)** : chaque release contient `Wally-<v>-arm64.zip` et `Wally-<v>-arm64.zip.sig`. L'updater
+télécharge le `.sig` (même contrôle d'origine que le zip, plafond 1 Ko) puis vérifie le zip avec `crypto.verify` et la clé
+publique `PUBLIC_KEY` (`src/main/updater.ts`) **avant** `ditto` : `.sig` absent, illisible ou invalide = mise à jour refusée.
+La clé privée vit seulement dans `~/.config/wally/release-ed25519.pem` (droits 600, jamais dans le dépôt ni sur GitHub ;
+`*.pem` est gitignoré). Création : `node scripts/gen-release-key.mjs` (refuse d'écraser, n'affiche que la clé publique à coller
+dans `PUBLIC_KEY`). `npm run release` (script `scripts/release.sh`) signe avec `scripts/sign-release.mjs`, revérifie avec
+`PUBLIC_KEY` puis publie zip + `.sig` ; changer de clé = publier une version signée par l'ancienne qui embarque la nouvelle
+`PUBLIC_KEY`, sinon les installations existantes refusent tout. **Le workflow GitHub Actions actuel ne peut pas signer** : sans clé,
+`release.sh` s'arrête avant le build et rien n'est publié. La tâche D3 du plan « Durcissement sécurité » le transforme en brouillon ; la
+signature et la publication se font alors en local.
+
 **Numérotation** : la v1 est livrée ; chaque ajout de la phase « v2 » incrémente `1.x.y` (nouvelle fonction → `1.(x+1).0`, correctif → `1.x.(y+1)`). On passe à `2.0.0` seulement quand toutes les tâches de la v2 sont faites.
 
 ## Fichiers de suivi

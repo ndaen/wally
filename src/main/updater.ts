@@ -2,8 +2,9 @@
  * Service de mise à jour : détection (GitHub Releases), téléchargement, extraction contrôlée, puis
  * script détaché qui remplace l'app une fois Wally quittée. `fetch`, `run` et `spawn` injectés.
  */
+import { createPublicKey, verify } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -43,6 +44,15 @@ type DownloadFetch = (
 /** Plafonds : la réponse de l'API et le zip viennent du réseau, jamais d'une taille de confiance. */
 export const MAX_RELEASE_JSON_BYTES = 1_000_000
 export const MAX_ZIP_BYTES = 500_000_000
+
+/** La signature ed25519 de 64 octets tient en 90 caractères base64 : 1 Ko est déjà large. */
+export const MAX_SIG_BYTES = 1024
+
+/**
+ * Clé publique qui authentifie les releases (SPKI DER, base64). La clé privée n'est jamais dans le
+ * dépôt : `scripts/gen-release-key.mjs` la crée, `scripts/release.sh` signe le zip avec.
+ */
+export const PUBLIC_KEY = 'MCowBQYDK2VwAyEAEcvXFW+g0VsMMvLb9OcHvri1E0sC/0pUoQQCJRZPWwI='
 
 export const BUNDLE_ID = 'com.ndaen.wally'
 export const INSTALL_PATH = '/Applications/Wally.app'
@@ -88,6 +98,8 @@ export interface InstallDeps {
   isPackaged: boolean
   appBundlePath: string
   pid: number
+  /** Surcharge de la clé publique de signature (tests) ; défaut `PUBLIC_KEY`. */
+  publicKey?: string
   fetch: DownloadFetch
   /** `signal` : abandon quand l'app quitte (tue `ditto`/`plutil`). */
   run: (file: string, args: string[], signal: AbortSignal) => Promise<RunResult>
@@ -179,6 +191,29 @@ function str(value: unknown): string | null {
   return typeof value === 'string' && value ? value : null
 }
 
+/** URL de l'asset `.sig` du zip, s'il figure dans la release. */
+function sigAssetUrl(assets: unknown[], sigName: string): string | null {
+  for (const asset of assets) {
+    if (!asset || typeof asset !== 'object') continue
+    if (str((asset as Record<string, unknown>).name) === sigName)
+      return str((asset as Record<string, unknown>).browser_download_url)
+  }
+  return null
+}
+
+/** Signature ed25519 (64 octets) du contenu, en base64 ; faux si le format ou la signature est mauvais. */
+export function verifySignature(data: Buffer, sigText: string, publicKey: string): boolean {
+  const text = sigText.trim()
+  if (!/^[A-Za-z0-9+/]{85}[AQgw]==$/.test(text)) return false
+  try {
+    const key = createPublicKey({ key: Buffer.from(publicKey, 'base64'), format: 'der', type: 'spki' })
+    if (key.asymmetricKeyType !== 'ed25519') return false
+    return verify(null, data, key, Buffer.from(text, 'base64'))
+  } catch {
+    return false
+  }
+}
+
 /** Extrait la mise à jour d'une réponse `releases/latest` ; `null` si absente ou inexploitable. */
 export function pickUpdate(payload: unknown, currentVersion: string): AvailableUpdate | null {
   if (!payload || typeof payload !== 'object') return null
@@ -192,11 +227,13 @@ export function pickUpdate(payload: unknown, currentVersion: string): AvailableU
     const name = str((asset as Record<string, unknown>).name)
     const assetUrl = str((asset as Record<string, unknown>).browser_download_url)
     if (name?.endsWith('.zip') && assetUrl) {
+      const sigUrl = sigAssetUrl(assets, `${name}.sig`)
       return {
         status: 'available',
         version: parseVersion(tag)?.join('.') ?? '',
         assetUrl,
         assetName: name,
+        ...(sigUrl ? { sigUrl } : {}),
         notes: str(release.body) ?? '',
       }
     }
@@ -305,16 +342,19 @@ export class Updater {
     const cur = this.current
     const i = this.deps.install
     if (!i || cur.status !== 'available') return cur
-    const { version, assetUrl } = cur
+    const { version, assetUrl, sigUrl } = cur
     if (!this.canInstall) return this.fail(version, 'Wally doit être installée dans /Applications.')
     if (!isTrustedAssetUrl(assetUrl, this.override))
       return this.fail(version, 'Adresse de téléchargement refusée.')
+    if (!sigUrl || !isTrustedAssetUrl(sigUrl, this.override))
+      return this.fail(version, 'Signature de la mise à jour absente : installation refusée.')
     this.setState({ status: 'downloading', version, progress: 0 })
     const dir = join(i.updatesDir, version)
     try {
       await rm(dir, { recursive: true, force: true })
       await mkdir(dir, { recursive: true })
       const zip = join(dir, 'Wally.zip')
+      const sigText = await this.fetchSignature(i, sigUrl)
       const res = await i.fetch(assetUrl, { signal: this.abort.signal })
       if (!res.ok || !res.body) {
         void res.body?.cancel().catch(() => {})
@@ -340,6 +380,9 @@ export class Updater {
       await pipeline(body, createWriteStream(`${zip}.part`), { signal: this.abort.signal })
       if (total && got !== total) throw new Error('fichier incomplet')
       await rename(`${zip}.part`, zip)
+      // Authentification avant toute extraction : un zip non signé par nous ne touche pas `ditto`.
+      if (!verifySignature(await readFile(zip), sigText, i.publicKey ?? PUBLIC_KEY))
+        throw new Error('Signature de la mise à jour invalide : installation refusée.')
       const out = join(dir, 'app')
       await mkdir(out)
       const ditto = await i.run('/usr/bin/ditto', ['-x', '-k', zip, out], this.abort.signal)
@@ -367,6 +410,29 @@ export class Updater {
       return this.fail(version, e instanceof Error ? e.message : String(e))
     }
     return this.current
+  }
+
+  /** Télécharge le `.sig` (même contrôle d'origine que le zip, plafond minuscule). */
+  private async fetchSignature(i: InstallDeps, url: string): Promise<string> {
+    const bad = (why: string) =>
+      new Error(`Signature de la mise à jour illisible (${why}) : installation refusée.`)
+    const res = await i.fetch(url, { signal: this.abort.signal })
+    if (!res.ok || !res.body) {
+      void res.body?.cancel().catch(() => {})
+      throw bad(`HTTP ${res.status}`)
+    }
+    if (!isTrustedFinalUrl(res.url, 'asset', this.override)) {
+      void res.body.cancel().catch(() => {})
+      throw bad('redirigée hors de GitHub')
+    }
+    if (Number(res.headers.get('content-length')) > MAX_SIG_BYTES) {
+      void res.body.cancel().catch(() => {})
+      throw bad('trop volumineuse')
+    }
+    return readCapped(res.body, MAX_SIG_BYTES).catch((e: unknown) => {
+      const message = e instanceof Error ? e.message : String(e)
+      throw bad(message.includes('volumineuse') ? 'trop volumineuse' : message)
+    })
   }
 
   /** Quitter l'app : coupe un téléchargement en cours (le dossier partiel est retiré au prochain lancement). */

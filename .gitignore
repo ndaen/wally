@@ -20,3 +20,8 @@ dist/
 test-results/
 playwright-report/
 .playwright-mcp/
+
+# Clés privées de signature : ne jamais les versionner
+*.pem
+*.key
+release-ed25519*
