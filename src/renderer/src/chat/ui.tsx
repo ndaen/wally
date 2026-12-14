@@ -194,6 +194,7 @@ export function ShowAllButton({
     <button
       type="button"
       onClick={onClick}
+      aria-expanded={open}
       className="mt-1 rounded px-1 py-0.5 text-[11.5px] text-ink-muted hover:bg-hover hover:text-ink"
     >
       {open ? 'Réduire' : `Tout afficher · ${hidden} ${unit}${hidden > 1 ? 's' : ''} de plus`}

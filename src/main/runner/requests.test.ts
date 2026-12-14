@@ -45,8 +45,16 @@ describe('textes des demandes', () => {
     expect(t('Read', { file_path: '/Users/test/.zshrc' })).toBe('Claude veut lire ~/.zshrc')
     expect(t('Bash', { command: 'rm -rf build' })).toBe('Claude veut exécuter une commande')
     expect(t('WebFetch', { url: 'https://example.com/doc' })).toBe(
-      'Claude veut ouvrir une page de example.com',
+      'Claude veut ouvrir une page de example.com (/doc)',
     )
+    expect(t('WebFetch', { url: 'https://example.com/a/b' })).toBe(
+      'Claude veut ouvrir une page de example.com (/a/b)',
+    )
+    expect(t('Grep', { pattern: 'TODO', path: '/Users/test/projet/src' })).toBe(
+      'Claude veut chercher « TODO » dans src',
+    )
+    expect(t('Grep', { pattern: 'x'.repeat(200) })).toBe(`Claude veut chercher « ${'x'.repeat(80)}… »`)
+    expect(t('Glob', { pattern: '**/*.ts' })).toBe('Claude veut chercher « **/*.ts »')
     expect(t('WebSearch', { query: 'vitest' })).toBe('Claude veut chercher sur le web : « vitest »')
     expect(t('mcp__arc__open_url', {})).toBe('Claude veut utiliser open_url (arc)')
     expect(permissionTitle(call('Inconnu', {}, { displayName: 'Outil X' }), ctx)).toBe(
@@ -74,6 +82,70 @@ describe('textes des demandes', () => {
       'Bash(npm test:*) dans ce projet et les modifications de fichiers pour cette session',
     )
     expect(alwaysLabel([], ctx)).toBeUndefined()
+  })
+
+  it('libellé de « Toujours » : une suggestion non décrite le refuse', () => {
+    const deny: PermissionUpdate = {
+      type: 'addRules',
+      rules: [{ toolName: 'Bash' }],
+      behavior: 'deny',
+      destination: 'userSettings',
+    }
+    const replace: PermissionUpdate = {
+      type: 'replaceRules',
+      rules: [{ toolName: 'Bash' }],
+      behavior: 'allow',
+      destination: 'userSettings',
+    }
+    const removeDirs: PermissionUpdate = {
+      type: 'removeDirectories',
+      directories: ['/Users/test/autre'],
+      destination: 'userSettings',
+    }
+    const mode: PermissionUpdate = { type: 'setMode', mode: 'acceptEdits', destination: 'session' }
+    const removeRules: PermissionUpdate = {
+      type: 'removeRules',
+      rules: [{ toolName: 'Bash' }],
+      behavior: 'allow',
+      destination: 'userSettings',
+    }
+    const ask: PermissionUpdate = {
+      type: 'addRules',
+      rules: [{ toolName: 'Bash' }],
+      behavior: 'ask',
+      destination: 'userSettings',
+    }
+    const noRules: PermissionUpdate = {
+      type: 'addRules',
+      rules: [],
+      behavior: 'allow',
+      destination: 'userSettings',
+    }
+    const noDirs: PermissionUpdate = { type: 'addDirectories', directories: [], destination: 'userSettings' }
+    const unknownType = { type: 'inconnu', destination: 'session' } as unknown as PermissionUpdate
+    const unknownDest = {
+      type: 'addRules',
+      rules: [{ toolName: 'Bash' }],
+      behavior: 'allow',
+      destination: 'policySettings',
+    } as unknown as PermissionUpdate
+    for (const s of [
+      deny,
+      replace,
+      removeDirs,
+      removeRules,
+      ask,
+      noRules,
+      noDirs,
+      unknownType,
+      unknownDest,
+    ]) {
+      expect(alwaysLabel([s], ctx)).toBeUndefined()
+      expect(alwaysLabel([mode, s], ctx)).toBeUndefined()
+      expect(buildRequest(call('Bash', {}, { suggestions: [mode, s] }), ctx)).toMatchObject({
+        canAlwaysAllow: false,
+      })
+    }
   })
 })
 

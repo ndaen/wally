@@ -198,6 +198,18 @@ const SCENARIOS: Scenario[] = [
     run: () => waiting([D.PERM_BASH]),
   },
   {
+    id: 'perm-bash-long',
+    group: 'Demandes',
+    label: 'Permission Bash (40 lignes)',
+    run: () => waiting([D.PERM_BASH_LONG]),
+  },
+  {
+    id: 'perm-bash-oneliner',
+    group: 'Demandes',
+    label: 'Permission Bash (une ligne de 3000 caractères)',
+    run: () => waiting([D.PERM_BASH_ONELINER]),
+  },
+  {
     id: 'perm-edit',
     group: 'Demandes',
     label: 'Edit hors projet (Refuser)',

@@ -178,6 +178,39 @@ export const PERM_BASH: PendingRequest = {
   defaultToNo: false,
 }
 
+export const PERM_BASH_LONG: PendingRequest = {
+  kind: 'permission',
+  id: 'toolu_bash_long',
+  createdAt: t0,
+  toolName: 'Bash',
+  title: 'Claude veut lancer une commande',
+  input: {
+    command: Array.from({ length: 40 }, (_, i) =>
+      i === 29 ? 'echo LIGNE_30_DISTINCTE' : `echo étape ${i + 1}`,
+    ).join('\n'),
+    description: 'Lance les tests du middleware puis vérifie les types',
+  },
+  canAlwaysAllow: true,
+  alwaysLabel:
+    'Bash(npm test:*), Bash(npx tsc:*), Bash(npm run build:*) et l’accès à ~/un/dossier/assez/long/pour/passer/sur/deux/lignes dans ce projet',
+  defaultToNo: false,
+}
+
+export const PERM_BASH_ONELINER: PendingRequest = {
+  kind: 'permission',
+  id: 'toolu_bash_oneliner',
+  createdAt: t0,
+  toolName: 'Bash',
+  title: 'Claude veut lancer une commande',
+  input: {
+    command: `echo ${'a'.repeat(3000)} QUEUE_DISTINCTE`,
+    description: 'Lance les tests du middleware puis vérifie les types',
+  },
+  canAlwaysAllow: true,
+  alwaysLabel: 'Bash(npm test:*) dans ce projet',
+  defaultToNo: false,
+}
+
 export const PERM_EDIT_OUTSIDE: PendingRequest = {
   kind: 'permission',
   id: 'toolu_edit_2',

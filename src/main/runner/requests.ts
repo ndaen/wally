@@ -71,6 +71,9 @@ export function displayPath(path: string, cwd: string, homeDir: string): string 
   return path
 }
 
+/** Borne un texte venu de l'agent dans un titre. */
+const clip = (text: string, max = 80): string => (text.length > max ? `${text.slice(0, max)}…` : text)
+
 const MCP_RE = /^mcp__(.+?)__(.+)$/
 
 /** La phrase de la demande, construite par nous : le SDK n'en donne pas en headless. */
@@ -92,17 +95,24 @@ export function permissionTitle(call: PermissionCall, ctx: RequestContext): stri
     case 'Read':
       return shown ? `Claude veut lire ${shown}` : 'Claude veut lire un fichier'
     case 'Glob':
-    case 'Grep':
-      return shown ? `Claude veut chercher dans ${shown}` : 'Claude veut chercher dans les fichiers'
+    case 'Grep': {
+      const pattern = str(input.pattern)
+      if (!pattern)
+        return shown ? `Claude veut chercher dans ${shown}` : 'Claude veut chercher dans les fichiers'
+      const what = `« ${clip(pattern)} »`
+      return shown ? `Claude veut chercher ${what} dans ${shown}` : `Claude veut chercher ${what}`
+    }
     case 'WebFetch': {
-      const url = str(input.url)
-      let host: string | undefined
+      let url: URL | undefined
       try {
-        host = url ? new URL(url).hostname : undefined
+        const raw = str(input.url)
+        url = raw ? new URL(raw) : undefined
       } catch {
-        host = undefined
+        url = undefined
       }
-      return host ? `Claude veut ouvrir une page de ${host}` : 'Claude veut ouvrir une page web'
+      if (!url?.hostname) return 'Claude veut ouvrir une page web'
+      const where = url.pathname && url.pathname !== '/' ? ` (${clip(url.pathname)})` : ''
+      return `Claude veut ouvrir une page de ${url.hostname}${where}`
     }
     case 'WebSearch': {
       const q = str(input.query)
@@ -142,20 +152,30 @@ const MODE_LABEL: Record<string, string> = {
   default: 'le mode normal',
 }
 
-/** Ce que « Toujours » autoriserait, en français (ex. « Bash(npm test:*) dans ce projet »). */
+/**
+ * Ce que « Toujours » autoriserait, en français (ex. « Bash(npm test:*) dans ce projet »).
+ * `undefined` si une suggestion n'est pas décrite fidèlement (règle de refus, remplacement,
+ * retrait…) : l'appelant refuse alors « Toujours », on n'applique jamais ce qu'on ne sait pas dire.
+ */
 export function alwaysLabel(
   suggestions: readonly PermissionUpdate[],
   ctx: RequestContext,
 ): string | undefined {
   const parts: string[] = []
   for (const s of suggestions) {
-    const where = DESTINATION[s.destination] ?? ''
-    if (s.type === 'addRules' && s.behavior === 'allow') {
+    const described =
+      (s.type === 'addRules' && s.behavior === 'allow' && s.rules.length > 0) ||
+      s.type === 'setMode' ||
+      (s.type === 'addDirectories' && s.directories.length > 0)
+    if (!described) return undefined
+    if (!Object.hasOwn(DESTINATION, s.destination)) return undefined
+    const where = DESTINATION[s.destination]
+    if (s.type === 'addRules') {
       const rules = s.rules.map((r) => (r.ruleContent ? `${r.toolName}(${r.ruleContent})` : r.toolName))
-      if (rules.length > 0) parts.push(`${rules.join(', ')} ${where}`)
+      parts.push(`${rules.join(', ')} ${where}`)
     } else if (s.type === 'setMode') {
       parts.push(`${MODE_LABEL[s.mode] ?? `le mode ${s.mode}`} ${where}`)
-    } else if (s.type === 'addDirectories' && s.directories.length > 0) {
+    } else if (s.type === 'addDirectories') {
       const dirs = s.directories.map((d) => displayPath(d, ctx.cwd, ctx.homeDir))
       parts.push(`l’accès à ${dirs.join(', ')} ${where}`)
     }
@@ -204,8 +224,12 @@ export function buildRequest(call: PermissionCall, ctx: RequestContext): Pending
     }
   }
   const suggestions = call.suggestions ?? []
-  const canAlwaysAllow = suggestions.length > 0 && call.suppressAlwaysAllowRule !== true
-  const label = canAlwaysAllow ? alwaysLabel(suggestions, ctx) : undefined
+  const label =
+    suggestions.length > 0 && call.suppressAlwaysAllowRule !== true
+      ? alwaysLabel(suggestions, ctx)
+      : undefined
+  // Pas de libellé fidèle = pas de « Toujours » : on n'applique pas ce qu'on ne sait pas décrire.
+  const canAlwaysAllow = label !== undefined
   return {
     ...base,
     kind: 'permission',

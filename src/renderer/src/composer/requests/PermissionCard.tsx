@@ -7,7 +7,7 @@ import { plural } from '../../chat/lib/format'
 import { shortenPath } from '../../chat/lib/paths'
 import { parseEdits, str } from '../../chat/lib/tools'
 import { DiffView, NumberedCode } from '../../chat/tools/cards'
-import { FileLink } from '../../chat/ui'
+import { FileLink, ShowAllButton } from '../../chat/ui'
 import { useCardKeys } from '../hooks'
 import { ActionButton, CardInput } from '../parts'
 import { type RequestPosition, RequestShell } from './shell'
@@ -29,8 +29,8 @@ export function isOutsideProject(request: PermissionRequest): boolean {
 
 /**
  * Demande de permission (27) : ce que Claude veut faire, aperçu de l'entrée de l'outil, Autoriser /
- * Toujours autoriser / Refuser avec une consigne. `defaultToNo` : le focus va sur Refuser, et
- * aucune touche seule n'accepte.
+ * Toujours autoriser / Refuser avec une consigne. `defaultToNo` ou commande Bash longue (repliée par
+ * `foldCommand`) : le focus va sur Refuser, et aucune touche seule n'accepte.
  */
 export function PermissionCard({
   request,
@@ -44,7 +44,12 @@ export function PermissionCard({
   const card = useRef<HTMLElement>(null)
   const [message, setMessage] = useState('')
   const [sent, setSent] = useState(false)
-  const careful = request.defaultToNo
+  // Une commande Bash longue est repliée ; replié ou non, elle n'a jamais le focus sur Autoriser ni
+  // les touches 1 et 2 : on ne valide pas à l'aveugle ce qu'on n'a pas lu en entier.
+  const [expanded, setExpanded] = useState(false)
+  const command = request.toolName === 'Bash' ? (str(request.input.command) ?? '') : ''
+  const fold = useMemo(() => foldCommand(command), [command])
+  const careful = request.defaultToNo || fold !== null
   const always = request.canAlwaysAllow
 
   const answer = (decision: 'allow' | 'allow-always' | 'deny') => {
@@ -108,7 +113,7 @@ export function PermissionCard({
               </ActionButton>
             )}
             {always && request.alwaysLabel && (
-              <span className="min-w-0 truncate text-[11.5px] text-ink-faint" title={request.alwaysLabel}>
+              <span className="min-w-0 text-[11.5px] text-ink-faint [overflow-wrap:anywhere]">
                 {request.alwaysLabel}
               </span>
             )}
@@ -142,7 +147,13 @@ export function PermissionCard({
       }
     >
       {description && <p className="text-[12px] text-ink-muted [overflow-wrap:anywhere]">{description}</p>}
-      <PermissionPreview toolName={request.toolName} input={request.input} />
+      <PermissionPreview
+        toolName={request.toolName}
+        input={request.input}
+        fold={fold}
+        expanded={expanded}
+        onToggle={() => setExpanded((v) => !v)}
+      />
       {outside ? (
         <OutsideWarning
           path={repeats(request.blockedPath) ? undefined : request.blockedPath}
@@ -187,10 +198,42 @@ function OutsideWarning({ path, reason }: { path?: string | undefined; reason?: 
 
 // ─── Aperçu de l'entrée de l'outil ──────────────────────────────────────────
 
-function PermissionPreview({ toolName, input }: { toolName: string; input: Record<string, unknown> }) {
+/** Lignes et caractères de commande visibles tant que l'aperçu est replié. */
+const COMMAND_PREVIEW_LINES = 8
+const COMMAND_PREVIEW_CHARS = 500
+
+/** Aperçu replié d'une commande longue (lignes ou caractères), `null` si elle tient en entier. */
+export function foldCommand(
+  command: string,
+): { preview: string; hidden: number; unit: 'ligne' | 'caractère' } | null {
+  const lines = splitLines(command)
+  const head = lines.slice(0, COMMAND_PREVIEW_LINES).join('\n')
+  if (lines.length <= COMMAND_PREVIEW_LINES && head.length <= COMMAND_PREVIEW_CHARS) return null
+  const cut = head.slice(0, COMMAND_PREVIEW_CHARS)
+  const preview = head.length > COMMAND_PREVIEW_CHARS ? `${cut}…` : head
+  // Lignes réellement montrées : la coupe aux caractères peut en retirer parmi les 8 premières.
+  const shown = splitLines(cut).length
+  return lines.length > shown
+    ? { preview, hidden: lines.length - shown, unit: 'ligne' }
+    : { preview, hidden: command.length - cut.length, unit: 'caractère' }
+}
+
+function PermissionPreview({
+  toolName,
+  input,
+  fold,
+  expanded,
+  onToggle,
+}: {
+  toolName: string
+  input: Record<string, unknown>
+  fold: ReturnType<typeof foldCommand>
+  expanded: boolean
+  onToggle: () => void
+}) {
   switch (toolName) {
     case 'Bash':
-      return <CommandPreview input={input} />
+      return <CommandPreview input={input} fold={fold} expanded={expanded} onToggle={onToggle} />
     case 'Edit':
     case 'MultiEdit':
       return <EditPreview input={input} />
@@ -201,18 +244,30 @@ function PermissionPreview({ toolName, input }: { toolName: string; input: Recor
   }
 }
 
-function CommandPreview({ input }: { input: Record<string, unknown> }) {
-  const command = str(input.command) ?? ''
+function CommandPreview({
+  input,
+  fold,
+  expanded,
+  onToggle,
+}: {
+  input: Record<string, unknown>
+  fold: ReturnType<typeof foldCommand>
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const full = str(input.command) ?? ''
+  const command = fold && !expanded ? fold.preview : full
   const description = str(input.description)
   return (
     <div className="space-y-1.5">
       {description && <p className="text-[12px] text-ink-body">{description}</p>}
       <div className="flex gap-2 rounded-md border border-line bg-card px-3 py-2">
         <span className="font-mono text-[12px] leading-[1.7] text-ink-faint select-none">$</span>
-        <pre className="selectable max-h-48 min-w-0 flex-1 overflow-y-auto font-mono text-[12px] leading-[1.7] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
+        <pre className="selectable min-w-0 flex-1 font-mono text-[12px] leading-[1.7] whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
           {command}
         </pre>
       </div>
+      {fold && <ShowAllButton open={expanded} hidden={fold.hidden} unit={fold.unit} onClick={onToggle} />}
       {input.run_in_background === true && (
         <p className="text-[11.5px] text-ink-faint">Lancée en arrière-plan.</p>
       )}
