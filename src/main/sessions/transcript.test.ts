@@ -17,6 +17,7 @@ import {
   parseUsage,
   type SubagentTranscript,
   safePersistedPath,
+  stripBlocks,
   type TranscriptEntry,
 } from './transcript'
 
@@ -835,5 +836,63 @@ describe('chemin de sortie déportée', () => {
   })
   it('parsePersistedOutput applique le confinement', () => {
     expect(parsePersistedOutput(persisted('/etc/passwd'))).toEqual({ preview: 'x' })
+  })
+})
+
+describe('stripBlocks', () => {
+  it('retire les blocs fermés, garde une balise non fermée', () => {
+    expect(stripBlocks('a<x>1</x>b<x>2</x>c', 'x')).toBe('abc')
+    expect(stripBlocks('a<x>1</x>b<x>sans fin', 'x')).toBe('ab<x>sans fin')
+    expect(stripBlocks('<x><x>1</x>2</x>', 'x')).toBe('2</x>')
+    expect(stripBlocks('rien', 'x')).toBe('rien')
+  })
+
+  it('reste linéaire sur 80 000 balises non fermées', () => {
+    const text = '<system-reminder>a'.repeat(80_000)
+    const t0 = performance.now()
+    expect(stripBlocks(text, 'system-reminder')).toBe(text)
+    expect(performance.now() - t0).toBeLessThan(200)
+  })
+})
+
+describe('images d’URL', () => {
+  it('garde les URL http(s), écarte file: et javascript:', () => {
+    const t = buildTranscript([
+      assistant([toolUse('r1', 'Read')]),
+      user([
+        toolResult('r1', [
+          { type: 'image', source: { type: 'url', url: 'https://e.test/a.png' } },
+          { type: 'image', source: { type: 'url', url: 'file:///etc/passwd' } },
+          { type: 'image', source: { type: 'url', url: 'javascript:alert(1)' } },
+        ]),
+      ]),
+    ])
+    const [r1] = turnOf(t.items[0]).blocks.map(toolOf)
+    expect(r1?.result?.images).toEqual([{ mediaType: 'image/png', dataUrl: 'https://e.test/a.png' }])
+  })
+})
+
+describe('cleanAgentResultText : fin agentId', () => {
+  it('retire agentId et usage, comme avant', () => {
+    expect(cleanAgentResultText('rapport\nagentId: a1\n<usage>\nx\n</usage>\n')).toBe('rapport')
+    expect(cleanAgentResultText('rapport\nagentId: a1  \n')).toBe('rapport')
+    expect(cleanAgentResultText('rapport sans fin')).toBe('rapport sans fin')
+    expect(cleanAgentResultText('a\nagentId: a1\n<usage>sans fermeture')).toBe(
+      'a\nagentId: a1\n<usage>sans fermeture',
+    )
+  })
+
+  it('reste linéaire sur 40 000 <usage> non fermés', () => {
+    const text = 'agentId: x\n<usage>'.repeat(40_000)
+    const t0 = performance.now()
+    cleanAgentResultText(text)
+    expect(performance.now() - t0).toBeLessThan(200)
+  })
+
+  it('`agentId: ` répété sur une seule ligne reste linéaire', () => {
+    const t = `${'agentId: '.repeat(110_000)}\nx`
+    const start = performance.now()
+    expect(cleanAgentResultText(t)).toBe(t.trim())
+    expect(performance.now() - start).toBeLessThan(200)
   })
 })

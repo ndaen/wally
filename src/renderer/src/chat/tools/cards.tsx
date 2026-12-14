@@ -112,10 +112,13 @@ export function NumberedCode({
   lines,
   stateKey,
   preview,
+  wrap = false,
 }: {
   lines: NumberedLine[]
   stateKey: string
   preview: number
+  /** Retour à la ligne des lignes longues (aperçu de permission : rien ne doit rester hors de vue). */
+  wrap?: boolean
 }) {
   const [all, toggle] = useExpanded(`all:${stateKey}`)
   const foldable = lines.length > preview + 2
@@ -124,7 +127,7 @@ export function NumberedCode({
   return (
     <div className="py-2">
       <pre className="overflow-x-auto font-mono text-[12px] leading-[1.8] text-ink-code">
-        <div className="w-max min-w-full">
+        <div className={wrap ? 'min-w-0' : 'w-max min-w-full'}>
           {shown.map((line) => (
             <div key={line.n} className="flex px-3">
               <span
@@ -133,7 +136,11 @@ export function NumberedCode({
               >
                 {line.n}
               </span>
-              <span className="whitespace-pre">{line.text || ' '}</span>
+              <span
+                className={wrap ? 'min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre'}
+              >
+                {line.text || ' '}
+              </span>
             </div>
           ))}
         </div>
@@ -187,10 +194,13 @@ export function DiffView({
   hunks,
   stateKey,
   maxRows = 24,
+  wrap = false,
 }: {
   hunks: DiffLine[][]
   stateKey: string
   maxRows?: number
+  /** Retour à la ligne des lignes longues (aperçu de permission). */
+  wrap?: boolean
 }) {
   const [all, toggle] = useExpanded(`all:${stateKey}`)
   const folded = useMemo(() => hunks.map((hunk) => foldContext(hunk, 3)), [hunks])
@@ -210,7 +220,7 @@ export function DiffView({
   return (
     <div className="py-2">
       <pre className="overflow-x-auto font-mono text-[12px] leading-[1.8]">
-        <div className="w-max min-w-full">
+        <div className={wrap ? 'min-w-0' : 'w-max min-w-full'}>
           {rows.map(({ key, line }) =>
             line === 'separator' ? (
               <div key={key} className="my-1 border-t border-dashed border-line" />
@@ -219,7 +229,14 @@ export function DiffView({
                 ⋯ {plural(line.count, 'ligne inchangée', 'lignes inchangées')}
               </div>
             ) : (
-              <div key={key} className={cx('px-3 whitespace-pre', DIFF_ROW[line.kind])}>
+              <div
+                key={key}
+                className={cx(
+                  'px-3',
+                  wrap ? 'whitespace-pre-wrap [overflow-wrap:anywhere]' : 'whitespace-pre',
+                  DIFF_ROW[line.kind],
+                )}
+              >
                 <span className="select-none">{DIFF_SIGN[line.kind]} </span>
                 {line.text || ' '}
               </div>

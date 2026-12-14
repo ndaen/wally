@@ -85,3 +85,81 @@ describe('PermissionCard : commande longue', () => {
     expect(autoriser).toContain('data-autofocus')
   })
 })
+
+const bidi = String.fromCodePoint(0x202e)
+const isolate = String.fromCodePoint(0x2066)
+const zeroWidth = String.fromCodePoint(0x200b)
+const bell = String.fromCodePoint(7)
+
+describe('PermissionCard : caractères trompeurs', () => {
+  it('rend visibles bidi et contrôles dans commande, description, titre et libellé', () => {
+    const html = renderToStaticMarkup(
+      createElement(PermissionCard, {
+        request: {
+          ...request(`echo ${bidi}evil${bell}`),
+          title: `T${isolate}itre`,
+          input: { command: `echo ${bidi}evil${bell}`, description: `d${zeroWidth}esc` },
+          alwaysLabel: `Bash(x${bidi})`,
+        },
+        position: { index: 0, total: 1 },
+        onAnswer: () => {},
+      }),
+    )
+    expect(html).toContain('echo ⟦U+202E⟧evil⟦U+0007⟧')
+    expect(html).toContain('T⟦U+2066⟧itre')
+    expect(html).toContain('d⟦U+200B⟧esc')
+    expect(html).toContain('Bash(x⟦U+202E⟧)')
+    for (const c of [bidi, isolate, zeroWidth, bell]) expect(html.includes(c)).toBe(false)
+  })
+
+  it('le repli compte sur la chaîne transformée', () => {
+    const html = render(bidi.repeat(100))
+    expect(html).toContain('Tout afficher')
+    expect(html.includes(bidi)).toBe(false)
+  })
+
+  it("l'aperçu Edit passe à la ligne au lieu de masquer les lignes longues", () => {
+    const html = renderToStaticMarkup(
+      createElement(PermissionCard, {
+        request: {
+          ...request(''),
+          toolName: 'Edit',
+          input: { file_path: '/tmp/a.txt', old_string: 'a', new_string: `${'w'.repeat(500)}QUEUE` },
+        },
+        position: { index: 0, total: 1 },
+        onAnswer: () => {},
+      }),
+    )
+    expect(html).toContain('whitespace-pre-wrap')
+    expect(html).not.toContain('w-max')
+    expect(html).toContain('QUEUE')
+  })
+
+  it('borne la description du modèle à 300 caractères', () => {
+    const html = renderToStaticMarkup(
+      createElement(PermissionCard, {
+        request: { ...request('ls'), input: { command: 'ls', description: `${'z'.repeat(400)}FIN` } },
+        position: { index: 0, total: 1 },
+        onAnswer: () => {},
+      }),
+    )
+    expect(html).toContain(`${'z'.repeat(300)}…`)
+    expect(html).not.toContain('FIN')
+  })
+
+  it("l'aperçu Write passe à la ligne au lieu de masquer les lignes longues", () => {
+    const html = renderToStaticMarkup(
+      createElement(PermissionCard, {
+        request: {
+          ...request(''),
+          toolName: 'Write',
+          input: { file_path: '/tmp/a.txt', content: `${'w'.repeat(500)}QUEUE` },
+        },
+        position: { index: 0, total: 1 },
+        onAnswer: () => {},
+      }),
+    )
+    expect(html).toContain('whitespace-pre-wrap')
+    expect(html).toContain('QUEUE')
+  })
+})

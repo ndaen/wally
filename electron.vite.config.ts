@@ -19,5 +19,14 @@ export default defineConfig({
   renderer: {
     resolve: { alias },
     plugins: [react(), tailwindcss()],
+    build: {
+      // `mermaid-frame.html` : l'iframe sans réseau où Mermaid fait sa mise en page.
+      rollupOptions: {
+        input: {
+          index: resolve('src/renderer/index.html'),
+          'mermaid-frame': resolve('src/renderer/mermaid-frame.html'),
+        },
+      },
+    },
   },
 })

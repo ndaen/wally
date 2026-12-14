@@ -1,7 +1,8 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { ChatImage, isAutoLoadedImage, Markdown } from './Markdown'
+import { isAutoLoadedImage } from '../lib/format'
+import { ChatImage, Markdown } from './Markdown'
 
 describe('images du chat', () => {
   it('ne charge que wally-file: et data: d’office', () => {
@@ -28,5 +29,22 @@ describe('images du chat', () => {
     expect(
       renderToStaticMarkup(createElement(ChatImage, { src: 'data:image/png;base64,AA', alt: 'b' })),
     ).toContain('<img')
+  })
+})
+
+describe('ImageStrip', () => {
+  it('une image distante du transcript attend un clic, une image locale se charge', async () => {
+    const { ImageStrip } = await import('../ui')
+    const html = renderToStaticMarkup(
+      createElement(ImageStrip, {
+        images: [
+          { mediaType: 'image/png', dataUrl: 'https://evil.test/x?d=SECRET' },
+          { mediaType: 'image/png', dataUrl: 'data:image/png;base64,AA' },
+        ],
+      }),
+    )
+    expect(html).not.toContain('src="https://evil.test')
+    expect(html).toContain('charger')
+    expect(html).toContain('src="data:image/png;base64,AA"')
   })
 })

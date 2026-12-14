@@ -74,3 +74,17 @@ describe('lignes', () => {
     expect(firstLine('\n  \n  Bonjour  \nsuite')).toBe('Bonjour')
   })
 })
+
+describe('cleanToolText : system-reminder', () => {
+  it('retire les blocs fermés, garde une balise non fermée', () => {
+    expect(cleanToolText('a<system-reminder>x</system-reminder>b  \n')).toBe('ab')
+    expect(cleanToolText('a<system-reminder>sans fin')).toBe('a<system-reminder>sans fin')
+  })
+
+  it('reste linéaire sur 80 000 balises non fermées', () => {
+    const text = '<system-reminder>a'.repeat(80_000)
+    const t0 = performance.now()
+    cleanToolText(text)
+    expect(performance.now() - t0).toBeLessThan(200)
+  })
+})

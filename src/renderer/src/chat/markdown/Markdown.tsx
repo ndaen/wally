@@ -3,6 +3,7 @@ import { Check, Image as ImageIcon } from 'lucide-react'
 import { createContext, memo, type ReactNode, useContext, useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { isAutoLoadedImage } from '../lib/format'
 import { detectPath } from '../lib/paths'
 import { remarkFilePaths } from '../lib/remarkFilePaths'
 import { remarkFrenchSpacing } from '../lib/typography'
@@ -48,9 +49,6 @@ function MarkdownImage({ src, alt, title, width, height, align }: Record<string,
   }
   return <ChatImage src={src} alt={text} />
 }
-
-/** Seules les images locales (`wally-file:`) et incorporées (`data:`) se chargent d'elles-mêmes. */
-export const isAutoLoadedImage = (src: string): boolean => /^(wally-file|data):/i.test(src)
 
 /**
  * Image du chat. Une image distante est choisie par le texte de Claude (donc potentiellement par un

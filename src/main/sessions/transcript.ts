@@ -121,8 +121,23 @@ export function tagContent(text: string, tag: string): string | undefined {
   return end < 0 ? text.slice(from) : text.slice(from, end)
 }
 
-const stripBlocks = (text: string, tag: string): string =>
-  text.replace(new RegExp(`<${tag}>[\\s\\S]*?</${tag}>`, 'g'), '')
+/** Retire les `<tag>…</tag>` ; une balise ouvrante sans fermeture reste telle quelle. Linéaire (pas de regex). */
+export function stripBlocks(text: string, tag: string): string {
+  const open = `<${tag}>`
+  const close = `</${tag}>`
+  let out = ''
+  let from = 0
+  for (;;) {
+    const start = text.indexOf(open, from)
+    if (start < 0) break
+    const end = text.indexOf(close, start + open.length)
+    // Sans fermeture, plus aucune ne viendra : le reste est gardé.
+    if (end < 0) break
+    out += text.slice(from, start)
+    from = end + close.length
+  }
+  return from === 0 ? text : out + text.slice(from)
+}
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: les séquences ANSI commencent par ESC.
 const ANSI_RE = /\u001b\[[0-?]*[ -/]*[@-~]/g
@@ -142,7 +157,9 @@ function toImageRef(block: Rec): ImageRef | undefined {
   const mediaType = asString(source.media_type) ?? 'image/png'
   if (source.type === 'base64' && typeof source.data === 'string')
     return { mediaType, dataUrl: `data:${mediaType};base64,${source.data}` }
-  if (source.type === 'url' && typeof source.url === 'string') return { mediaType, dataUrl: source.url }
+  // Seules les URL http(s) sont gardées (le renderer ne les charge qu'au clic) ; ni `file:` ni `javascript:`.
+  if (source.type === 'url' && typeof source.url === 'string' && /^https?:\/\//i.test(source.url))
+    return { mediaType, dataUrl: source.url }
   return undefined
 }
 
@@ -227,7 +244,27 @@ export function parseTaskNotification(text: string): TaskNotification | undefine
 /** Texte que `cleanAgentResultText` met à la place du résultat « Async agent launched… ». */
 const AGENT_LAUNCHED_TEXT = 'Agent lancé en arrière-plan.'
 
-const AGENT_TRAILER_RE = /\n?agentId: [^\n]*(?:\n<usage>[\s\S]*?<\/usage>)?\s*$/
+/**
+ * Retire la fin `agentId: …` (+ `<usage>…</usage>`) d'un résultat d'agent. Équivaut à
+ * `/\n?agentId: [^\n]*(?:\n<usage>[\s\S]*?<\/usage>)?\s*$/` mais reste linéaire.
+ */
+function stripAgentTrailer(text: string): string {
+  const body = text.trimEnd()
+  const marker = 'agentId: '
+  // Le verdict ne dépend que de la fin de la ligne : après un échec, on reprend après elle (un
+  // `agentId: ` répété sur une seule ligne ne relance pas la recherche du `\n`).
+  for (let at = body.indexOf(marker); at >= 0; ) {
+    const lineEnd = body.indexOf('\n', at)
+    const trailer =
+      lineEnd < 0 ||
+      (body.startsWith('\n<usage>', lineEnd) &&
+        body.endsWith('</usage>') &&
+        lineEnd + '\n<usage>'.length <= body.length - '</usage>'.length)
+    if (trailer) return text.slice(0, at > 0 && text[at - 1] === '\n' ? at - 1 : at)
+    at = body.indexOf(marker, lineEnd + 1)
+  }
+  return text
+}
 
 /**
  * Résultat lisible d'un outil Agent/Task : le rapport final du sous-agent, sans l'enveloppe
@@ -239,16 +276,14 @@ export function cleanAgentResultText(text: string): string {
   const marker = 'The report follows:\n'
   const at = text.indexOf(marker)
   if (at >= 0) {
-    const report = text
-      .slice(at + marker.length)
-      .replace(AGENT_TRAILER_RE, '')
+    const report = stripAgentTrailer(text.slice(at + marker.length))
       .split('\n')
       .map((line) => (line.startsWith('  ') ? line.slice(2) : line))
       .join('\n')
       .trim()
     return report || text
   }
-  return text.replace(AGENT_TRAILER_RE, '').trim() || text
+  return stripAgentTrailer(text).trim() || text
 }
 
 const INTERRUPT_RE = /^\[Request interrupted by user( for tool use)?\]/

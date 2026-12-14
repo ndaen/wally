@@ -8,6 +8,7 @@ import { shortenPath } from '../../chat/lib/paths'
 import { parseEdits, str } from '../../chat/lib/tools'
 import { DiffView, NumberedCode } from '../../chat/tools/cards'
 import { FileLink, ShowAllButton } from '../../chat/ui'
+import { visibleControls } from '../../lib/visibleControls'
 import { useCardKeys } from '../hooks'
 import { ActionButton, CardInput } from '../parts'
 import { type RequestPosition, RequestShell } from './shell'
@@ -47,10 +48,11 @@ export function PermissionCard({
   // Une commande Bash longue est repliée ; replié ou non, elle n'a jamais le focus sur Autoriser ni
   // les touches 1 et 2 : on ne valide pas à l'aveugle ce qu'on n'a pas lu en entier.
   const [expanded, setExpanded] = useState(false)
-  const command = request.toolName === 'Bash' ? (str(request.input.command) ?? '') : ''
+  const command = request.toolName === 'Bash' ? visibleControls(str(request.input.command) ?? '') : ''
   const fold = useMemo(() => foldCommand(command), [command])
   const careful = request.defaultToNo || fold !== null
   const always = request.canAlwaysAllow
+  const alwaysLabel = request.alwaysLabel ? visibleControls(request.alwaysLabel) : undefined
 
   const answer = (decision: 'allow' | 'allow-always' | 'deny') => {
     if (sent) return
@@ -77,7 +79,7 @@ export function PermissionCard({
     text !== undefined && target !== undefined && (text === target || text === shortenPath(target, cwd))
   const description =
     request.description && request.description !== request.title && !repeats(request.description)
-      ? request.description
+      ? clip(visibleControls(request.description), DESCRIPTION_MAX)
       : null
   const Icon = outside ? ShieldExclamationPoint : ShieldQuestionMark
 
@@ -87,7 +89,7 @@ export function PermissionCard({
       label="Demande de permission"
       icon={<Icon size={15} strokeWidth={1.75} aria-hidden />}
       tone={outside ? 'warn' : 'normal'}
-      title={request.title}
+      title={visibleControls(request.title)}
       agentId={request.agentId}
       position={position}
       footer={
@@ -105,16 +107,16 @@ export function PermissionCard({
             {always && (
               <ActionButton
                 shortcut={careful ? undefined : '2'}
-                title={request.alwaysLabel ? `Toujours autoriser : ${request.alwaysLabel}` : undefined}
+                title={alwaysLabel ? `Toujours autoriser : ${alwaysLabel}` : undefined}
                 disabled={sent}
                 onClick={() => answer('allow-always')}
               >
                 Toujours autoriser
               </ActionButton>
             )}
-            {always && request.alwaysLabel && (
+            {always && alwaysLabel && (
               <span className="min-w-0 text-[11.5px] text-ink-faint [overflow-wrap:anywhere]">
-                {request.alwaysLabel}
+                {alwaysLabel}
               </span>
             )}
           </div>
@@ -161,7 +163,9 @@ export function PermissionCard({
         />
       ) : (
         request.decisionReason && (
-          <p className="text-[11.5px] text-ink-faint">Raison : {reasonText(request.decisionReason)}</p>
+          <p className="text-[11.5px] text-ink-faint">
+            Raison : {visibleControls(reasonText(request.decisionReason))}
+          </p>
         )
       )}
     </RequestShell>
@@ -185,18 +189,26 @@ function OutsideWarning({ path, reason }: { path?: string | undefined; reason?: 
             <>
               {' · '}
               <FileLink path={path} variant="quiet">
-                {shortenPath(path, cwd)}
+                {visibleControls(shortenPath(path, cwd))}
               </FileLink>
             </>
           )}
         </p>
-        {reason && <p className="text-ink-muted">{reasonText(reason)}</p>}
+        {reason && <p className="text-ink-muted">{visibleControls(reasonText(reason))}</p>}
       </div>
     </div>
   )
 }
 
 // ─── Aperçu de l'entrée de l'outil ──────────────────────────────────────────
+
+/** Longueur maximale de la `description` du modèle, affichée au-dessus de la commande. */
+const DESCRIPTION_MAX = 300
+
+const clip = (text: string, max: number): string => {
+  const chars = Array.from(text)
+  return chars.length > max ? `${chars.slice(0, max).join('')}…` : text
+}
 
 /** Lignes et caractères de commande visibles tant que l'aperçu est replié. */
 const COMMAND_PREVIEW_LINES = 8
@@ -255,9 +267,10 @@ function CommandPreview({
   expanded: boolean
   onToggle: () => void
 }) {
-  const full = str(input.command) ?? ''
+  const full = visibleControls(str(input.command) ?? '')
   const command = fold && !expanded ? fold.preview : full
-  const description = str(input.description)
+  const raw = str(input.description)
+  const description = raw ? clip(visibleControls(raw), DESCRIPTION_MAX) : undefined
   return (
     <div className="space-y-1.5">
       {description && <p className="text-[12px] text-ink-body">{description}</p>}
@@ -290,7 +303,7 @@ function FileBox({
       {path && (
         <div className="flex min-w-0 items-center gap-2 border-b border-line px-3 py-1.5 text-[11.5px]">
           <FileLink path={path} variant="quiet" className="min-w-0 truncate">
-            {shortenPath(path, cwd)}
+            {visibleControls(shortenPath(path, cwd))}
           </FileLink>
           {meta && <span className="ml-auto shrink-0 text-ink-faint">{meta}</span>}
         </div>
@@ -301,7 +314,15 @@ function FileBox({
 }
 
 function EditPreview({ input }: { input: Record<string, unknown> }) {
-  const edits = useMemo(() => parseEdits(input), [input])
+  const edits = useMemo(
+    () =>
+      parseEdits(input).map((e) => ({
+        ...e,
+        oldString: visibleControls(e.oldString),
+        newString: visibleControls(e.newString),
+      })),
+    [input],
+  )
   const hunks = useMemo(() => edits.map((e) => diffLines(e.oldString, e.newString)), [edits])
   if (hunks.length === 0) return <GenericPreview input={input} />
   return (
@@ -309,18 +330,21 @@ function EditPreview({ input }: { input: Record<string, unknown> }) {
       path={str(input.file_path)}
       meta={edits.length > 1 ? plural(edits.length, 'modification') : undefined}
     >
-      <DiffView hunks={hunks} stateKey={`permission:${str(input.file_path)}`} maxRows={16} />
+      <DiffView hunks={hunks} stateKey={`permission:${str(input.file_path)}`} maxRows={16} wrap />
     </FileBox>
   )
 }
 
 function WritePreview({ input }: { input: Record<string, unknown> }) {
   const content = str(input.content)
-  const lines = useMemo(() => splitLines(content ?? '').map((text, i) => ({ n: i + 1, text })), [content])
+  const lines = useMemo(
+    () => splitLines(visibleControls(content ?? '')).map((text, i) => ({ n: i + 1, text })),
+    [content],
+  )
   if (content === undefined) return <GenericPreview input={input} />
   return (
     <FileBox path={str(input.file_path)} meta={plural(lines.length, 'ligne')}>
-      <NumberedCode lines={lines} stateKey={`permission:${str(input.file_path)}`} preview={10} />
+      <NumberedCode lines={lines} stateKey={`permission:${str(input.file_path)}`} preview={10} wrap />
     </FileBox>
   )
 }
@@ -328,7 +352,10 @@ function WritePreview({ input }: { input: Record<string, unknown> }) {
 /** Tout autre outil : le fichier visé s'il y en a un, puis l'entrée en JSON. */
 function GenericPreview({ input }: { input: Record<string, unknown> }) {
   const path = str(input.file_path) ?? str(input.notebook_path)
-  const json = useMemo(() => (Object.keys(input).length > 0 ? JSON.stringify(input, null, 2) : ''), [input])
+  const json = useMemo(
+    () => (Object.keys(input).length > 0 ? visibleControls(JSON.stringify(input, null, 2)) : ''),
+    [input],
+  )
   if (!json) return null
   return (
     <FileBox path={path}>

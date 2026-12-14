@@ -10,6 +10,7 @@
  */
 import { createReadStream, existsSync } from 'node:fs'
 import { runRipgrep } from '../ripgrep'
+import { stripBlocks } from './transcript'
 
 export interface SearchTarget {
   sessionId: string
@@ -79,7 +80,7 @@ export function readableText(raw: unknown): string {
   if (text.includes('<local-command-stdout>') || text.includes('<bash-stdout>')) return ''
   const bash = inner(text, 'bash-input')
   if (bash !== undefined) return bash
-  return text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
+  return stripBlocks(text, 'system-reminder')
 }
 
 /** Extrait lisible autour de `text[index…index+length]`, coupé aux mots, sur une ligne. */

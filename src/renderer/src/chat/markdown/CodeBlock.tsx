@@ -58,7 +58,11 @@ export const MermaidBlock = memo(function MermaidBlock({ source }: { source: str
   const result = useMermaid(source)
   const { contentResized } = useChatActions()
   const [showCode, setShowCode] = useState(false)
-  const svg = result && 'svg' in result ? result.svg : null
+  // Image que le navigateur n'a pas pu décoder : on retombe sur la source, jamais d'image cassée.
+  // (liée à l'image : un diagramme qui change pendant le streaming repart d'un état sain).
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null)
+  const broken = result !== null && 'src' in result && result.src === brokenSrc
+  const diagram = result && 'src' in result && !broken ? result : null
 
   // Le diagramme remplace la source : la hauteur change, la liste recolle au bas si elle y était.
   useEffect(() => {
@@ -70,8 +74,10 @@ export const MermaidBlock = memo(function MermaidBlock({ source }: { source: str
       <div className={HEADER}>
         <span className={LABEL}>mermaid</span>
         {!result && <span className="text-[11px] text-ink-faint">rendu…</span>}
-        {result && 'error' in result && <span className="text-[11px] text-del">diagramme invalide</span>}
-        {svg && (
+        {((result && 'error' in result) || broken) && (
+          <span className="text-[11px] text-del">diagramme invalide</span>
+        )}
+        {diagram && (
           <button
             type="button"
             onClick={() => setShowCode((v) => !v)}
@@ -80,14 +86,23 @@ export const MermaidBlock = memo(function MermaidBlock({ source }: { source: str
             {showCode ? 'Diagramme' : 'Code'}
           </button>
         )}
-        <CopyButton getText={() => source} className={cx(!svg && 'ml-auto')} />
+        <CopyButton getText={() => source} className={cx(!diagram && 'ml-auto')} />
       </div>
-      {svg && !showCode ? (
-        <div
-          className="flex justify-center overflow-x-auto px-4 py-5 [&_svg]:h-auto [&_svg]:max-w-full"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG produit par Mermaid en securityLevel « strict » (assaini par DOMPurify)
-          dangerouslySetInnerHTML={{ __html: svg }}
-        />
+      {diagram && !showCode ? (
+        <div className="flex justify-center overflow-x-auto px-4 py-5">
+          <img
+            src={diagram.src}
+            alt="Diagramme Mermaid"
+            width={diagram.width}
+            height={diagram.height}
+            onLoad={diagram.width ? undefined : contentResized}
+            onError={() => {
+              setBrokenSrc(result && 'src' in result ? result.src : null)
+              contentResized()
+            }}
+            className="h-auto max-w-full"
+          />
+        </div>
       ) : (
         <pre className={CODE}>{source}</pre>
       )}

@@ -1,8 +1,8 @@
 import type { ImageRef } from '@shared/model'
-import { Ban, Check, ChevronRight, CircleDashed, Copy, Square, X } from 'lucide-react'
+import { Ban, Check, ChevronRight, CircleDashed, Copy, Image as ImageIcon, Square, X } from 'lucide-react'
 import { type MouseEvent, memo, type ReactNode, useContext, useEffect, useMemo, useState } from 'react'
 import { FileMenuContext, useChatActions, useExpanded } from './context'
-import { headLines } from './lib/format'
+import { headLines, isAutoLoadedImage } from './lib/format'
 import { linkify } from './lib/paths'
 import type { ToolState } from './lib/tools'
 
@@ -278,9 +278,27 @@ export function OutputBlock({
 export function ImageStrip({ images, className }: { images: ImageRef[]; className?: string }) {
   const { contentResized } = useChatActions()
   const [zoomed, setZoomed] = useState<number | null>(null)
+  // Une image distante (URL http(s) d'un transcript) ne se charge qu'au clic, comme `ChatImage`.
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(new Set())
   return (
     <div className={cx('flex flex-wrap gap-2', className)}>
       {images.map((image, index) => {
+        if (!isAutoLoadedImage(image.dataUrl) && !loaded.has(image.dataUrl)) {
+          return (
+            <button
+              // biome-ignore lint/suspicious/noArrayIndexKey: images figées d'un message, la position est leur identité
+              key={index}
+              type="button"
+              title={image.dataUrl}
+              onClick={() => setLoaded((s) => new Set(s).add(image.dataUrl))}
+              className="inline-flex max-w-full items-center gap-2 rounded-md border border-line bg-card px-2.5 py-1.5 text-left text-[13px] text-ink-soft hover:border-line-strong hover:text-ink"
+            >
+              <ImageIcon size={14} className="shrink-0" aria-hidden />
+              <span className="min-w-0 truncate">Image distante</span>
+              <span className="shrink-0 text-ink-faint">· charger</span>
+            </button>
+          )
+        }
         const big = zoomed === index
         return (
           <button

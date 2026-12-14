@@ -68,10 +68,26 @@ export function stripAnsi(text: string): string {
  * CLI, sans les balises `<tool_use_error>`, sans codes ANSI, sans blancs de fin.
  */
 export function cleanToolText(text: string): string {
-  return stripAnsi(text)
-    .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
+  return stripReminders(stripAnsi(text))
     .replace(/<\/?tool_use_error>/g, '')
-    .replace(/\s+$/, '')
+    .trimEnd()
+}
+
+/** Retire les `<system-reminder>…</system-reminder>` ; une balise non fermée reste. Linéaire. */
+export function stripReminders(text: string): string {
+  const open = '<system-reminder>'
+  const close = '</system-reminder>'
+  let out = ''
+  let from = 0
+  for (;;) {
+    const start = text.indexOf(open, from)
+    if (start < 0) break
+    const end = text.indexOf(close, start + open.length)
+    if (end < 0) break
+    out += text.slice(from, start)
+    from = end + close.length
+  }
+  return from === 0 ? text : out + text.slice(from)
 }
 
 /** Les `max` premières lignes d'un texte, et le nombre de lignes au total. */
@@ -102,3 +118,6 @@ export function firstLine(text: string): string {
   }
   return ''
 }
+
+/** Seules les images locales (`wally-file:`) et incorporées (`data:`) se chargent d'elles-mêmes. */
+export const isAutoLoadedImage = (src: string): boolean => /^(wally-file|data):/i.test(src)

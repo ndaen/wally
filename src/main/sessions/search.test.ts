@@ -55,6 +55,13 @@ describe('texte lisible d’une ligne brute', () => {
     expect(readableText(userLine('Q <system-reminder>caché</system-reminder>'))).toBe('Q ')
   })
 
+  it('reste linéaire sur 80 000 <system-reminder> non fermés', () => {
+    const line = userLine('<system-reminder>a'.repeat(80_000))
+    const t0 = performance.now()
+    readableText(line)
+    expect(performance.now() - t0).toBeLessThan(200)
+  })
+
   it('rien de lisible : méta, résultats et appels d’outils, notifications, synthétique, autres types', () => {
     expect(readableText(userLine('skill', { isMeta: true }))).toBe('')
     expect(readableText(userLine('résumé', { isCompactSummary: true }))).toBe('')
