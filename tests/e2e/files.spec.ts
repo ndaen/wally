@@ -223,3 +223,53 @@ test('fichiers : arborescence, onglets, aperçu rapide, changements Git et suivi
   await expect(tabs.getByRole('tab', { name: /mini\.js/ })).toHaveAttribute('aria-selected', 'true')
   await expect(tabs.getByRole('tab', { name: 'Chat' })).toBeVisible()
 })
+
+test('commandes : copier et « ! » depuis un Markdown ouvert, sans rien exécuter', async () => {
+  writeFileSync(
+    join(project, 'commandes.md'),
+    '# Commandes\n\nLancer : `npm run dev`\n\n```bash\n$ npm install\n$ npm test\n```\n',
+  )
+  const win = await app.firstWindow()
+  await win.setViewportSize({ width: 1440, height: 900 })
+  await win.getByRole('navigation', { name: 'Liste des sessions' }).getByText(FIXTURE_TITLES.agents).click()
+  const tree = win
+    .getByRole('complementary', { name: 'Fichiers' })
+    .getByRole('tree', { name: 'Arborescence du projet' })
+  await tree.getByRole('treeitem', { name: /commandes\.md/ }).click({ timeout: 10000 })
+  const main = win.getByRole('main', { name: 'Conversation' })
+  const command = main.locator('code', { hasText: 'npm run dev' })
+  await expect(command).toBeVisible()
+
+  // Copier : le presse-papier reçoit la commande.
+  await command.hover()
+  await main.getByRole('button', { name: 'Copier la commande' }).click()
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('npm run dev')
+
+  // « ! » depuis le fichier : retour sur le chat, la barre contient `!npm run dev`, rien n'est exécuté (aucune commande en cours).
+  const bar = win.getByRole('combobox', { name: 'Message pour Claude' })
+  await command.hover()
+  await main.getByRole('button', { name: /Pré-remplir la barre/ }).click()
+  await expect(bar).toHaveValue('!npm run dev')
+  await expect(bar).toBeFocused()
+
+  // Un brouillon n'est jamais écrasé (on revient sur le fichier : le « ! » ramène sur le chat).
+  await bar.fill('mon brouillon')
+  await win
+    .getByRole('tablist', { name: 'Onglets' })
+    .getByRole('tab', { name: /commandes\.md/ })
+    .click()
+  await command.hover()
+  await main.getByRole('button', { name: /Pré-remplir la barre/ }).click()
+  await expect(bar).toHaveValue('mon brouillon')
+  await expect(win.getByText(/contient déjà un brouillon/)).toBeVisible()
+
+  // Bloc multi-ligne : pas de « ! » (le seul « ! » du fichier est celui du code en ligne).
+  await win
+    .getByRole('tablist', { name: 'Onglets' })
+    .getByRole('tab', { name: /commandes\.md/ })
+    .click()
+  await expect(main.locator('pre')).toBeVisible()
+  await expect(main.getByRole('button', { name: /Pré-remplir la barre/ })).toHaveCount(1)
+  mkdirSync(SCREENSHOTS, { recursive: true })
+  await win.screenshot({ path: `${SCREENSHOTS}/b3-e2e-commandes.png` })
+})

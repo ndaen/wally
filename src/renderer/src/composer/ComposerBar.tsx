@@ -269,7 +269,8 @@ export function ComposerBar({
         return
       }
       replaceTextRef.current(next, next.length)
-      inputRef.current?.focus()
+      // Après le rendu : sur un fichier ouvert, la barre vient de redevenir visible.
+      requestAnimationFrame(() => inputRef.current?.focus())
     })
   }, [locked, textRef, inputRef, replaceTextRef])
 

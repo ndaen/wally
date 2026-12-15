@@ -24,7 +24,16 @@ export function onShellPrefill(next: Listener): () => void {
   }
 }
 
+const observers = new Set<() => void>()
+
+/** Prévenu à chaque demande (la fenêtre repasse sur le chat si un fichier est ouvert : la barre y est cachée). */
+export function onShellPrefillRequested(observer: () => void): () => void {
+  observers.add(observer)
+  return () => observers.delete(observer)
+}
+
 export function requestShellPrefill(command: string): void {
+  for (const observer of observers) observer()
   listener?.(command)
 }
 

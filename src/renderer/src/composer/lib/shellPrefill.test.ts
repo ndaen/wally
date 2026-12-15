@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
-import { hasShellTarget, onShellPrefill, prefillText, requestShellPrefill } from './shellPrefill'
+import {
+  hasShellTarget,
+  onShellPrefill,
+  onShellPrefillRequested,
+  prefillText,
+  requestShellPrefill,
+} from './shellPrefill'
 
 describe('bus de pré-remplissage', () => {
   it('livre la commande à l’abonné, puis plus rien après désabonnement', () => {
@@ -22,6 +28,15 @@ describe('bus de pré-remplissage', () => {
     requestShellPrefill('ls -la')
     expect(fn2).toHaveBeenCalled()
     off2()
+  })
+  it('un observateur est prévenu à chaque demande, jusqu’à son désabonnement', () => {
+    const seen = vi.fn()
+    const off = onShellPrefillRequested(seen)
+    requestShellPrefill('ls')
+    expect(seen).toHaveBeenCalledTimes(1)
+    off()
+    requestShellPrefill('ls')
+    expect(seen).toHaveBeenCalledTimes(1)
   })
   it('prefillText refuse d’écraser un brouillon', () => {
     expect(prefillText('', 'npm test ')).toBe('!npm test')

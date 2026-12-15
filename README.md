@@ -26,7 +26,8 @@ with the terminal at any time: both write to the same session file.
   in the terminal, waiting for you, done). Rename, archive, search titles and full content.
 - **Readable conversations** — Markdown (GFM, code, Mermaid), collapsible thinking, tool cards for
   Read / Edit (with diffs) / Write / Bash / Grep / Todo / Web, grouped tool runs, compaction on one line.
-  Long sessions stay smooth (virtualized).
+  Long sessions stay smooth (virtualized). Commands (inline code or shell blocks) get hover buttons: copy,
+  or `!` to prefill the prompt bar with `!command` (never run for you).
 - **Files, read-only** — the project tree, fuzzy file search (⌘P), IDE-like tabs, syntax-highlighted
   viewer with search, rendered Markdown, images and PDFs, quick look (space), Git changes and diffs.
   Paths in the chat open the file at the right line.

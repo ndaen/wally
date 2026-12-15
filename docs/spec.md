@@ -59,6 +59,7 @@ Les numéros renvoient à `cloudcli-inventaire.md`. C'est la proposition de Clau
 
 ### Chat
 - Streaming (20). Markdown riche : tableaux, code coloré, bouton copier, Mermaid (21).
+- **Commandes** (ajout 1.5.2) : au survol d'une commande (code en ligne ou bloc shell), « copier » et « ! » (pré-remplit la barre en `!commande`, sans exécuter ; jamais d'écrasement d'un brouillon).
 - Raisonnement repliable (23).
 - Cartes d'outils lisibles : Read avec extrait, Edit/Write avec diff, Bash avec sortie, Grep, Todo, Web (24), regroupées quand elles se suivent (26).
 - **Tout chemin de fichier ou URL est cliquable** (52) : un fichier s'ouvre dans un onglet, une URL dans le navigateur.

@@ -12,10 +12,11 @@ import {
   Sparkles,
   SquareTerminal,
 } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { ChatTranscript } from '../chat/ChatTranscript'
 import type { OpenFileOptions } from '../chat/context'
 import type { SettingsControls } from '../composer/lib/settings'
+import { onShellPrefillRequested } from '../composer/lib/shellPrefill'
 import { modelLabel, resumeCommand, tildify } from '../lib/format'
 import type { TabsAction, TabsState } from '../state/tabs'
 import { ToolbarButton } from '../viewer/FileViewer'
@@ -79,6 +80,11 @@ export function ChatPane({
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const model = useMemo(() => modelLabel(lastModel(conversation)), [conversation])
   const chatActive = tabs.active === null
+  // Un « ! » cliqué dans un fichier ouvert : la barre de prompt n'est visible que sur le chat.
+  useEffect(
+    () => (chatActive ? undefined : onShellPrefillRequested(() => onTabs({ type: 'activate', path: null }))),
+    [chatActive, onTabs],
+  )
 
   return (
     <main aria-label="Conversation" className="flex min-w-0 flex-1 flex-col">
