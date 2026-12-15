@@ -32,6 +32,23 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 
 ## En cours
 
+### Plan — Boutons « copier » et « ! » sur les commandes, version 1.5.2 (demande de Noah, 16 déc. 2026)
+
+**Objectif** : livrer en **1.5.2** (correctif de confort, pas de nouvelle fonction du plan v2) : une commande affichée (code en ligne de type `npm run dev` ou bloc shell, dans le chat comme dans un `.md` ouvert en onglet) porte au survol deux boutons : copier dans le presse-papier, et pré-remplir la barre de prompt en `!commande` (jamais d'exécution directe).
+
+**Décisions de Noah** : périmètre = **commandes seulement** (pas les noms de fichiers ni les identifiants) ; « ! » = **pré-remplir** la barre, sans exécuter ; boutons **au survol** (et au focus clavier).
+
+**Contexte** : `src/renderer/src/chat/markdown/Markdown.tsx` (`code:` du Markdown, ~l.215, `INLINE_CODE` ; `Pre` → `CodeBlock`) sert le chat ET `viewer/MarkdownPreview.tsx`. `CodeBlock.tsx` a déjà un `CopyButton` (`chat/ui.tsx`). Barre de prompt : `composer/ComposerBar.tsx` (`shellInput`, brouillon `text`, `onQueueRestored(draftKey, …)` dans `composer/lib/queueRestore.ts` = modèle de bus d'événements) ; une seule `ComposerBar` est montée (`key={draftKey}` dans `PromptArea.tsx`), donc un bus module sans clé suffit, y compris depuis le viewer. Sandboxes : `npm run sandbox`. LESSONS : pas d'`innerHTML`, `navigator.clipboard` déjà employé.
+
+**Tâches** :
+- [ ] **B1. Détection + bus (logique pure)** : `src/renderer/src/chat/lib/commandLike.ts` (`isCommand(text)` : une ligne, premier mot dans une liste d'exécutables courants `npm npx pnpm yarn node git brew cd ls cat curl gh docker make python pip claude…` ou chemin `./…`, jamais un chemin de fichier ni une URL seule ; `shellCommandOf(codeBlock, lang)` : langs `bash sh zsh shell console`, retire un `$ ` de tête) et `composer/lib/shellPrefill.ts` (bus : `requestShellPrefill(cmd)`, `onShellPrefill(listener)`, `hasShellTarget()` via `useSyncExternalStore`). `ComposerBar` s'abonne : si la saisie est vide, met `!commande`, focus, curseur en fin ; sinon notice « La barre contient déjà un brouillon » sans rien écraser ; verrouillée → pas d'abonné, donc pas de bouton « ! ». Vérif : tests unitaires (détection : positifs/négatifs, `$ `, multi-ligne refusé pour « ! ») + bus.
+- [ ] **B2. Boutons dans le rendu** : composant `CommandActions` (copier + « ! », visibles au survol/focus, `aria-label`, retour « Copié ») ; branché sur le code en ligne reconnu par `isCommand` (`Markdown.tsx`) et sur `CodeBlock` shell (copier existe déjà ; ajouter « ! » si une seule ligne). Copier pour une commande multi-ligne, « ! » seulement mono-ligne. Marche tel quel dans `MarkdownPreview`. Vérif : tests de rendu (`Markdown.test.ts`), bac à sable `viewer-sandbox` (tableau comme la capture de Noah) + capture dans `.claude/screenshots/playwright/`.
+- [ ] **B3. e2e + doc** : spec Playwright `_electron` (survol du code en ligne dans un `.md` ouvert, clic « ! » → la barre contient `!npm run dev`, rien d'exécuté ; clic copier) ; ligne dans le README / `docs/spec.md` §fonctions ; pas de bump ici (voir V). Vérif : typecheck, lint, `npm test`, `npm run test:e2e`.
+
+- [ ] **V. Version 1.5.2** : bump `package.json` et `package-lock.json` → `1.5.2` (embarque aussi le commit `7e876e0` : confirmation native mise à jour et confiance, `author` neutre), commit ; Noah pousse `main`, approuve l'environnement `release`, lance `scripts/publish-draft.sh 1.5.2`.
+
+**Questions ouvertes (tranchées par défaut, à corriger si besoin)** : brouillon non vide = refus avec avis (pas de remplacement) ; la liste d'exécutables est volontairement courte et extensible.
+
 ### Plan v2 — ordre de livraison (validé par Noah, 8 déc. 2026)
 
 **Objectif** : livrer le reste de la v2 de `docs/spec.md` (§ « v2 probable ») dans l'ordre des dépendances, une version par ligne, de 1.6.0 à 2.0.0.
