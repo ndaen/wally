@@ -55,6 +55,7 @@ import {
   withModel,
   withSetting,
 } from './lib/settings'
+import { onShellPrefill, prefillText } from './lib/shellPrefill'
 import { applyCompletion, filterCommands, findTrigger, mentionFor } from './lib/triggers'
 import { cycle, OptionList, type OptionRow, optionId, Picker } from './parts'
 
@@ -254,6 +255,23 @@ export function ComposerBar({
     setText(value)
     setCaret(at)
   }
+
+  const replaceTextRef = useLatest(replaceText)
+
+  // Un bouton « ! » du chat ou du viewer pré-remplit `!commande` (jamais exécutée, jamais d'écrasement).
+  // Verrouillée, la barre ne s'abonne pas : le bouton n'apparaît pas.
+  useEffect(() => {
+    if (locked) return
+    return onShellPrefill((command) => {
+      const next = prefillText(textRef.current, command)
+      if (next === null) {
+        setNotice('La barre contient déjà un brouillon : vide-la d’abord.')
+        return
+      }
+      replaceTextRef.current(next, next.length)
+      inputRef.current?.focus()
+    })
+  }, [locked, textRef, inputRef, replaceTextRef])
 
   const syncCaret = (el: HTMLTextAreaElement) => {
     setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
