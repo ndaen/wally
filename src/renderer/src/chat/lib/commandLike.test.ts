@@ -30,6 +30,9 @@ describe('shellCommandOf', () => {
     expect(shellCommandOf('# install\nnpm i', 'bash')).toBe('# install\nnpm i')
     expect(isCommand(shellCommandOf('# rm -rf x', 'bash') ?? '')).toBe(false)
   })
+  it('retire chaque $ de tête d’un bloc à plusieurs invites', () => {
+    expect(shellCommandOf('$ npm install\n$ npm test', 'sh')).toBe('npm install\nnpm test')
+  })
   it('garde le multi-ligne', () => {
     expect(shellCommandOf('cd a\nnpm i\n', 'sh')).toBe('cd a\nnpm i')
   })

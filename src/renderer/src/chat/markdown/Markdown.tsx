@@ -3,12 +3,14 @@ import { Check, Image as ImageIcon } from 'lucide-react'
 import { createContext, memo, type ReactNode, useContext, useState } from 'react'
 import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
+import { isCommand } from '../lib/commandLike'
 import { isAutoLoadedImage } from '../lib/format'
 import { detectPath } from '../lib/paths'
 import { remarkFilePaths } from '../lib/remarkFilePaths'
 import { remarkFrenchSpacing } from '../lib/typography'
 import { cx, ExternalLink, FileLink } from '../ui'
 import { CodeBlock, MermaidBlock } from './CodeBlock'
+import { InlineCommand } from './CommandActions'
 import { HTML_REHYPE_PLUGINS } from './html'
 
 const REMARK_PLUGINS = [remarkGfm, remarkFrenchSpacing, remarkFilePaths]
@@ -227,6 +229,13 @@ const COMPONENTS: Components = {
         <ExternalLink href={text} className={cx(INLINE_CODE, 'hover:underline')}>
           {text}
         </ExternalLink>
+      )
+    }
+    if (isCommand(text)) {
+      return (
+        <InlineCommand command={text.trim()}>
+          <code className={INLINE_CODE}>{children}</code>
+        </InlineCommand>
       )
     }
     return <code className={INLINE_CODE}>{children}</code>

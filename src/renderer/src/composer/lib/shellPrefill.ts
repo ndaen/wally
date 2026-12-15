@@ -32,11 +32,13 @@ export function hasShellTarget(): boolean {
   return listener !== null
 }
 
+function subscribe(cb: () => void): () => void {
+  watchers.add(cb)
+  return () => watchers.delete(cb)
+}
+
 export function useHasShellTarget(): boolean {
-  return useSyncExternalStore((cb) => {
-    watchers.add(cb)
-    return () => watchers.delete(cb)
-  }, hasShellTarget)
+  return useSyncExternalStore(subscribe, hasShellTarget, () => false)
 }
 
 /** Le texte à mettre dans la barre, ou `null` si elle contient déjà un brouillon (jamais écrasé). */

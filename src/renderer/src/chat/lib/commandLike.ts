@@ -34,6 +34,6 @@ export function isCommand(text: string): boolean {
  */
 export function shellCommandOf(code: string, lang: string | undefined): string | null {
   if (!lang || !SHELL_LANGS.has(lang.toLowerCase())) return null
-  const text = code.trimEnd().replace(/^\s*\$\s+/, '')
+  const text = code.trimEnd().replace(/^[ \t]*\$[ \t]+/gm, '')
   return text.trim() ? text : null
 }

@@ -100,6 +100,15 @@ description: Exemple de document avec en-tête YAML, comme les fichiers d'agents
 
 La visionneuse affiche les fichiers du projet **en lecture seule** : source colorée, aperçu du Markdown, images, PDF et diff Git. Voir la [spec](./spec.md#fichiers), les [leçons](../docs/LESSONS.md) ou le code dans \`src/renderer/src/viewer/FileViewer.tsx:42\`.
 
+| But | Commande |
+|---|---|
+| Dev | \`npm run dev\` |
+| Tests | \`npm test\` |
+
+\`\`\`bash
+$ npm run build
+\`\`\`
+
 ## Ce qui est pris en charge
 
 | Contenu | Mode par défaut | Autres modes |

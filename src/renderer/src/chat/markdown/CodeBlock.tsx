@@ -1,6 +1,8 @@
 import { memo, useEffect, useState } from 'react'
 import { useChatActions } from '../context'
+import { isCommand, shellCommandOf } from '../lib/commandLike'
 import { CopyButton, cx } from '../ui'
+import { CommandPrefillButton } from './CommandActions'
 import { useHighlighted } from './highlight'
 import { useMermaid } from './mermaid'
 
@@ -18,11 +20,15 @@ export const CodeBlock = memo(function CodeBlock({
   lang?: string | undefined
 }) {
   const tokens = useHighlighted(code, lang)
+  const command = shellCommandOf(code, lang)
   return (
     <div className={BLOCK}>
       <div className={HEADER}>
         <span className={LABEL}>{lang || 'texte'}</span>
-        <CopyButton getText={() => code} className="ml-auto" />
+        <span className="ml-auto flex items-center gap-1">
+          {command && isCommand(command) && <CommandPrefillButton command={command} />}
+          <CopyButton getText={() => command ?? code} />
+        </span>
       </div>
       <pre className={CODE}>
         <code>

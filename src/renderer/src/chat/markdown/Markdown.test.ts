@@ -48,3 +48,18 @@ describe('ImageStrip', () => {
     expect(html).toContain('src="data:image/png;base64,AA"')
   })
 })
+
+describe('boutons sur les commandes', () => {
+  const render = (text: string) => renderToStaticMarkup(createElement(Markdown, { text }))
+  it('un code en ligne qui est une commande porte « copier »', () => {
+    const html = render('Lance `npm run dev` ici.')
+    expect(html).toContain('Copier la commande')
+  })
+  it('un identifiant ou un fichier n’en porte pas', () => {
+    expect(render('Voir `useState` et `src/a.ts`.')).not.toContain('Copier la commande')
+  })
+  it('un bloc shell garde son bouton copier', () => {
+    const html = render('```bash\n$ npm test\n```')
+    expect(html).toContain('Copier')
+  })
+})
