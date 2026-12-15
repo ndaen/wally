@@ -47,7 +47,7 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 
   - Note B3 : la barre de prompt est cachée sur un onglet fichier ; `onShellPrefillRequested` (ChatPane) repasse sur le chat, focus après rendu. Reste connu : le « ! » apparaît aussi dans l'aperçu rapide (modale), où il remplit la barre derrière sans focus.
 
-- [ ] **V. Version 1.5.2** : bump `package.json` et `package-lock.json` → `1.5.2` (embarque aussi le commit `7e876e0` : confirmation native mise à jour et confiance, `author` neutre), commit ; Noah pousse `main`, approuve l'environnement `release`, lance `scripts/publish-draft.sh 1.5.2`.
+- [x] **V. Version 1.5.2** : bump `package.json` et `package-lock.json` → `1.5.2` (embarque aussi le commit `7e876e0` : confirmation native mise à jour et confiance, `author` neutre), commit ; Noah pousse `main`, approuve l'environnement `release`, lance `scripts/publish-draft.sh 1.5.2`.
 
 **Questions ouvertes (tranchées par défaut, à corriger si besoin)** : brouillon non vide = refus avec avis (pas de remplacement) ; la liste d'exécutables est volontairement courte et extensible.
 
