@@ -14,8 +14,9 @@ const EXECUTABLES = new Set([
 const SHELL_LANGS = new Set(['bash', 'sh', 'zsh', 'shell', 'console', 'terminal'])
 
 /** Caractères de contrôle et de direction (bidi) invisibles : le texte affiché pourrait mentir (Trojan Source). */
-// biome-ignore lint/suspicious/noControlCharactersInRegex: détecter justement ces caractères
-const HIDDEN = /[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/
+const HIDDEN =
+  // biome-ignore lint/suspicious/noControlCharactersInRegex: détecter justement ces caractères
+  /[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069\u00ad\u2028\u2029\u2060-\u2064\ufeff\u{e0000}-\u{e007f}]/u
 const SCRIPT_EXT = /\.(sh|bash|zsh|command|py|rb|pl|mjs|cjs)$/i
 
 /** Une seule ligne qui commence par un exécutable connu suivi d'un argument, ou par un `./script`. */

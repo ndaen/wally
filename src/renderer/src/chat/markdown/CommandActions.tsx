@@ -1,10 +1,17 @@
 import { Check, Copy } from 'lucide-react'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type MouseEvent, type ReactNode, useEffect, useState } from 'react'
 import { requestShellPrefill, useHasShellTarget } from '../../composer/lib/shellPrefill'
 import { cx } from '../ui'
 
 const BUTTON =
   'flex h-5 min-w-5 items-center justify-center rounded px-1 font-mono text-[11px] text-ink-muted hover:bg-hover hover:text-ink'
+
+/** Un bouton posé dans un lien (`[`npm run dev`](https://…)`) ne doit jamais suivre ce lien. */
+const alone = (e: MouseEvent, action: () => void) => {
+  e.preventDefault()
+  e.stopPropagation()
+  action()
+}
 
 /** Copie la commande dans le presse-papier ; l'icône devient une coche un instant. */
 export function CommandCopyButton({ command }: { command: string }) {
@@ -49,7 +56,7 @@ export function CommandPrefillButton({ command, className }: { command: string; 
       className={cx(BUTTON, className)}
       aria-label="Pré-remplir la barre de prompt avec cette commande"
       title="Pré-remplir la barre (sans exécuter)"
-      onClick={() => requestShellPrefill(command)}
+      onClick={(e) => alone(e, () => requestShellPrefill(command))}
     >
       !
     </button>
