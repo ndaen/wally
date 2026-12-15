@@ -66,7 +66,7 @@ dans `PUBLIC_KEY`). `npm run release` (script `scripts/release.sh`) signe avec `
 ## Fichiers de suivi
 
 - `docs/spec.md` — la spec v1 validée par Noah (30 nov. 2026).
-- `docs/TODO.md` — le plan de travail, items cochables, section Review en fin de tâche.
+- `docs/TODO.md` — le plan de travail en cours, items cochables, section Review en fin de tâche. Les plans terminés sont dans `docs/archive/TODO-termine.md`.
 - `docs/LESSONS.md` — les leçons tirées des corrections. À relire en début de session.
 - `docs/cloudcli-inventaire.md` — l'inventaire de CloudCLI, d'où viennent les numéros de fonctions de la spec.
 - `docs/maquette.png` — la maquette de Noah.
