@@ -6,7 +6,7 @@
   "description": "A Mac app for your Claude Code sessions: the same sessions as the terminal, readable, with files in tabs and live subagents.",
   "license": "MIT",
   "repository": "github:ndaen/wally",
-  "author": "Noah <daennoah@gmail.com>",
+  "author": "Noah (https://github.com/ndaen)",
   "type": "module",
   "main": "out/main/index.js",
   "scripts": {

@@ -516,13 +516,13 @@ export interface InstallFlowDeps {
   updater: Pick<Updater, 'state' | 'check' | 'download' | 'install'>
   /** Nombre de sessions où Claude travaille ou attend une réponse. */
   activeRuns: () => number
-  /** Demande à Noah de confirmer le redémarrage (une session est active). */
+  /** Demande à Noah de confirmer la mise à jour (boîte native ; `activeRuns` sessions seront interrompues). */
   confirm: (activeRuns: number) => Promise<boolean>
   quit: () => void
 }
 
 /**
- * « Mettre à jour » : télécharge si besoin, confirme si Claude travaille, lance le script puis quitte.
+ * « Mettre à jour » : télécharge si besoin, confirme toujours (boîte native), lance le script puis quitte.
  * `true` si l'app est en train de quitter.
  */
 export async function runInstallFlow(deps: InstallFlowDeps): Promise<boolean> {
@@ -532,7 +532,7 @@ export async function runInstallFlow(deps: InstallFlowDeps): Promise<boolean> {
   if (updater.state.status === 'available') await updater.download()
   if (updater.state.status !== 'ready') return false
   const active = deps.activeRuns()
-  if (active > 0 && !(await deps.confirm(active))) return false
+  if (!(await deps.confirm(active))) return false
   if (!(await updater.install())) return false
   deps.quit()
   return true

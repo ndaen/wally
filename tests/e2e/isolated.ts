@@ -47,5 +47,12 @@ export function isolatedEnv(
     if (value === undefined) continue
     if (ALLOWED.test(key) || (real && REAL_ONLY.includes(key))) env[key] = value
   }
-  return { ...env, WALLY_USER_DATA: userData, WALLY_LINKY_CLI: '', WALLY_E2E_HIDDEN: '1', ...extra }
+  return {
+    ...env,
+    WALLY_USER_DATA: userData,
+    WALLY_LINKY_CLI: '',
+    WALLY_E2E_HIDDEN: '1',
+    WALLY_E2E_AUTO_CONFIRM: '1',
+    ...extra,
+  }
 }

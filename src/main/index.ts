@@ -128,24 +128,44 @@ const updater = new Updater({
 })
 let stopUpdateChecks: (() => void) | null = null
 
-/** « Mettre à jour » : confirmation native si Claude travaille encore quelque part. */
+/**
+ * Confirmation native (boîte système) d'une action à fort impact : le renderer ne peut ni la voir ni la
+ * cliquer, donc un contenu qui y exécuterait du script ne peut pas approuver à ta place. Bouton par
+ * défaut : Annuler. Les e2e (`WALLY_E2E_AUTO_CONFIRM=1`, ignoré une fois packagée) l'acceptent d'office.
+ */
+async function confirmNative(
+  message: string,
+  detail: string,
+  accept: string,
+  type: 'warning' | 'question' = 'warning',
+) {
+  if (testEnv.WALLY_E2E_AUTO_CONFIRM === '1') return true
+  const options: Electron.MessageBoxOptions = {
+    type,
+    message,
+    detail,
+    buttons: [accept, 'Annuler'],
+    defaultId: 1,
+    cancelId: 1,
+  }
+  const win = requestingWindow()
+  const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
+  return result.response === 0
+}
+
+/** « Mettre à jour » : confirmation native toujours, avec l'avertissement si Claude travaille encore. */
 function installUpdate(): Promise<boolean> {
   return runInstallFlow({
     updater,
     activeRuns: () => countActiveRuns(runner.getRuns()),
-    confirm: async (count) => {
-      const options: Electron.MessageBoxOptions = {
-        type: 'warning',
-        message: 'Claude travaille encore',
-        detail: `${count > 1 ? `${count} sessions sont` : 'Une session est'} en cours. Redémarrer ${count > 1 ? 'les ' : 'l’'}interrompt ; tu pourras ${count > 1 ? 'les' : 'la'} reprendre ensuite.`,
-        buttons: ['Redémarrer et mettre à jour', 'Annuler'],
-        defaultId: 1,
-        cancelId: 1,
-      }
-      const win = requestingWindow()
-      const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options)
-      return result.response === 0
-    },
+    confirm: (count) =>
+      confirmNative(
+        count > 0 ? 'Claude travaille encore' : 'Redémarrer pour mettre à jour ?',
+        count > 0
+          ? `${count > 1 ? `${count} sessions sont` : 'Une session est'} en cours. Redémarrer ${count > 1 ? 'les ' : 'l’'}interrompt ; tu pourras ${count > 1 ? 'les' : 'la'} reprendre ensuite.`
+          : 'Wally va se fermer, remplacer l’app par la nouvelle version, puis se rouvrir.',
+        'Redémarrer et mettre à jour',
+      ),
     quit: () => app.quit(),
   })
 }
@@ -324,7 +344,19 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   },
   isFolderTrusted: (cwd) => trust.isTrusted(absolutePathArg(cwd)),
   setFolderTrusted: async (cwd, trusted) => {
-    const state = await trust.setTrusted(absolutePathArg(cwd), booleanArg(trusted))
+    const dir = absolutePathArg(cwd)
+    // Approuver un dossier active ses hooks et ses serveurs MCP (code exécuté) : confirmation native.
+    // Retirer la confiance est sans risque : pas de confirmation.
+    if (
+      booleanArg(trusted) &&
+      !(await confirmNative(
+        'Approuver ce dossier ?',
+        `${dir}\n\nSes hooks et ses serveurs MCP pourront s’exécuter sur ton Mac. N’approuve que tes propres projets.`,
+        'Approuver',
+      ))
+    )
+      return trust.isTrusted(dir)
+    const state = await trust.setTrusted(dir, booleanArg(trusted))
     files.folderTrustChanged()
     await runner.folderTrustChanged()
     return state

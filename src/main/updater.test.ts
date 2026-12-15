@@ -678,22 +678,29 @@ describe('runInstallFlow', () => {
   }
   const ready: UpdateState = { status: 'ready', version: '0.2.0', appPath: '/x' }
 
-  it('aucun run actif : pas de confirmation, quitte directement', async () => {
+  it('aucun run actif : confirme quand même (boîte native), puis quitte', async () => {
     const f = flow(ready, 0)
     expect(await f.result).toBe(true)
-    expect(f.calls).toEqual(['install', 'quit'])
+    expect(f.confirm).toHaveBeenCalledWith(0)
+    expect(f.calls).toEqual(['confirm', 'install', 'quit'])
+  })
+
+  it('aucun run actif : refus → rien ne part', async () => {
+    const f = flow(ready, 0, false)
+    expect(await f.result).toBe(false)
+    expect(f.calls).toEqual(['confirm'])
   })
 
   it('available : télécharge d’abord', async () => {
     const f = flow(available, 0)
     expect(await f.result).toBe(true)
-    expect(f.calls).toEqual(['download', 'install', 'quit'])
+    expect(f.calls).toEqual(['download', 'confirm', 'install', 'quit'])
   })
 
   it('après une erreur : redétecte puis télécharge', async () => {
     const f = flow({ status: 'error', version: '0.2.0', message: 'x' }, 0)
     expect(await f.result).toBe(true)
-    expect(f.calls).toEqual(['check', 'download', 'install', 'quit'])
+    expect(f.calls).toEqual(['check', 'download', 'confirm', 'install', 'quit'])
   })
 
   it('run actif : confirmation, refus → rien ne part', async () => {
