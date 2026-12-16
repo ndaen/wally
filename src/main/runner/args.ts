@@ -3,6 +3,7 @@
  * vérifie chaque champ (types, UUID, chemins absolus) et on ne garde que les champs connus.
  */
 import {
+  type AsideRequest,
   type Attachment,
   type Effort,
   type ImageMediaType,
@@ -79,6 +80,14 @@ function attachmentArg(value: unknown): Attachment {
     }
   }
   throw new Error('Pièce jointe invalide.')
+}
+
+export function asideRequestArg(value: unknown): AsideRequest {
+  const o = record(value, 'Question')
+  if (!isSessionId(o.sessionId)) throw new Error('Identifiant de session invalide.')
+  if (typeof o.askId !== 'string' || o.askId.length === 0 || o.askId.length > 200)
+    throw new Error('Identifiant invalide.')
+  return { askId: o.askId, sessionId: o.sessionId, question: text(o.question, 'Question') }
 }
 
 export function sendRequestArg(value: unknown): SendRequest {

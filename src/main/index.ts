@@ -21,7 +21,7 @@ import { findLinky, LinkyService, linkyKeyArg, linkyPublishArg } from './linky'
 import { buildAppMenu } from './menu'
 import { Notifier } from './notify'
 import { handleFileScheme, registerFileSchemePrivileges } from './protocol'
-import { requestAnswerArg, runSettingsArg, sendRequestArg } from './runner/args'
+import { asideRequestArg, requestAnswerArg, runSettingsArg, sendRequestArg } from './runner/args'
 import { RunnerService } from './runner/service'
 import { hasForbiddenLaunchArg, isPermissionAllowed, isTrustedSender } from './security'
 import { isSessionId } from './sessions/paths'
@@ -333,6 +333,8 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   answerRequest: (id, requestId, answer) =>
     runner.answerRequest(sessionIdArg(id), shortIdArg(requestId), requestAnswerArg(answer)),
   removeQueued: (id, queuedId) => runner.removeQueued(sessionIdArg(id), shortIdArg(queuedId)),
+  askAside: (request) => runner.askAside(asideRequestArg(request)),
+  cancelAside: (askId) => runner.cancelAside(shortIdArg(askId)),
   updateRunSettings: (id, settings) => runner.updateRunSettings(sessionIdArg(id), runSettingsArg(settings)),
   getRuns: async () => runner.getRuns(),
   chooseFolder: () => chooseFolder(),

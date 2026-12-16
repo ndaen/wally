@@ -35,6 +35,8 @@ const api: WallyApi = {
   answerRequest: (sessionId, requestId, answer) =>
     ipcRenderer.invoke(INVOKE.answerRequest, sessionId, requestId, answer),
   removeQueued: (sessionId, queuedId) => ipcRenderer.invoke(INVOKE.removeQueued, sessionId, queuedId),
+  askAside: (request) => ipcRenderer.invoke(INVOKE.askAside, request),
+  cancelAside: (askId) => ipcRenderer.invoke(INVOKE.cancelAside, askId),
   updateRunSettings: (sessionId, settings) =>
     ipcRenderer.invoke(INVOKE.updateRunSettings, sessionId, settings),
   getRuns: () => ipcRenderer.invoke(INVOKE.getRuns),

@@ -9,6 +9,8 @@ import { existsSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import type { Conversation, LiveState, SessionsUpdate } from '@shared/model'
 import type {
+  AsideAnswer,
+  AsideRequest,
   ComposerCatalog,
   PermissionModeChoice,
   RequestAnswer,
@@ -17,6 +19,7 @@ import type {
   SendRequest,
 } from '@shared/runner'
 import { runShellCommand, type ShellFn } from '../shell'
+import { askEphemeral, askOnRun, MAX_ASIDE_QUESTION } from './aside'
 import { type CatalogSdk, type InitInfo, probeInit, readDefaults, toCatalog } from './catalog'
 import { buildPrompt, runnerEnv } from './prompt'
 import { Run } from './run'
@@ -77,6 +80,8 @@ export class RunnerService extends EventEmitter<Events> {
   >()
   /** Derniers modèles connus : repli du catalogue si la sonde échoue. */
   private lastModels: InitInfo['models'] = []
+  /** Questions à côté en cours, par `askId` (annulation). */
+  private readonly asides = new Map<string, AbortController>()
 
   constructor(options: RunnerServiceOptions) {
     super()
@@ -314,7 +319,58 @@ export class RunnerService extends EventEmitter<Events> {
 
   /** En quittant l'app : chaque CLI s'arrête proprement (le SDK envoie SIGTERM, jamais SIGKILL de notre part). */
   closeAll(): void {
+    for (const aside of this.asides.values()) aside.abort()
     for (const run of this.runs.values()) run.close()
+  }
+
+  // ─── Questions à côté (/btw) ──────────────────────────────────────────────
+
+  /**
+   * Répond à une question sans rien écrire dans la conversation. Run vivant : dessus ; sinon un CLI jetable.
+   * Refusée sur une session tenue par le terminal ou un autre programme (comme un envoi).
+   */
+  async askAside(request: AsideRequest): Promise<AsideAnswer> {
+    const question = request.question.trim()
+    if (!question) throw new Error('La question est vide.')
+    if (question.length > MAX_ASIDE_QUESTION) throw new Error('La question est trop longue.')
+    const controller = new AbortController()
+    this.asides.get(request.askId)?.abort()
+    this.asides.set(request.askId, controller)
+    try {
+      const run = this.runs.get(request.sessionId)
+      if (run && !run.closing) return await askOnRun(run, question, controller.signal)
+      await run?.done // un processus qui finit de s'arrêter écrit encore : jamais deux CLI en même temps
+      const cwd = await this.options.sessions.sessionCwd(request.sessionId)
+      if (!cwd) throw new Error('Cette session n’existe plus.')
+      if (!(await isDirectory(cwd))) throw new Error(`Le dossier de cette session n’existe plus : ${cwd}`)
+      const holder = (await this.options.sessions.liveState(request.sessionId))?.holder
+      if (holder === 'terminal')
+        throw new Error('Cette session est en cours dans le terminal : pose ta question là-bas.')
+      if (holder === 'other')
+        throw new Error(
+          'Cette session est en cours dans un autre programme : réessaie quand elle sera terminée.',
+        )
+      const sdk = await this.options.loadSdk()
+      return await askEphemeral(
+        sdk.query,
+        {
+          sessionId: request.sessionId,
+          cwd,
+          ...this.cliPath,
+          env: this.env,
+          trusted: await this.trusted(cwd),
+        },
+        question,
+        controller.signal,
+      )
+    } finally {
+      if (this.asides.get(request.askId) === controller) this.asides.delete(request.askId)
+    }
+  }
+
+  /** Ferme le panneau : la question en cours est annulée (sans effet si elle est finie). */
+  async cancelAside(askId: string): Promise<void> {
+    this.asides.get(askId)?.abort()
   }
 
   // ─── Catalogue de la barre de prompt ──────────────────────────────────────

@@ -15,7 +15,15 @@ import type {
 } from './files'
 import type { LinkyInfo, LinkyPage, LinkyPublished, LinkyPublishRequest, LinkyPushed } from './linky'
 import type { Conversation, SearchHit, SessionSummary, SessionsUpdate } from './model'
-import type { ComposerCatalog, RequestAnswer, RunSettings, RunState, SendRequest } from './runner'
+import type {
+  AsideAnswer,
+  AsideRequest,
+  ComposerCatalog,
+  RequestAnswer,
+  RunSettings,
+  RunState,
+  SendRequest,
+} from './runner'
 import type { UpdateState } from './update'
 
 export interface Diagnostic {
@@ -86,6 +94,12 @@ export interface WallyInvokeApi {
   stopAllTasks(sessionId: string): Promise<void>
   answerRequest(sessionId: string, requestId: string, answer: RequestAnswer): Promise<void>
   removeQueued(sessionId: string, queuedId: string): Promise<void>
+  /**
+   * Question à côté (/btw) : réponse d'un bloc, rien n'est écrit dans la conversation. Refusée si la session est
+   * tenue par le terminal ou un autre programme. Annulée (`cancelAside`) : `{ text: null }`.
+   */
+  askAside(request: AsideRequest): Promise<AsideAnswer>
+  cancelAside(askId: string): Promise<void>
   /** Change modèle, effort ou mode d'un run vivant ; sans run, rien à faire (la fenêtre garde le choix). */
   updateRunSettings(sessionId: string, settings: RunSettings): Promise<void>
   /** Les runs vivants (au chargement de la fenêtre) ; ensuite, `onRunUpdated`. */
@@ -188,6 +202,8 @@ export const INVOKE = {
   stopAllTasks: 'wally:stop-all-tasks',
   answerRequest: 'wally:answer-request',
   removeQueued: 'wally:remove-queued',
+  askAside: 'wally:ask-aside',
+  cancelAside: 'wally:cancel-aside',
   updateRunSettings: 'wally:update-run-settings',
   getRuns: 'wally:get-runs',
   chooseFolder: 'wally:choose-folder',

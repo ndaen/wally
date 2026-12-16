@@ -280,3 +280,18 @@ export const isMentionablePath = (path: string): boolean => !/["\n\r]|[\s。、�
 
 export const UNMENTIONABLE_PATH_MESSAGE =
   'Ce chemin contient un guillemet, un saut de ligne ou un « @ » après un blanc : il ne peut pas être joint.'
+
+// ─── Questions à côté (/btw, spike Q1) ─────────────────────────────────────
+
+/** Une question posée à côté du fil : jamais écrite dans la conversation. */
+export interface AsideRequest {
+  /** Identifie la question pour l'annuler (`cancelAside`). */
+  askId: string
+  sessionId: string
+  question: string
+}
+
+/** La réponse arrive d'un bloc ; `null` : le CLI n'a rien répondu. */
+export interface AsideAnswer {
+  text: string | null
+}

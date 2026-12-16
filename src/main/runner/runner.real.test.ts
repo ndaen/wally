@@ -341,4 +341,78 @@ describe.skipIf(!REAL)('RunnerService avec le vrai Claude (haiku)', { timeout: 1
     expect(idle.error).toBeUndefined()
     expect(texts(idle).join('')).toContain(token)
   })
+  it('question à côté : sans run vivant puis pendant un tour, rien n’est écrit dans la session', async () => {
+    const sid = randomUUID()
+    const file = () => {
+      for (const f of readdirSync(join(configDir, 'projects'))) {
+        const p = join(configDir, 'projects', f, `${sid}.jsonl`)
+        if (existsSync(p)) return p
+      }
+      throw new Error('JSONL introuvable')
+    }
+    const base = {
+      sessionId: sid,
+      attachments: [] as Attachment[],
+      settings: { model: 'haiku', mode: 'default' } as const,
+    }
+    const mine: RunState[] = []
+    runner.on('runUpdated', (s) => {
+      if (s.sessionId === sid) mine.push(s)
+    })
+    const idle = async (from: number) => {
+      const start = Date.now()
+      for (;;) {
+        if (mine.slice(from).some((s) => s.phase === 'idle')) return
+        if (Date.now() - start > 90_000) throw new Error('idle jamais vu')
+        await new Promise((r) => setTimeout(r, 50))
+      }
+    }
+    // Une session avec un mot à retenir, puis plus aucun run (processus fermé).
+    await runner.sendPrompt({
+      ...base,
+      text: 'Retiens le mot PAPAYE. Réponds uniquement : ok',
+      newSession: true,
+      cwd: project,
+    })
+    await idle(0)
+    runner.closeAll()
+    for (let i = 0; i < 100 && runner.getRuns().length > 0; i++) await new Promise((r) => setTimeout(r, 100))
+    expect(runner.getRuns()).toEqual([])
+    await new Promise((r) => setTimeout(r, 6000)) // le processus fini d'écrire (LESSONS : ~2 s après close)
+    const before = readFileSync(file(), 'utf8')
+
+    // (1) Sans run vivant : CLI jetable, JSONL strictement inchangé, aucun run créé.
+    const cold = await runner.askAside({
+      askId: 'a1',
+      sessionId: sid,
+      question: 'Quel mot t’ai-je demandé de retenir ? Réponds en un mot.',
+    })
+    expect(cold.text ?? '').toMatch(/papaye/i)
+    await new Promise((r) => setTimeout(r, 4000))
+    expect(readFileSync(file(), 'utf8')).toBe(before)
+    expect(runner.getRuns()).toEqual([])
+
+    // (2) Pendant un tour actif : la réponse arrive avant la fin du tour, le tour aboutit.
+    const from = mine.length
+    await runner.sendPrompt({
+      ...base,
+      text: 'Écris un texte de 600 mots sur l’histoire de la cartographie.',
+    })
+    for (let i = 0; i < 200 && !mine.slice(from).some((s) => s.phase === 'running'); i++)
+      await new Promise((r) => setTimeout(r, 50))
+    const hot = await runner.askAside({
+      askId: 'a2',
+      sessionId: sid,
+      question: 'Quel mot t’ai-je demandé de retenir au début ? Réponds en un mot.',
+    })
+    expect(hot.text ?? '').toMatch(/papaye/i)
+    const stillRunning = !mine.slice(from).some((s) => s.phase === 'idle')
+    await idle(from)
+    expect(stillRunning).toBe(true)
+    // La question et la réponse ne figurent jamais dans la conversation.
+    const conversation = await sessions.getConversation(sid)
+    const dump = JSON.stringify(conversation?.items)
+    expect(dump).not.toContain('Quel mot t’ai-je demandé')
+    expect(mine.at(-1)?.error).toBeUndefined()
+  })
 })

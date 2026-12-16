@@ -105,14 +105,9 @@ export interface ProbeOptions {
   timeoutMs: number
 }
 
-/** La sonde : démarre le CLI dans `cwd` sans prompt, lit son initialisation, l'arrête (sans SIGKILL). */
-export async function probeInit(query: QueryFn, options: ProbeOptions): Promise<InitInfo> {
-  let release = () => {}
-  const released = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  // Entrée ouverte mais vide jusqu'à la fin : aucun tour, aucun appel au modèle.
-  const prompt: AsyncIterable<SDKUserMessage> = {
+/** Entrée ouverte mais vide jusqu'à `released` : aucun tour, aucun appel au modèle (sonde, question à côté). */
+export function idlePrompt(released: Promise<void>): AsyncIterable<SDKUserMessage> {
+  return {
     [Symbol.asyncIterator]: () => ({
       next: async () => {
         await released
@@ -120,6 +115,15 @@ export async function probeInit(query: QueryFn, options: ProbeOptions): Promise<
       },
     }),
   }
+}
+
+/** La sonde : démarre le CLI dans `cwd` sans prompt, lit son initialisation, l'arrête (sans SIGKILL). */
+export async function probeInit(query: QueryFn, options: ProbeOptions): Promise<InitInfo> {
+  let release = () => {}
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  const prompt = idlePrompt(released)
   const q = query({
     prompt,
     options: {
