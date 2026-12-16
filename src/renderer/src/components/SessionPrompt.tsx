@@ -7,7 +7,9 @@ import type { SettingsControls } from '../composer/lib/settings'
 import { PromptArea } from '../composer/PromptArea'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTo } from '../lib/path'
+import { useAside } from '../state/aside'
 import { initialSettings, rememberSettings } from '../state/prefs'
+import { AsidePanel } from './AsidePanel'
 import { TrustDialog } from './TrustDialog'
 
 interface Props {
@@ -144,11 +146,14 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
     [cwd],
   )
 
+  const { aside, ask, close: closeAside } = useAside(sessionId)
+
   const history = useMemo(() => promptHistory(conversation), [conversation])
 
   return (
     <>
       {pendingSend && <TrustDialog cwd={cwd} onChoose={onTrustChoice} />}
+      {aside && <AsidePanel aside={aside} onClose={closeAside} cwd={cwd} onOpenFile={onOpenFile} />}
       {error && (
         <p role="alert" className="mx-auto mb-2 w-full max-w-[760px] text-[12px] text-del">
           {error}
@@ -164,6 +169,9 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
         run={run}
         onSend={onSend}
         onStop={() => report(window.wally.stopRun(sessionId))}
+        // Un brouillon n'a pas encore de fichier de session : rien à interroger.
+        {...(isNew || locked ? {} : { onAside: ask })}
+        {...(aside ? { onAsideClose: closeAside } : {})}
         onRemoveQueued={(id) => report(window.wally.removeQueued(sessionId, id))}
         onAnswer={(requestId: string, answer: RequestAnswer) =>
           report(window.wally.answerRequest(sessionId, requestId, answer))

@@ -26,6 +26,10 @@ export interface PromptAreaProps {
   /** `shell` : mode `!commande`, `text` est alors la commande sans le `!`. */
   onSend: (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) => void
   onStop: () => void
+  /** Question à côté (`/btw`, ⌥↵). Absente : la fonction n'est pas offerte. */
+  onAside?: (question: string) => void
+  /** Présente quand le panneau est ouvert : Échap le ferme avant d'arrêter Claude. */
+  onAsideClose?: () => void
   onRemoveQueued: (id: string) => void
   onAnswer: (requestId: string, answer: RequestAnswer) => void
   /** Chemins relatifs au `cwd`, pour `@`. */
@@ -53,6 +57,8 @@ export function PromptArea({
   run,
   onSend,
   onStop,
+  onAside,
+  onAsideClose,
   onRemoveQueued,
   onAnswer,
   searchFiles,
@@ -112,6 +118,8 @@ export function PromptArea({
           run={run}
           onSend={onSend}
           onStop={onStop}
+          {...(onAside ? { onAside } : {})}
+          {...(onAsideClose ? { onAsideClose } : {})}
           searchFiles={searchFiles}
           pathForFile={pathForFile}
           history={history}

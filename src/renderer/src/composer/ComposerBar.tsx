@@ -70,6 +70,10 @@ export interface ComposerBarProps {
   /** `shell` : mode `!commande`, `text` est alors la commande sans le `!`. */
   onSend: (text: string, attachments: Attachment[], steer?: boolean, shell?: boolean) => void
   onStop: () => void
+  /** Question à côté (`/btw question` ou ⌥↵) : jamais écrite dans la conversation. */
+  onAside?: (question: string) => void
+  /** Présente quand le panneau est ouvert : Échap le ferme avant d'arrêter Claude. */
+  onAsideClose?: () => void
   searchFiles: (query: string) => Promise<string[]>
   pathForFile: (file: File) => string
   history: string[]
@@ -105,6 +109,8 @@ export function ComposerBar({
   run,
   onSend,
   onStop,
+  onAside,
+  onAsideClose,
   searchFiles,
   pathForFile,
   history,
@@ -306,8 +312,23 @@ export function ComposerBar({
     reading === 0 &&
     (shell ? shell.command !== '' && shellRefusal === null : text.trim() !== '' || chips.length > 0)
 
+  // Question à côté : `/btw question`, ou ⌥↵ sur le texte saisi. Ni pièce jointe ni mode shell.
+  const asideQuestion = shell ? null : asideInput(text)
+  const ask = (question: string) => {
+    if (!onAside) return
+    onAside(question)
+    replaceText('', 0)
+    setNav(HISTORY_START)
+    saveDraft(draftKey, '')
+  }
+
   const send = (steer = false) => {
     if (!canSend) return
+    if (asideQuestion !== null) {
+      if (onAside) ask(asideQuestion)
+      else setNotice('Pas de question à côté avant le premier message de la session.')
+      return
+    }
     if (shell) onSend(shell.command, [], false, true)
     else
       onSend(
@@ -368,10 +389,23 @@ export function ComposerBar({
       send()
       return
     }
+    // ⌥↵ : le texte saisi devient une question à côté.
+    if (e.key === 'Enter' && onAside && !shell && e.altKey && !e.metaKey && !e.shiftKey && !e.ctrlKey) {
+      e.preventDefault()
+      if (!onAside || shell) return
+      const question = asideInput(text) ?? (/^\/btw\s*$/.test(text.trim()) ? '' : text.trim())
+      if (question) ask(question)
+      return
+    }
     // ⌘↵ pendant un tour : steer (le message entre dans le tour en cours) ; hors tour, un envoi ordinaire.
     if (e.key === 'Enter' && e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey) {
       e.preventDefault()
       send(busy && !shell)
+      return
+    }
+    if (e.key === 'Escape' && onAsideClose) {
+      e.preventDefault()
+      onAsideClose()
       return
     }
     if (e.key === 'Escape' && (busy || shellRunning)) {
@@ -472,7 +506,9 @@ export function ComposerBar({
         ? 'Claude attend ta réponse ci-dessus. ↵ met un message en file, ⌘↵ le glisse dans le tour.'
         : busy
           ? 'Claude travaille : ↵ met ton message en file, ⌘↵ le glisse dans le tour.'
-          : 'Demande quelque chose à Claude… (« ! » pour lancer une commande shell)'
+          : onAside
+            ? 'Demande quelque chose à Claude… (« ! » : commande shell, « /btw » ou ⌥↵ : question à côté)'
+            : 'Demande quelque chose à Claude… (« ! » pour lancer une commande shell)'
 
   return (
     <div
@@ -675,6 +711,13 @@ export function ComposerBar({
       </div>
     </div>
   )
+}
+
+/** `/btw question` : la question à poser à côté ; `null` si ce n'est pas un /btw ou s'il est vide. */
+export function asideInput(text: string): string | null {
+  const match = /^\/btw(?:\s+([\s\S]*))?$/.exec(text.trim())
+  const question = match?.[1]?.trim()
+  return question ? question : null
 }
 
 /** Mode shell : un `!` en première position ; la commande est ce qui suit. `null` si ce n'est pas un `!`. */

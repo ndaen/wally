@@ -432,6 +432,7 @@ function Stage({ scenario }: { scenario: Scenario }) {
                 }}
                 run={run}
                 onSend={onSend}
+                onAside={(question) => note(`onAside(${JSON.stringify(question)})`)}
                 onStop={() => {
                   note('onStop()')
                   setRun((r) =>
