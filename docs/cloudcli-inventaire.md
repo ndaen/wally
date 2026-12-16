@@ -47,7 +47,7 @@ Source : code de `~/claudecodeui` (v1.37.10+) et changelog jusqu'à v1.37.11, an
 - [ ] 37 ★ Interrompre (Stop / Échap)
 - [ ] 38 File d'attente des messages tapés pendant que Claude travaille
 - [x] 39 « Steer » : glisser un message dans le tour en cours
-- [ ] 40 Questions à côté (fork jetable, sans polluer la session)
+- [x] 40 Questions à côté (fork jetable, sans polluer la session)
 - [ ] 41 Messages programmés (dans 1 h, demain…)
 - [ ] 42 Éditer et renvoyer un ancien message
 - [ ] 43 Vider le contexte de la session
@@ -58,7 +58,7 @@ Source : code de `~/claudecodeui` (v1.37.10+) et changelog jusqu'à v1.37.11, an
 - [ ] 48 Historique des prompts avec ↑/↓
 - [ ] 49 Brouillons gardés par session
 - [ ] 50 Copier un message (MD / texte), lecture à voix haute
-- [ ] 51 Export de la conversation (HTML / MD / JSON)
+- [x] 51 Export de la conversation (HTML / MD / JSON)
 - [ ] 52 ★ Chemins de fichiers cliquables dans le chat → ouvrent l'éditeur
 - [ ] 53 Longues conversations paginées / virtualisées
 - [ ] 54 Dictée vocale

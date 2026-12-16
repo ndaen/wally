@@ -34,6 +34,9 @@ with the terminal at any time: both write to the same session file.
 - **Drive Claude** — prompt bar with model, effort and permission mode, attachments, `@` files, `/`
   commands, a queue, history and drafts. Permission requests, questions and plans show up above the bar
   and can wait as long as you need. Stop with Esc.
+- **Side questions** — `/btw <question>` (or ⌥↵) asks Claude something in a throwaway side panel: nothing
+  is added to the conversation.
+- **Export** — save a conversation as HTML, Markdown or JSON.
 - **Subagents as first-class citizens** — each agent is a live card (type, prompt, model, status,
   timer, steps), nested inside its parent. An **Agents** panel lists them all with their full thread, a
   strip shows background tasks, and stopping an agent really stops its processes.
