@@ -726,3 +726,27 @@ stderr et le code de sortie est non nul. `--json` est accepté à n'importe quel
 **Écarté** : HTML et JSON (inventaire 51) ; résultats d'outils et pensées (volontairement absents) ; contenu des agents (une seule ligne par appel `Agent`).
 **Review** : 1 tour, 3 points corrigés — statut réel des agents et Bash de fond (`agentDisplay`, `completion`), presse-papier de Noah restauré par l'e2e, voie « enregistrer » et bouton couverts par e2e (doublures du menu natif et de `showSaveDialog`).
 **Ouvert** : texte non-code des lignes d'outil non échappé (`*`, `_`) ; la compaction ne garde que la 1ʳᵉ ligne du résumé (voulu) ; pas de puce dans le README ; pas de 2ᵉ passage du reviewer après corrections.
+
+---
+
+### Plan — Boutons « copier » et « ! » sur les commandes, version 1.5.2 (demande de Noah, 16 déc. 2026)
+
+**Objectif** : livrer en **1.5.2** (correctif de confort, pas de nouvelle fonction du plan v2) : une commande affichée (code en ligne de type `npm run dev` ou bloc shell, dans le chat comme dans un `.md` ouvert en onglet) porte au survol deux boutons : copier dans le presse-papier, et pré-remplir la barre de prompt en `!commande` (jamais d'exécution directe).
+
+**Décisions de Noah** : périmètre = **commandes seulement** (pas les noms de fichiers ni les identifiants) ; « ! » = **pré-remplir** la barre, sans exécuter ; boutons **au survol** (et au focus clavier).
+
+**Contexte** : `src/renderer/src/chat/markdown/Markdown.tsx` (`code:` du Markdown, ~l.215, `INLINE_CODE` ; `Pre` → `CodeBlock`) sert le chat ET `viewer/MarkdownPreview.tsx`. `CodeBlock.tsx` a déjà un `CopyButton` (`chat/ui.tsx`). Barre de prompt : `composer/ComposerBar.tsx` (`shellInput`, brouillon `text`, `onQueueRestored(draftKey, …)` dans `composer/lib/queueRestore.ts` = modèle de bus d'événements) ; une seule `ComposerBar` est montée (`key={draftKey}` dans `PromptArea.tsx`), donc un bus module sans clé suffit, y compris depuis le viewer. Sandboxes : `npm run sandbox`. LESSONS : pas d'`innerHTML`, `navigator.clipboard` déjà employé.
+
+**Tâches** :
+- [x] **B1. Détection + bus (logique pure)** : `src/renderer/src/chat/lib/commandLike.ts` (`isCommand(text)` : une ligne, premier mot dans une liste d'exécutables courants `npm npx pnpm yarn node git brew cd ls cat curl gh docker make python pip claude…` ou chemin `./…`, jamais un chemin de fichier ni une URL seule ; `shellCommandOf(codeBlock, lang)` : langs `bash sh zsh shell console`, retire un `$ ` de tête) et `composer/lib/shellPrefill.ts` (bus : `requestShellPrefill(cmd)`, `onShellPrefill(listener)`, `hasShellTarget()` via `useSyncExternalStore`). `ComposerBar` s'abonne : si la saisie est vide, met `!commande`, focus, curseur en fin ; sinon notice « La barre contient déjà un brouillon » sans rien écraser ; verrouillée → pas d'abonné, donc pas de bouton « ! ». Vérif : tests unitaires (détection : positifs/négatifs, `$ `, multi-ligne refusé pour « ! ») + bus.
+- [x] **B2. Boutons dans le rendu** : composant `CommandActions` (copier + « ! », visibles au survol/focus, `aria-label`, retour « Copié ») ; branché sur le code en ligne reconnu par `isCommand` (`Markdown.tsx`) et sur `CodeBlock` shell (copier existe déjà ; ajouter « ! » si une seule ligne). Copier pour une commande multi-ligne, « ! » seulement mono-ligne. Marche tel quel dans `MarkdownPreview`. Vérif : tests de rendu (`Markdown.test.ts`), bac à sable `viewer-sandbox` (tableau comme la capture de Noah) + capture dans `.claude/screenshots/playwright/`.
+- [x] **B3. e2e + doc** : spec Playwright `_electron` (survol du code en ligne dans un `.md` ouvert, clic « ! » → la barre contient `!npm run dev`, rien d'exécuté ; clic copier) ; ligne dans le README / `docs/spec.md` §fonctions ; pas de bump ici (voir V). Vérif : typecheck, lint, `npm test`, `npm run test:e2e`.
+
+  - Note B3 : la barre de prompt est cachée sur un onglet fichier ; `onShellPrefillRequested` (ChatPane) repasse sur le chat, focus après rendu. Reste connu : le « ! » apparaît aussi dans l'aperçu rapide (modale), où il remplit la barre derrière sans focus.
+
+- [x] **V. Version 1.5.2** : bump `package.json` et `package-lock.json` → `1.5.2` (embarque aussi le commit `7e876e0` : confirmation native mise à jour et confiance, `author` neutre), commit ; Noah pousse `main`, approuve l'environnement `release`, lance `scripts/publish-draft.sh 1.5.2`.
+
+**Questions ouvertes (tranchées par défaut, à corriger si besoin)** : brouillon non vide = refus avec avis (pas de remplacement) ; la liste d'exécutables est volontairement courte et extensible.
+
+**Review** : livré en 1.5.2 (commits `558f0f4`, `d4cd8d9`, `17218b7`, `7760606`, `9076266`) : détection prudente des commandes (liste d'exécutables, une ligne, caractères invisibles refusés), boutons copier et « ! » au survol et au focus (code en ligne et blocs shell, chat et viewer), « ! » = pré-remplissage sans exécution, jamais d'écrasement d'un brouillon, retour au chat depuis un onglet fichier. Revue de sécurité : un bouton dans un lien ne suit plus le lien. Écarté : noms de fichiers et identifiants (décision de Noah). Reste ouvert : « ! » dans l'aperçu rapide (modale) ; « Copier » d'un bloc ne filtre pas les caractères invisibles (existait avant).
+
