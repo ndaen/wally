@@ -496,3 +496,9 @@ lui-même (`git`, `rg`… : B4).
 *14 déc. 2026*
 
 - **TODO.md reste court.** Un plan clos (Review remplie) quitte `docs/TODO.md` pour `docs/archive/TODO-termine.md` dans le commit qui le clôt. Sinon le fichier, relu à chaque session, atteint 100 Ko (cas du 16 déc. 2026 : 105 Ko pour 30 lignes utiles).
+
+## Questions à côté : `askSideQuestion` sur la `Query`, pas de fork
+**Constat** (spike Q1, `spikes/btw/RESULTAT.md`, SDK 0.3.332) : `Query.askSideQuestion(q, {signal})` (absente de `sdk.d.ts`) répond en parallèle d'un tour actif sans rien écrire dans la conversation. Une `Query` sur `resume` ajoute des métadonnées au JSONL d'origine, sauf avec `persistSession:false` (rien d'écrit) ; `forkSession()` crée un vrai fichier.
+**Règle** : run vivant → `askSideQuestion` dessus ; sinon `Query` éphémère `resume` + `persistSession:false` + hooks et MCP coupés (recette de la sonde), fermée aussitôt ; jamais `forkSession()`. Ne jamais `break` un `for await` sur une `Query` : ça la ferme. Une conclusion sur « qui a écrit ce fichier » exige un test isolé (attendre la fin du processus précédent), pas un diff de lignes.
+
+*16 déc. 2026*
