@@ -29,6 +29,7 @@ const api: WallyApi = {
   watchProject: (root) => ipcRenderer.invoke(INVOKE.watchProject, root),
   getComposerCatalog: (cwd) => ipcRenderer.invoke(INVOKE.getComposerCatalog, cwd),
   sendPrompt: (request) => ipcRenderer.invoke(INVOKE.sendPrompt, request),
+  branchAndSend: (request) => ipcRenderer.invoke(INVOKE.branchAndSend, request),
   stopRun: (sessionId) => ipcRenderer.invoke(INVOKE.stopRun, sessionId),
   stopTask: (sessionId, taskId) => ipcRenderer.invoke(INVOKE.stopTask, sessionId, taskId),
   stopAllTasks: (sessionId) => ipcRenderer.invoke(INVOKE.stopAllTasks, sessionId),

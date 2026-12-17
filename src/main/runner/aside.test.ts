@@ -5,6 +5,7 @@ import type { LiveState } from '@shared/model'
 import { describe, expect, it } from 'vitest'
 import { asideRequestArg } from './args'
 import { askEphemeral } from './aside'
+import type { BranchPointResult } from './branch'
 import { RunnerService, type RunnerSessions } from './service'
 
 const UUID = '11111111-1111-4111-8111-111111111111'
@@ -132,6 +133,9 @@ class Sessions extends EventEmitter implements RunnerSessions {
   }
   async lastMessageUuid() {
     return null
+  }
+  async branchPoint(): Promise<BranchPointResult> {
+    return { ok: false, reason: 'unknown', message: 'non utilisé' }
   }
   summary() {
     return undefined

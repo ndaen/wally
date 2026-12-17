@@ -12,6 +12,7 @@ import type { ResolvedSettings } from '@anthropic-ai/claude-agent-sdk'
 import type { Conversation, LiveState, SessionSummary, SessionsUpdate } from '@shared/model'
 import type { RunState, SendRequest } from '@shared/runner'
 import { afterEach, describe, expect, it } from 'vitest'
+import type { BranchPointResult } from './branch'
 import type { CatalogSdk } from './catalog'
 import { loadFixture, type ReplayRecord, replay } from './replay'
 import { RunnerService, type RunnerServiceOptions, type RunnerSessions } from './service'
@@ -31,6 +32,9 @@ class FakeSessions
   }
   async liveState(id: string) {
     return this.live.get(id)
+  }
+  async branchPoint(): Promise<BranchPointResult> {
+    return { ok: false, reason: 'unknown', message: 'non utilisé' }
   }
   summary() {
     return undefined

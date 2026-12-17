@@ -21,7 +21,13 @@ import { findLinky, LinkyService, linkyKeyArg, linkyPublishArg } from './linky'
 import { buildAppMenu } from './menu'
 import { Notifier } from './notify'
 import { handleFileScheme, registerFileSchemePrivileges } from './protocol'
-import { asideRequestArg, requestAnswerArg, runSettingsArg, sendRequestArg } from './runner/args'
+import {
+  asideRequestArg,
+  branchRequestArg,
+  requestAnswerArg,
+  runSettingsArg,
+  sendRequestArg,
+} from './runner/args'
 import { RunnerService } from './runner/service'
 import { hasForbiddenLaunchArg, isPermissionAllowed, isTrustedSender } from './security'
 import { isSessionId } from './sessions/paths'
@@ -327,6 +333,7 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   // Piloter Claude (phase 4).
   getComposerCatalog: (cwd) => runner.getComposerCatalog(absolutePathArg(cwd)),
   sendPrompt: (request) => runner.sendPrompt(sendRequestArg(request)),
+  branchAndSend: (request) => runner.branchAndSend(branchRequestArg(request)),
   stopRun: (id) => runner.stopRun(sessionIdArg(id)),
   stopTask: (id, taskId) => runner.stopTask(sessionIdArg(id), shortIdArg(taskId)),
   stopAllTasks: (id) => runner.stopAllTasks(sessionIdArg(id)),

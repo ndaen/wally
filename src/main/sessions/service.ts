@@ -4,9 +4,10 @@
  * conversation ouverte). Pur Node : `src/main/index.ts` fait le lien avec Electron.
  */
 import { EventEmitter } from 'node:events'
-import { readdir, stat } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import type { Conversation, LiveState, SearchHit, SessionSummary, SessionsUpdate } from '@shared/model'
+import { type BranchPointResult, findBranchPoint } from '../runner/branch'
 import { errorMessage, mapLimit } from './files'
 import { type IndexedSession, listAllSessions, projectCwd, readOneSession, type SessionHead } from './list'
 import { isClaudeMemFolder, isSessionId, projectsRoot, registryRoot } from './paths'
@@ -384,6 +385,13 @@ export class SessionService extends EventEmitter<Events> {
     const sdk = await loadSdk()
     const messages = await sdk.getSessionMessages(sessionId, { dir: session.sdkDir })
     return messages.at(-1)?.uuid ?? null
+  }
+
+  /** Où couper la session pour rejouer jusque juste avant ce prompt (lecture seule du JSONL). */
+  async branchPoint(sessionId: string, promptUuid: string): Promise<BranchPointResult> {
+    const session = isSessionId(sessionId) ? await this.locate(sessionId) : null
+    if (!session) return { ok: false, reason: 'unknown', message: 'Cette session n’existe plus.' }
+    return findBranchPoint(await readFile(session.file, 'utf8'), promptUuid)
   }
 
   /** Relit le registre (lecture ponctuelle), puis dit qui tient la session en ce moment. */

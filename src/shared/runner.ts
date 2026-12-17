@@ -90,6 +90,21 @@ export interface SendRequest {
   shell?: boolean
 }
 
+/**
+ * « Modifier » un message passé : le texte édité part dans une NOUVELLE session, coupée juste avant ce
+ * message (la source reste intacte). L'appel rend l'id du fork (`replaces` reste réservé à `/clear`).
+ * Les fichiers modifiés par les tours écartés ne sont pas restaurés.
+ */
+export interface BranchRequest {
+  /** La session source. */
+  sessionId: string
+  /** Uuid de l'entrée du prompt édité (`TranscriptItem.id` d'un item `prompt`). */
+  atUuid: string
+  text: string
+  attachments: Attachment[]
+  settings: RunSettings
+}
+
 // ─── Demandes de Claude (au-dessus de la barre) ────────────────────────────
 
 export interface QuestionOption {

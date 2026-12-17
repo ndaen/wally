@@ -18,6 +18,7 @@ import type { Conversation, SearchHit, SessionSummary, SessionsUpdate } from './
 import type {
   AsideAnswer,
   AsideRequest,
+  BranchRequest,
   ComposerCatalog,
   RequestAnswer,
   RunSettings,
@@ -86,6 +87,13 @@ export interface WallyInvokeApi {
    * pendant un tour. Refusé si la session est tenue par le terminal ou un autre programme.
    */
   sendPrompt(request: SendRequest): Promise<void>
+  /**
+   * Édite et renvoie un message : nouvelle session (fork) coupée avant ce message, avec le texte édité.
+   * Rend l'id du fork une fois la branche créée. Rejet si la session source a un tour en cours, si le
+   * message ne peut pas être modifié (premier message, avant une compaction) ou si le CLI refuse la coupe.
+   * Rien n'est écrit dans la source.
+   */
+  branchAndSend(request: BranchRequest): Promise<string>
   /** Arrête le tour en cours (Stop / Échap). Les agents de fond continuent (phase 5). */
   stopRun(sessionId: string): Promise<void>
   /** Arrête une tâche du run (agent ou Bash) sans toucher au tour. */
@@ -197,6 +205,7 @@ export const INVOKE = {
   watchProject: 'wally:watch-project',
   getComposerCatalog: 'wally:get-composer-catalog',
   sendPrompt: 'wally:send-prompt',
+  branchAndSend: 'wally:branch-and-send',
   stopRun: 'wally:stop-run',
   stopTask: 'wally:stop-task',
   stopAllTasks: 'wally:stop-all-tasks',

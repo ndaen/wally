@@ -5,6 +5,7 @@
 import {
   type AsideRequest,
   type Attachment,
+  type BranchRequest,
   type Effort,
   type ImageMediaType,
   isMentionablePath,
@@ -115,6 +116,22 @@ export function sendRequestArg(value: unknown): SendRequest {
   }
   if (o.cwd !== undefined) request.cwd = absolutePathArg(o.cwd)
   return request
+}
+
+export function branchRequestArg(value: unknown): BranchRequest {
+  const o = record(value, 'Édition')
+  if (!isSessionId(o.sessionId)) throw new Error('Identifiant de session invalide.')
+  // L'uuid d'une entrée du JSONL a la forme d'un identifiant de session.
+  if (!isSessionId(o.atUuid)) throw new Error('Identifiant de message invalide.')
+  if (!Array.isArray(o.attachments) || o.attachments.length > MAX_ATTACHMENTS)
+    throw new Error('Pièces jointes invalides.')
+  return {
+    sessionId: o.sessionId,
+    atUuid: o.atUuid,
+    text: text(o.text, 'Message'),
+    attachments: o.attachments.map(attachmentArg),
+    settings: runSettingsArg(o.settings ?? {}),
+  }
 }
 
 export function requestAnswerArg(value: unknown): RequestAnswer {

@@ -41,6 +41,7 @@ import type {
   ShellEntry,
 } from '@shared/runner'
 import { type ShellFn, shellDisplay, shellMessages } from '../shell'
+import { BRANCH_REFUSED_MESSAGE, type BranchPoint, isBranchRefusal } from './branch'
 import { settingSources } from './catalog'
 import { LiveTail } from './live'
 import type { OutgoingPrompt } from './prompt'
@@ -63,6 +64,11 @@ export interface RunConfig {
   cwd: string
   /** Reprise d'une session existante (`resume`), sinon nouvelle session (`sessionId` imposé). */
   resume: boolean
+  /**
+   * Branchement (`resume` + `forkSession`) : le CLI ouvre une NOUVELLE session coupée à ce point ; son id arrive
+   * par `system/init` (même mécanisme que `/clear`), la source n'est jamais écrite. Suppose `resume`.
+   */
+  fork?: BranchPoint
   /** Réglages de départ, mode compris (résolu par le service). */
   settings: RunSettings & { mode: PermissionModeChoice }
   query: QueryFn
@@ -158,6 +164,7 @@ function resultError(result: SDKResultMessage): string | undefined {
       : 'Claude a rencontré une erreur.'
   if (result.subtype === 'error_max_turns') return 'Le tour s’est arrêté : nombre maximal d’étapes atteint.'
   if (result.subtype === 'error_max_budget_usd') return 'Le tour s’est arrêté : budget atteint.'
+  if (result.errors.some(isBranchRefusal)) return BRANCH_REFUSED_MESSAGE
   // `[ede_diagnostic] …` accompagne tout arrêt ; ce n'est pas un message pour l'utilisateur.
   const details = result.errors.filter((e) => !e.startsWith('[ede_diagnostic]'))
   return details.length > 0
@@ -212,6 +219,8 @@ export class Run {
   private stopRequested = false
   private turnStartedAt: number | undefined
   private activity: Activity | undefined
+  /** Le premier `system/init` a donné son id à la session (fork : l'id du fork). */
+  private adopted = false
   private pendingPrompt: OutgoingPrompt['pending'] | undefined
   private queue: { id: string; prompt: OutgoingPrompt }[] = []
   /** Commandes `!` (en cours, ou finies et pas encore relues dans le JSONL). */
@@ -258,6 +267,13 @@ export class Run {
     const options: Options = {
       cwd: config.cwd,
       ...(config.resume ? { resume: config.sessionId } : { sessionId: config.sessionId }),
+      ...(config.fork
+        ? {
+            forkSession: true,
+            resumeSessionAt: config.fork.resumeAt,
+            resumeDropsTurn: config.fork.dropsTurn,
+          }
+        : {}),
       ...(config.cliPath ? { pathToClaudeCodeExecutable: config.cliPath } : {}),
       // Dossier approuvé : comme au terminal (CLAUDE.md, hooks, agents, skills, MCP : 83). Sinon la
       // couche « flag » coupe les hooks et `strictMcpConfig` les MCP du projet (spike B1).
@@ -647,7 +663,10 @@ export class Run {
       if (!this.isClosing && !this.error)
         this.error = `Claude Code s’est arrêté de lui-même.${this.stderrDetail()}`
     } catch (e) {
-      if (!this.isClosing)
+      const message = e instanceof Error ? e.message : String(e)
+      // Refus de la coupe : le `result` d'erreur qui précède a déjà posé le message clair.
+      if (isBranchRefusal(message)) this.error ??= BRANCH_REFUSED_MESSAGE
+      else if (!this.isClosing)
         this.error = `Claude Code s’est arrêté : ${e instanceof Error ? e.message : String(e)}${this.stderrDetail()}`
     } finally {
       this.finish()
@@ -768,13 +787,19 @@ export class Run {
   /** Nouvelle session dans le même processus : l'historique de l'ancienne ne vaut plus pour celle-ci. */
   private adoptSession(next: string): void {
     const previous = this.sessionId
+    // Un fork démarre avec le prompt édité déjà parti : il appartient à la nouvelle session.
+    const wasAdopted = this.adopted
+    const forked = this.config.fork && !wasAdopted ? this.pendingPrompt : undefined
+    this.adopted = true
     this.sessionId = next
-    this.replacedFrom = previous
+    // `replaces` reste réservé à `/clear` : un fork s'ajoute à la source, il ne la remplace pas.
+    this.replacedFrom = this.config.fork && !wasAdopted ? undefined : previous
     this.written = {}
     this.writtenIds = new Set()
     this.writtenShells = new Map()
     this.seenUuids.clear()
-    this.pendingPrompt = undefined
+    this.pendingPrompt = forked
+    if (forked) this.seenUuids.add(forked.uuid)
     this.steered = []
     this.shells = this.shells.filter((s) => s.running)
     this.config.onSessionChanged(previous)
