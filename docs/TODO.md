@@ -47,4 +47,26 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 
 **Coupes si moins de versions** (dans cet ordre) : 1) le téléphone sort de la v2 et devient un projet à part ; 2) les workflows passent en v3 ; 3) l'export glisse vers la version suivante si la 1.6 est trop chargée.
 
-**Prochaine étape** : 1.7.0 (éditer et renvoyer un message, 42) : explorer, puis plan détaillé avec le spike SDK en tâche 1. La 1.6.0 est livrée et archivée.
+**Prochaine étape** : 1.7.0, tâche S1 (spike branchement), voir « Détail 1.7.0 » en fin de fichier. La 1.6.0 est livrée et archivée.
+
+#### Détail 1.7.0 — Éditer et renvoyer un message (42) (plan validé par Noah, 17 déc. 2026)
+
+**Objectif** :
+Depuis un message utilisateur passé, « Modifier » ouvre son texte dans la barre de prompt ; l'envoi crée une **nouvelle session** (fork) coupée juste avant ce message, avec le texte édité. La session d'origine reste intacte. Pose le mécanisme de branchement réutilisé par la 1.8.0 (forks, 14).
+
+**Contexte (exploration)** :
+- Runner : `src/main/runner/run.ts:260` (options resume/sessionId), `service.ts:129` `sendPrompt`, `:186-238` `startRun` (verrous terminal/other), `aside.ts:72` recette `persistSession:false`, `service.ts:241` changement d'id de session (`/clear`, réutilisable pour basculer sur le fork).
+- SDK : `forkSession(sessionId,{upToMessageId})` (copie le JSONL, nouveaux uuid, coupe inclusivement), option `resumeSessionAt`, `forkSession:true`, `rewindFiles` (exige `enableFileCheckpointing`, absent aujourd'hui). Aucun spike ne les a testés.
+- Renderer : `TranscriptItem` kind `prompt`, `id` = uuid JSONL (`src/shared/model.ts`) ; `chat/items.tsx:53-79` `PromptItem` (bouton dans `<Meta who="Toi">`, exclure `nested`) ; `ComposerBar.tsx` (`send`, `lockedReason`, `replaceText`).
+- Inconnu à lever : uuid à viser pour couper « avant » le prompt (un `turn` agrège plusieurs entrées JSONL) ; images du prompt d'origine ; refus `resumeDropsTurn`.
+- Décision : fichiers non restaurés (pas de checkpointing) ; l'avis « les fichiers ne sont pas annulés » est affiché.
+
+**Tâches (une par session, un commit chacune)** :
+- [ ] **S1. Spike branchement** : `spikes/edit/` + `RESULTAT.md`, en réel (haiku, `clean-env.sh`, `CLAUDE_CONFIG_DIR` jetable). Tester : (a) `forkSession(upToMessageId=uuid du prompt)` puis retrait du dernier tour ; (b) `resume` + `forkSession:true` + `resumeSessionAt` (uuid de la dernière entrée précédente, y compris `tool_result`) ; (c) option « drops turn » (nom exact dans `sdk.d.ts` ~l.2287) ; (d) premier prompt de la session ; (e) session avec compaction. Livre : le mécanisme retenu et l'uuid à calculer. Si impossible proprement : stop, re-planifier avec Noah.
+- [ ] **S2. Main/IPC** : `src/main/runner/branch.ts` (+ test avec double fidèle) selon S1 ; `service.branchAndSend({sessionId, atUuid, text, attachments})` ; types dans `src/shared/runner.ts`, IPC (`ipc.ts`, `preload`, `main/index.ts`) ; refus si run source occupé ; pas de verrou terminal sur la source (lue seulement) ; bascule sur le nouvel id (mécanisme de `service.ts:241`). Vérif : `npm test`, typecheck, lint.
+- [ ] **S3. UI** : bouton « Modifier » dans `PromptItem` (pas pour `nested`, pas sur session verrouillée) ; mode édition dans `ComposerBar` (préremplit texte + pièces jointes, bandeau « Édition du message… — nouvelle branche », Échap annule) ; avis sur les fichiers non restaurés ; données dans `chat/sample.ts`. Vérif : bac à sable `composer-sandbox`, e2e Playwright `_electron`, e2e réel court (`WALLY_E2E_REAL=1`).
+- [ ] **V. Version 1.7.0** : cocher 42 dans `docs/cloudcli-inventaire.md`, README, bump `package.json` + lock → `1.7.0`, commit ; push par Noah, puis `scripts/publish-draft.sh 1.7.0`.
+
+**Vérification d'ensemble** :
+`npm run typecheck && npm run lint && npm test`, e2e `_electron`, e2e réel haiku : éditer un message au milieu d'une session, vérifier nouvelle session avec historique tronqué + texte édité, original inchangé (JSONL identique).
+
