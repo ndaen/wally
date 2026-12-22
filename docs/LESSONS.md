@@ -508,3 +508,13 @@ lui-même (`git`, `rg`… : B4).
 **Règle** : couper avec `resumeSessionAt` seul. Tester une coupe à la fin **et** au milieu de la conversation. Dans un test de mémoire, des mots sans suite logique (haiku complète ALPHA par BRAVO) et une preuve lue dans le JSONL.
 
 *22 déc. 2026*
+
+## Déplier un arbre : toute la chaîne, et après le chargement
+**Constat** (review F4) : une session ouverte restait cachée dans deux cas. Le calcul s'arrêtait à la source épinglée, supposée racine, alors qu'elle était archivée ; et un clic sur une notification arrivait avant la liste des sessions.
+**Règle** : pour montrer un élément caché, déplier tous ses ancêtres, sans deviner lequel est affiché ; si la donnée n'est pas encore chargée, garder la demande et la rejouer à son arrivée.
+
+## Un JSONL au repos change quand Wally se ferme
+**Constat** (e2e réel de la 1.8.0) : le CLI d'une session au repos ajoute `last-prompt` et `cost-state` en s'arrêtant. Un test « même hash » échoue donc après la fermeture, sans qu'aucun message ait bougé.
+**Règle** : comparer le hash avant la fermeture ; après, vérifier que l'ancien contenu est un préfixe et qu'aucune ligne ajoutée n'a d'`uuid`. L'ordre par activité peut aussi changer à ce moment-là.
+
+*22 déc. 2026*

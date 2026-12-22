@@ -36,6 +36,8 @@ with the terminal at any time: both write to the same session file.
   and can wait as long as you need. Stop with Esc.
 - **Edit a past message** — resend an earlier message with a new text: it opens a new session branched just
   before it, and the original session stays untouched.
+- **Branch from any reply** — "Repartir d'ici" under a reply sends your next message in a new session that keeps
+  everything up to that reply. Branches show indented under their source in the session list, and fold.
 - **Side questions** — `/btw <question>` (or ⌥↵) asks Claude something in a throwaway side panel: nothing
   is added to the conversation.
 - **Export** — save a conversation as HTML, Markdown or JSON.
