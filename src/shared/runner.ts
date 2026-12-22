@@ -91,15 +91,15 @@ export interface SendRequest {
 }
 
 /**
- * « Modifier » un message passé : le texte édité part dans une NOUVELLE session, coupée juste avant ce
- * message (la source reste intacte). L'appel rend l'id du fork (`replaces` reste réservé à `/clear`).
+ * Brancher : le texte part dans une NOUVELLE session, coupée juste avant un message (« Modifier » ce message,
+ * ou « Repartir » de la réponse qui le précède) ou gardée en entier ; la source reste intacte. L'appel rend l'id du fork (`replaces` reste réservé à `/clear`).
  * Les fichiers modifiés par les tours écartés ne sont pas restaurés.
  */
 export interface BranchRequest {
   /** La session source. */
   sessionId: string
-  /** Uuid de l'entrée du prompt édité (`TranscriptItem.id` d'un item `prompt`). */
-  atUuid: string
+  /** Premier message écarté (`TranscriptItem.id` d'un item `prompt` ou `command`) ; `null` : tout garder. */
+  atUuid: string | null
   text: string
   attachments: Attachment[]
   settings: RunSettings

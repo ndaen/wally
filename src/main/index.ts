@@ -30,6 +30,7 @@ import {
 } from './runner/args'
 import { RunnerService } from './runner/service'
 import { hasForbiddenLaunchArg, isPermissionAllowed, isTrustedSender } from './security'
+import { ForkStore } from './sessions/forks'
 import { isSessionId } from './sessions/paths'
 import { loadSdk } from './sessions/sdk'
 import { SessionService } from './sessions/service'
@@ -75,8 +76,10 @@ function showWindow(): void {
 
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url)
 
+/** Filiation des branches créées par Wally (`<userData>/forks.json`). */
+const forks = new ForkStore(join(app.getPath('userData'), 'forks.json'))
 /** Les sessions Claude Code (liste, conversation, recherche, suivi en direct). Pur Node. */
-const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH })
+const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH, forks })
 /** Les fichiers des projets, en lecture seule (arborescence, recherche, Git, suivi). Pur Node. */
 const files = new FilesService({
   cliPath: CLAUDE_CLI_PATH,
@@ -498,6 +501,7 @@ app.whenReady().then(async () => {
   if (!gotLock) return
   await settings.load()
   await trust.load()
+  await forks.load()
   // Hors paquet (dev, tests), le Dock montrerait l'icône d'Electron : le paquet, lui, prend build/icon.icns.
   if (!app.isPackaged) app.dock?.setIcon(join(import.meta.dirname, '../../build/icon.png'))
   handleFileScheme()

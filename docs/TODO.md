@@ -47,7 +47,7 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 
 **Coupes si moins de versions** (dans cet ordre) : 1) le téléphone sort de la v2 et devient un projet à part ; 2) les workflows passent en v3 ; 3) l'export glisse vers la version suivante si la 1.6 est trop chargée.
 
-**Prochaine étape** : 1.8.0, tâche F2 (main), détail ci-dessous. Les 1.6.0 et 1.7.0 sont livrées et archivées.
+**Prochaine étape** : 1.8.0, tâche F3 (fenêtre), détail ci-dessous. Les 1.6.0 et 1.7.0 sont livrées et archivées.
 
 #### Détail 1.8.0 — Forks (14) (plan validé par Noah, 22 déc. 2026)
 
@@ -84,7 +84,7 @@ La 1.7.0 sait brancher une conversation, mais seulement en modifiant un message 
     3. le détail des sous-agents ne suit pas le fork (l'appel et son résultat, si).
   - Arrêt : si (a) échoue, re-planifier avec Noah. Si le titre ne tient pas, le garder dans `forks.json` et l'afficher tant que la session n'est pas renommée. Si une coupe (b) échoue, pas de bouton dans ce cas.
 
-- [ ] **F2. Main : brancher après une réponse, noter la filiation**.
+- [x] **F2. Main : brancher après une réponse, noter la filiation**.
   - `shared/runner.ts`, `args.ts` : `BranchRequest.atUuid` accepte `null` (« garder toute la session ») ; validation stricte du reste.
   - `branch.ts`, `run.ts` : point de coupe facultatif (`resumeAt` seul), `resumeDropsTurn` et la détection de son refus retirés, option `title` ; commandes acceptées (`/x`, `!x`), en remontant au-dessus de l'avertissement `<local-command-caveat>` (lui seul) ; le refus `compacted` reste, même si le CLI ne l'impose plus ; test de « Modifier » avec plusieurs tours après le message ; messages de refus qui conviennent aux deux gestes.
   - Nouveau `src/main/sessions/forks.ts` : `ForkStore` (`<userData>/forks.json`, fork → source), lecture tolérante, ids validés, écriture atomique et chaînée comme `TrustStore`.
@@ -92,6 +92,9 @@ La 1.7.0 sait brancher une conversation, mais seulement en modifiant un message 
   - `branchAndSend` passe le titre au lancement et note le lien dès que l'id du fork est connu. Un échec du lien est journalisé et ne fait pas échouer l'envoi. Vérifier en réel `/clear` dans un fork titré.
   - `/clear` (`carryOver`) : la nouvelle session reprend la place de l'ancienne dans l'arbre, comme fork et comme source.
   - Vérif : tests unitaires (`branch`, `fork`, `clear`, `args`, `forks`, `sessions/service`), dont fichier corrompu et échec d'écriture ; typecheck, lint.
+  - **Résultat (22 déc.)** : fait ; `/clear` dans un fork titré puis renommé vérifié en réel (`fork.real.test.ts`). Lien gardé en mémoire si l'écriture échoue (la suivante rattrape).
+    - Pour F3 : recalculer la coupe **à l'envoi** (la source a pu avancer depuis le clic, `null` garderait trop).
+    - Pour F4 : la fenêtre ne connaît pas l'ancêtre d'une session intermédiaire supprimée.
 
 - [ ] **F3. Fenêtre : « Repartir d'ici »**.
   - Bouton à côté de « Copier » dans `TurnItem`, jamais dans un sous-agent. Une fonction pure calcule la coupe depuis les éléments du fil, en ignorant les `notice` : fin du fil → `null`, `prompt` ou `command` → son id, message `queued` ou autre `turn` → pas de bouton. La passer par une valeur stable pour ne pas redessiner toutes les lignes.

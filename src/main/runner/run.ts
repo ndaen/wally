@@ -41,7 +41,7 @@ import type {
   ShellEntry,
 } from '@shared/runner'
 import { type ShellFn, shellDisplay, shellMessages } from '../shell'
-import { BRANCH_REFUSED_MESSAGE, type BranchPoint, isBranchRefusal } from './branch'
+import type { BranchPoint } from './branch'
 import { settingSources } from './catalog'
 import { LiveTail } from './live'
 import type { OutgoingPrompt } from './prompt'
@@ -67,8 +67,9 @@ export interface RunConfig {
   /**
    * Branchement (`resume` + `forkSession`) : le CLI ouvre une NOUVELLE session coupée à ce point ; son id arrive
    * par `system/init` (même mécanisme que `/clear`), la source n'est jamais écrite. Suppose `resume`.
+   * `title` : écrit dès `init`, l'emporte sur celui de la source (spike F1).
    */
-  fork?: BranchPoint
+  fork?: BranchPoint & { title?: string }
   /** Réglages de départ, mode compris (résolu par le service). */
   settings: RunSettings & { mode: PermissionModeChoice }
   query: QueryFn
@@ -164,7 +165,6 @@ function resultError(result: SDKResultMessage): string | undefined {
       : 'Claude a rencontré une erreur.'
   if (result.subtype === 'error_max_turns') return 'Le tour s’est arrêté : nombre maximal d’étapes atteint.'
   if (result.subtype === 'error_max_budget_usd') return 'Le tour s’est arrêté : budget atteint.'
-  if (result.errors.some(isBranchRefusal)) return BRANCH_REFUSED_MESSAGE
   // `[ede_diagnostic] …` accompagne tout arrêt ; ce n'est pas un message pour l'utilisateur.
   const details = result.errors.filter((e) => !e.startsWith('[ede_diagnostic]'))
   return details.length > 0
@@ -270,8 +270,8 @@ export class Run {
       ...(config.fork
         ? {
             forkSession: true,
-            resumeSessionAt: config.fork.resumeAt,
-            resumeDropsTurn: config.fork.dropsTurn,
+            ...(config.fork.resumeAt ? { resumeSessionAt: config.fork.resumeAt } : {}),
+            ...(config.fork.title ? { title: config.fork.title } : {}),
           }
         : {}),
       ...(config.cliPath ? { pathToClaudeCodeExecutable: config.cliPath } : {}),
@@ -663,10 +663,7 @@ export class Run {
       if (!this.isClosing && !this.error)
         this.error = `Claude Code s’est arrêté de lui-même.${this.stderrDetail()}`
     } catch (e) {
-      const message = e instanceof Error ? e.message : String(e)
-      // Refus de la coupe : le `result` d'erreur qui précède a déjà posé le message clair.
-      if (isBranchRefusal(message)) this.error ??= BRANCH_REFUSED_MESSAGE
-      else if (!this.isClosing)
+      if (!this.isClosing)
         this.error = `Claude Code s’est arrêté : ${e instanceof Error ? e.message : String(e)}${this.stderrDetail()}`
     } finally {
       this.finish()

@@ -21,7 +21,7 @@ import type {
 } from '@shared/runner'
 import { runShellCommand, type ShellFn } from '../shell'
 import { askEphemeral, askOnRun, MAX_ASIDE_QUESTION } from './aside'
-import type { BranchPoint, BranchPointResult } from './branch'
+import { type BranchPoint, type BranchPointResult, forkTitle } from './branch'
 import { type CatalogSdk, type InitInfo, probeInit, readDefaults, toCatalog } from './catalog'
 import { buildPrompt, runnerEnv } from './prompt'
 import { Run } from './run'
@@ -34,8 +34,12 @@ export interface RunnerSessions {
   liveState(sessionId: string): Promise<LiveState | undefined>
   /** Uuid du dernier message du fil dans le JSONL ; `null` si la session n'a aucun message. */
   lastMessageUuid(sessionId: string): Promise<string | null>
-  /** Où couper la session pour rejouer jusque juste avant ce prompt (`atUuid`), ou pourquoi c'est impossible. */
-  branchPoint(sessionId: string, atUuid: string): Promise<BranchPointResult>
+  /** Où couper la session pour la garder jusque juste avant `atUuid` (`null` : en entier), ou pourquoi c'est impossible. */
+  branchPoint(sessionId: string, atUuid: string | null): Promise<BranchPointResult>
+  /** Note que `fork` descend de `source` ; un échec d'écriture est journalisé, jamais levé. */
+  linkFork(fork: string, source: string): void
+  /** `/clear` : `next` prend la place de `previous` dans l'arbre des forks (mêmes garanties). */
+  replaceInForks(previous: string, next: string): void
   /** Résumé d'une session déjà indexée (son titre) ; `undefined` sinon. */
   summary(sessionId: string): { title: string } | undefined
   renameSession(sessionId: string, title: string): Promise<void>
@@ -71,6 +75,14 @@ export interface RunnerServiceOptions {
 }
 
 const NO_BRANCH = 'Claude Code s’est arrêté avant de créer la branche.'
+
+/** Le branchement demandé à `startRun` : la coupe, le titre, et ce qu'il devient. */
+interface ForkStart {
+  point: BranchPoint
+  title: string | undefined
+  adopted: (id: string) => void
+  failed: (run: Run) => void
+}
 
 type Events = { runUpdated: [state: RunState] }
 
@@ -142,11 +154,11 @@ export class RunnerService extends EventEmitter<Events> {
   }
 
   /**
-   * « Modifier » un message : un nouveau processus reprend la session source en `forkSession`, coupée avant
-   * ce message, et reçoit le texte édité. La source n'est jamais écrite : pas de verrou terminal (lecture
+   * « Modifier » un message ou « Repartir » d'une réponse : un nouveau processus reprend la session source en
+   * `forkSession`, coupée avant `atUuid` (ou entière), et reçoit le texte. La source n'est jamais écrite : pas de verrou terminal (lecture
    * seule), mais refusée si SON run a un tour en cours. Le run du fork n'est connu qu'à `system/init` : la
    * promesse rend alors l'id du fork (aucun état n'est émis avant, et `replaces` reste réservé à `/clear`).
-   * Tout refus (message non modifiable, CLI qui refuse la coupe) est un rejet.
+   * Le lien de parenté est noté à ce moment-là. Tout refus (coupe impossible, refus du CLI) est un rejet.
    */
   async branchAndSend(request: BranchRequest): Promise<string> {
     if (!request.text.trim() && request.attachments.length === 0) throw new Error('Le message est vide.')
@@ -159,8 +171,15 @@ export class RunnerService extends EventEmitter<Events> {
     return new Promise<string>((resolve, reject) => {
       this.startRun(
         { sessionId: request.sessionId, text: request.text, attachments: [], settings: request.settings },
-        found.point,
-        { adopted: resolve, failed: (run) => reject(new Error(run.state().error ?? NO_BRANCH)) },
+        {
+          point: found.point,
+          title: forkTitle(prompt.pending.text),
+          adopted: (id) => {
+            this.options.sessions.linkFork(id, request.sessionId)
+            resolve(id)
+          },
+          failed: (run) => reject(new Error(run.state().error ?? NO_BRANCH)),
+        },
       )
         .then((run) => run.send(prompt))
         .catch(reject)
@@ -216,11 +235,7 @@ export class RunnerService extends EventEmitter<Events> {
   }
 
   /** `fork` : branchement de `request.sessionId` (lue seulement) ; le run n'est pas enregistré sous son id. */
-  private async startRun(
-    request: SendRequest,
-    fork?: BranchPoint,
-    forkHooks?: { adopted: (id: string) => void; failed: (run: Run) => void },
-  ): Promise<Run> {
+  private async startRun(request: SendRequest, fork?: ForkStart): Promise<Run> {
     const { sessionId } = request
     // Un processus de cette session finit de s'arrêter (inactivité) : jamais deux écrivains.
     // (Un fork n'écrit pas la source : un processus au repos peut rester.)
@@ -276,7 +291,7 @@ export class RunnerService extends EventEmitter<Events> {
       sessionId,
       cwd,
       resume: known !== null,
-      ...(fork ? { fork } : {}),
+      ...(fork ? { fork: { ...fork.point, ...(fork.title ? { title: fork.title } : {}) } } : {}),
       settings: { ...request.settings, mode },
       query: sdk.query,
       ...this.cliPath,
@@ -298,12 +313,12 @@ export class RunnerService extends EventEmitter<Events> {
         // `/clear` : la nouvelle session remplace l'ancienne dans la liste. Un fork, lui, s'y ajoute.
         if (forking) {
           forking = false
-          forkHooks?.adopted(run.sessionId)
+          fork?.adopted(run.sessionId)
         } else void this.carryOver(previous, run.sessionId)
       },
       onClosed: () => {
         if (this.runs.get(run.sessionId) === run) this.runs.delete(run.sessionId)
-        if (forking) forkHooks?.failed(run)
+        if (forking) fork?.failed(run)
       },
     })
     if (!fork) this.runs.set(sessionId, run)
@@ -311,15 +326,19 @@ export class RunnerService extends EventEmitter<Events> {
   }
 
   /**
-   * `/clear` : la nouvelle session prend la place de l'ancienne dans la liste (même titre), qui part
-   * aux archives, intacte. Sans effet bloquant : un échec laisse simplement les deux sessions.
+   * `/clear` : la nouvelle session prend la place de l'ancienne dans la liste (même titre) et dans l'arbre
+   * des forks ; l'ancienne part aux archives, intacte. Sans effet bloquant : si le titre ou l'archivage
+   * échoue, les deux sessions restent dans la liste.
    */
   private async carryOver(previous: string, next: string): Promise<void> {
     try {
       const title = this.options.sessions.summary(previous)?.title
       // Le JSONL de la nouvelle session n'existe peut-être pas encore : on l'attend un peu.
       for (let attempt = 0; attempt < 20; attempt++) {
-        if (await this.options.sessions.sessionCwd(next)) break
+        if (await this.options.sessions.sessionCwd(next)) {
+          this.options.sessions.replaceInForks(previous, next)
+          break
+        }
         await new Promise((resolve) => setTimeout(resolve, 250))
       }
       if (title) await this.options.sessions.renameSession(next, title)

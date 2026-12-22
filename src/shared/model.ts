@@ -43,6 +43,8 @@ export interface SessionSummary {
   createdAt?: number
   archived: boolean
   origin: SessionOrigin
+  /** Session dont celle-ci est une branche, si Wally l'a créée (elle peut ne plus exister). */
+  forkOf?: string
   /** Présent seulement si un processus tient la session. */
   live?: LiveState
 }

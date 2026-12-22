@@ -119,10 +119,10 @@ export function sendRequestArg(value: unknown): SendRequest {
 }
 
 export function branchRequestArg(value: unknown): BranchRequest {
-  const o = record(value, 'Édition')
+  const o = record(value, 'Branche')
   if (!isSessionId(o.sessionId)) throw new Error('Identifiant de session invalide.')
-  // L'uuid d'une entrée du JSONL a la forme d'un identifiant de session.
-  if (!isSessionId(o.atUuid)) throw new Error('Identifiant de message invalide.')
+  // L'uuid d'une entrée du JSONL a la forme d'un identifiant de session. `null` (tout garder) est explicite.
+  if (o.atUuid !== null && !isSessionId(o.atUuid)) throw new Error('Identifiant de message invalide.')
   if (!Array.isArray(o.attachments) || o.attachments.length > MAX_ATTACHMENTS)
     throw new Error('Pièces jointes invalides.')
   return {

@@ -1,25 +1,14 @@
 /**
- * Branchement d'une session pour « éditer et renvoyer » (1.7.0). PUR : aucune E/S.
- * Mécanisme mesuré en réel (`spikes/edit/RESULTAT.md`) : `query({ resume: S, forkSession: true,
- * resumeSessionAt: <parentUuid du prompt>, resumeDropsTurn: <uuid du prompt> })`. La session
- * source n'est jamais touchée ; le fork prend un nouvel id (annoncé par `system/init`, comme `/clear`).
+ * Branchement d'une session : « Modifier » un message (1.7.0) ou « Repartir d'ici » après une réponse
+ * (1.8.0). PUR : aucune E/S. Mécanisme mesuré en réel (`spikes/edit/RESULTAT.md`, `spikes/fork/RESULTAT.md`) :
+ * `query({ resume: S, forkSession: true, title, resumeSessionAt: <parentUuid du message écarté> })`, sans
+ * `resumeSessionAt` pour tout garder. Jamais `resumeDropsTurn` : il refuse dès que plus d'un tour est jeté.
+ * La session source n'est jamais touchée ; le fork prend un nouvel id (annoncé par `system/init`, comme `/clear`).
  */
 
-/** Préfixe du refus de `resumeDropsTurn` (contrat de `sdk.d.ts`), dans `result.errors[0]` puis dans l'exception. */
-export const BRANCH_REFUSAL = 'Resume rejected by --resume-drops-turn:'
-
-/** Le refus est déterministe (la conversation a changé ou contient une compaction) : on n'insiste pas. */
-export const BRANCH_REFUSED_MESSAGE =
-  'Impossible de brancher ici : la conversation a changé depuis ce message, ou une compaction a eu lieu après lui. Rouvre la session et réessaie.'
-
-/** Vrai si ce texte (erreur d'un `result` ou message d'exception) est le refus de `resumeDropsTurn`. */
-export const isBranchRefusal = (text: string): boolean => text.includes(BRANCH_REFUSAL)
-
 export interface BranchPoint {
-  /** Dernière entrée de la chaîne qui précède le prompt : `resumeSessionAt`. */
-  resumeAt: string
-  /** Le prompt édité : `resumeDropsTurn`. */
-  dropsTurn: string
+  /** Dernière entrée gardée (`resumeSessionAt`) ; absente : toute la session est gardée. */
+  resumeAt?: string
 }
 
 export type BranchPointResult =
@@ -27,9 +16,10 @@ export type BranchPointResult =
   | { ok: false; reason: 'unknown' | 'first' | 'compacted'; message: string }
 
 const REFUSALS = {
-  unknown: 'Ce message ne peut pas être modifié (introuvable dans la session).',
-  first: 'Le premier message d’une session ne peut pas être modifié : démarre une nouvelle session.',
-  compacted: 'Ce message précède une compaction : il ne peut plus être modifié.',
+  unknown: 'Impossible de créer une branche ici : le message est introuvable dans la session.',
+  first:
+    'Impossible de créer une branche ici : rien ne précède ce message. Démarre plutôt une nouvelle session.',
+  compacted: 'Impossible de créer une branche ici : la conversation a été compactée depuis.',
 } as const
 
 interface Entry {
@@ -43,29 +33,42 @@ interface Entry {
   message?: { content?: unknown }
 }
 
-/** Un vrai message de l'utilisateur : texte ou images (stockés en tableau de blocs), jamais un `tool_result`. */
-function isHumanPrompt(entry: Entry): boolean {
-  if (entry.type !== 'user' || entry.isMeta || entry.isSidechain || entry.isCompactSummary) return false
+/** Sorties de commandes et notifications : des entrées `user` que l'utilisateur n'a pas tapées. */
+const NOT_TYPED = /^\s*<(?:local-command-std(?:out|err)|bash-std(?:out|err)|task-notification)>/
+
+/** Texte d'une entrée faite seulement de texte ou d'images ; `null` sinon (un `tool_result`, par exemple). */
+function plainText(entry: Entry): string | null {
   const content = entry.message?.content
-  if (typeof content === 'string') return true
-  return (
-    Array.isArray(content) &&
-    content.length > 0 &&
-    content.every((b) => b && typeof b === 'object' && (b.type === 'text' || b.type === 'image'))
-  )
+  if (typeof content === 'string') return content
+  if (!Array.isArray(content) || content.length === 0) return null
+  if (!content.every((b) => b && typeof b === 'object' && (b.type === 'text' || b.type === 'image')))
+    return null
+  return content.map((b) => (typeof b.text === 'string' ? b.text : '')).join('')
 }
+
+/** Un message tapé par l'utilisateur : prompt, `/commande` ou `!commande`. */
+function isTyped(entry: Entry): boolean {
+  if (entry.type !== 'user' || entry.isMeta || entry.isSidechain || entry.isCompactSummary) return false
+  const text = plainText(entry)
+  return text !== null && !NOT_TYPED.test(text)
+}
+
+/** L'avertissement que le CLI écrit juste avant une commande locale : il va avec elle, pas avec ce qui précède. */
+const isCaveat = (entry: Entry | undefined): boolean =>
+  entry?.isMeta === true && plainText(entry)?.trimStart().startsWith('<local-command-caveat>') === true
 
 const isCompaction = (entry: Entry): boolean =>
   entry.isCompactSummary === true || (entry.type === 'system' && entry.subtype === 'compact_boundary')
 
 /**
- * Où couper pour rejouer la session jusque juste avant `promptUuid` ? `parentUuid` de l'entrée du prompt,
- * quelle qu'elle soit (assistant, attachment…). Sans parent (premier prompt) : rien à garder. Une
- * compaction écrite après le prompt : le CLI refuse, on le dit avant de lancer quoi que ce soit.
- * Un message « steer » n'est pas une entrée `user` ordinaire : il est introuvable ici, donc refusé.
+ * Où couper pour garder la session jusque juste avant `atUuid` (prompt, `/commande` ou `!commande`) ? Au
+ * `parentUuid` de cette entrée, quel qu'il soit (assistant, attachment…), ou au-dessus de l'avertissement qui
+ * précède une commande locale. Sans parent (premier message) : rien à garder. Une compaction écrite après :
+ * refusé (le CLI l'accepterait). Un message « steer » n'est pas une entrée `user` ordinaire : introuvable, donc refusé.
  */
-export function findBranchPoint(jsonl: string, promptUuid: string): BranchPointResult {
-  let prompt: Entry | undefined
+export function findBranchPoint(jsonl: string, atUuid: string): BranchPointResult {
+  const caveats = new Map<string, Entry>()
+  let target: Entry | undefined
   for (const line of jsonl.split('\n')) {
     if (!line.trim()) continue
     let entry: Entry
@@ -74,13 +77,27 @@ export function findBranchPoint(jsonl: string, promptUuid: string): BranchPointR
     } catch {
       continue // dernière ligne en cours d'écriture
     }
-    if (!prompt) {
-      if (entry.uuid === promptUuid && isHumanPrompt(entry)) prompt = entry
+    if (!target) {
+      if (entry.uuid === atUuid && isTyped(entry)) target = entry
+      else if (entry.uuid && isCaveat(entry)) caveats.set(entry.uuid, entry)
       continue
     }
     if (isCompaction(entry)) return { ok: false, reason: 'compacted', message: REFUSALS.compacted }
   }
-  if (!prompt) return { ok: false, reason: 'unknown', message: REFUSALS.unknown }
-  if (!prompt.parentUuid) return { ok: false, reason: 'first', message: REFUSALS.first }
-  return { ok: true, point: { resumeAt: prompt.parentUuid, dropsTurn: promptUuid } }
+  if (!target) return { ok: false, reason: 'unknown', message: REFUSALS.unknown }
+  const caveat = target.parentUuid ? caveats.get(target.parentUuid) : undefined
+  const resumeAt = (caveat ?? target).parentUuid
+  if (!resumeAt) return { ok: false, reason: 'first', message: REFUSALS.first }
+  return { ok: true, point: { resumeAt } }
+}
+
+const TITLE_LENGTH = 60
+
+/** Titre d'un fork : le début de son premier message (sinon il porterait celui de la source) ; `undefined` sans texte. */
+export function forkTitle(text: string): string | undefined {
+  const chars = [...text.replace(/\s+/g, ' ').trim()] // par caractère : jamais un emoji coupé en deux
+  if (chars.length <= TITLE_LENGTH) return chars.join('') || undefined
+  const cut = chars.slice(0, TITLE_LENGTH).join('')
+  const space = cut.lastIndexOf(' ')
+  return `${(space > TITLE_LENGTH / 2 ? cut.slice(0, space) : cut).trimEnd()}…`
 }

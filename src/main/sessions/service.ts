@@ -9,6 +9,7 @@ import { basename, join } from 'node:path'
 import type { Conversation, LiveState, SearchHit, SessionSummary, SessionsUpdate } from '@shared/model'
 import { type BranchPointResult, findBranchPoint } from '../runner/branch'
 import { errorMessage, mapLimit } from './files'
+import type { ForkStore } from './forks'
 import { type IndexedSession, listAllSessions, projectCwd, readOneSession, type SessionHead } from './list'
 import { isClaudeMemFolder, isSessionId, projectsRoot, registryRoot } from './paths'
 import { LiveRegistry } from './registry'
@@ -27,6 +28,8 @@ export interface SessionServiceOptions {
   projectsDir?: () => string
   registryDir?: () => string
   registryPeriodMs?: number
+  /** Filiation des forks créés par Wally ; absent : aucune. */
+  forks?: ForkStore
 }
 
 type Events = {
@@ -52,6 +55,7 @@ export class SessionService extends EventEmitter<Events> {
   private readonly cliPath: string | undefined
   private readonly root: () => string
   private readonly registry: LiveRegistry
+  private readonly forks: ForkStore | undefined
   private index = new Map<string, IndexedSession>()
   private heads = new Map<string, SessionHead>()
   /** Dossier projet → `cwd` d'origine (le `dir` du SDK). */
@@ -69,6 +73,7 @@ export class SessionService extends EventEmitter<Events> {
     super()
     this.cliPath = options.cliPath
     this.root = options.projectsDir ?? projectsRoot
+    this.forks = options.forks
     this.registry = new LiveRegistry(
       options.registryDir ?? registryRoot,
       options.selfPid,
@@ -113,6 +118,7 @@ export class SessionService extends EventEmitter<Events> {
     this.listing ??= (async () => {
       try {
         const { sessions, heads } = await listAllSessions(this.root(), (id) => this.registry.get(id))
+        for (const s of sessions) s.summary = this.withFork(s.summary)
         this.index = new Map(sessions.map((s) => [s.summary.id, s]))
         this.heads = heads
         for (const s of sessions) this.projectDirs.set(s.projectDir, s.sdkDir)
@@ -167,6 +173,7 @@ export class SessionService extends EventEmitter<Events> {
     )
     if (!fresh) return known ? this.removeFromIndex(sessionId) : null
     this.heads.set(sessionId, fresh.head)
+    fresh.session.summary = this.withFork(fresh.session.summary)
     if (known && JSON.stringify(known.summary) === JSON.stringify(fresh.session.summary)) return null
     this.index.set(sessionId, fresh.session)
     return { upserted: [fresh.session.summary], removed: [] }
@@ -195,6 +202,47 @@ export class SessionService extends EventEmitter<Events> {
     // La conversation suivie dépend aussi de l'état vivant (agent « en cours » ou interrompu),
     // sans qu'aucun fichier ne change : relecture forcée.
     if (this.watched && ids.includes(this.watched.sessionId)) void this.reloadWatched(this.watched)
+  }
+
+  // ─── Filiation des forks ──────────────────────────────────────────────────
+
+  /** Le résumé avec son lien de parenté à jour (`live` reste en dernier : les résumés se comparent en JSON). */
+  private withFork(summary: SessionSummary): SessionSummary {
+    const { live, forkOf: _stale, ...rest } = summary
+    const source = this.forks?.sourceOf(summary.id)
+    return { ...rest, ...(source ? { forkOf: source } : {}), ...(live ? { live } : {}) }
+  }
+
+  /** Note que `fork` descend de `source` ; un échec d'écriture est journalisé, jamais levé. */
+  linkFork(fork: string, source: string): void {
+    if (!this.forks) return
+    const saved = this.forks.link(fork, source)
+    this.pushForks([fork])
+    this.logUnsaved(saved)
+  }
+
+  /** `/clear` : `next` prend la place de `previous`, comme fork et comme source. */
+  replaceInForks(previous: string, next: string): void {
+    if (!this.forks) return
+    const { changed, saved } = this.forks.replace(previous, next)
+    this.pushForks(changed)
+    this.logUnsaved(saved)
+  }
+
+  /** Repousse les sessions listées dont le lien a changé (un fork tout neuf ne l'est pas encore). */
+  private pushForks(ids: string[]): void {
+    const upserted: SessionSummary[] = []
+    for (const id of ids) {
+      const entry = this.index.get(id)
+      if (!entry) continue
+      entry.summary = this.withFork(entry.summary)
+      upserted.push(entry.summary)
+    }
+    if (upserted.length > 0) this.emit('sessionsUpdated', { upserted, removed: [] })
+  }
+
+  private logUnsaved(saved: Promise<void>): void {
+    saved.catch((e) => console.warn('[sessions] filiation des forks non enregistrée :', errorMessage(e)))
   }
 
   // ─── Conversation ─────────────────────────────────────────────────────────
@@ -387,11 +435,12 @@ export class SessionService extends EventEmitter<Events> {
     return messages.at(-1)?.uuid ?? null
   }
 
-  /** Où couper la session pour rejouer jusque juste avant ce prompt (lecture seule du JSONL). */
-  async branchPoint(sessionId: string, promptUuid: string): Promise<BranchPointResult> {
+  /** Où couper la session pour la garder jusque juste avant `atUuid` ; `null` : en entier (lecture seule du JSONL). */
+  async branchPoint(sessionId: string, atUuid: string | null): Promise<BranchPointResult> {
     const session = isSessionId(sessionId) ? await this.locate(sessionId) : null
     if (!session) return { ok: false, reason: 'unknown', message: 'Cette session n’existe plus.' }
-    return findBranchPoint(await readFile(session.file, 'utf8'), promptUuid)
+    if (atUuid === null) return { ok: true, point: {} }
+    return findBranchPoint(await readFile(session.file, 'utf8'), atUuid)
   }
 
   /** Relit le registre (lecture ponctuelle), puis dit qui tient la session en ce moment. */

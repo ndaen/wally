@@ -8,7 +8,7 @@ import { appendFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, w
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Conversation, SessionsUpdate } from '@shared/model'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   FIXTURE_CWD,
   FIXTURE_FOLDER,
@@ -17,6 +17,7 @@ import {
   FIXTURE_TITLES,
   fixtureMessages,
 } from '../../../tests/fixtures/sessions'
+import { ForkStore } from './forks'
 import { SessionService } from './service'
 import { readSubagents } from './subagents'
 import { buildConversation, type TranscriptEntry } from './transcript'
@@ -190,5 +191,58 @@ describe('SessionService sur les fixtures (SDK réel)', () => {
     await waitFor(() => updates.some((u) => u.upserted.some((s) => s.id === id)))
     await service.watchConversation(null)
     expect(service.watchedSessionId).toBeNull()
+  })
+})
+
+describe('filiation des forks', () => {
+  const { tools, agents, commands } = FIXTURE_SESSIONS
+  const NEXT = 'aaaaaaaa-0000-4000-8000-000000000000'
+  const build = (file: string) => {
+    const forked = new SessionService({ forks: new ForkStore(file) })
+    const pushed: SessionsUpdate[] = []
+    forked.on('sessionsUpdated', (u) => pushed.push(u))
+    return { forked, pushed }
+  }
+  const forkOf = async (s: SessionService, id: string) =>
+    (await s.listSessions()).find((x) => x.id === id)?.forkOf
+
+  it('le lien est poussé, listé, et gardé à la relecture de la session', async () => {
+    const { forked, pushed } = build(join(home, 'forks.json'))
+    expect(await forkOf(forked, tools)).toBeUndefined()
+    forked.linkFork(tools, agents)
+    expect(pushed).toMatchObject([{ upserted: [{ id: tools, forkOf: agents }], removed: [] }])
+    expect(await forkOf(forked, tools)).toBe(agents)
+    pushed.length = 0
+    await forked.renameSession(tools, 'Branche renommée')
+    expect(pushed.at(-1)?.upserted[0]).toMatchObject({ title: 'Branche renommée', forkOf: agents })
+  })
+
+  it('/clear : la nouvelle place est poussée pour l’ancienne session et ses forks', async () => {
+    const { forked, pushed } = build(join(home, 'forks-clear.json'))
+    await forked.listSessions()
+    forked.linkFork(tools, agents)
+    forked.linkFork(commands, tools)
+    pushed.length = 0
+    forked.replaceInForks(tools, NEXT)
+    const byId = new Map(pushed.flatMap((u) => u.upserted).map((s) => [s.id, s]))
+    expect(byId.get(commands)?.forkOf).toBe(NEXT)
+    expect(byId.get(tools)).not.toHaveProperty('forkOf')
+  })
+
+  it('un échec d’écriture est journalisé, jamais levé ; le lien reste affiché', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const blocker = join(home, 'bloqueur')
+    writeFileSync(blocker, '')
+    const { forked } = build(join(blocker, 'forks.json'))
+    forked.linkFork(tools, agents)
+    await waitFor(() => warn.mock.calls.length > 0)
+    expect(await forkOf(forked, tools)).toBe(agents)
+    warn.mockRestore()
+  })
+
+  it('point de coupe : `null` garde toute la session ; session inconnue refusée', async () => {
+    const { forked } = build(join(home, 'forks.json'))
+    expect(await forked.branchPoint(tools, null)).toEqual({ ok: true, point: {} })
+    expect(await forked.branchPoint(NEXT, null)).toMatchObject({ ok: false, reason: 'unknown' })
   })
 })

@@ -88,9 +88,9 @@ export interface WallyInvokeApi {
    */
   sendPrompt(request: SendRequest): Promise<void>
   /**
-   * Édite et renvoie un message : nouvelle session (fork) coupée avant ce message, avec le texte édité.
-   * Rend l'id du fork une fois la branche créée. Rejet si la session source a un tour en cours, si le
-   * message ne peut pas être modifié (premier message, avant une compaction) ou si le CLI refuse la coupe.
+   * Envoie un message dans une branche : nouvelle session (fork) coupée avant `atUuid`, ou gardée en entier.
+   * Rend l'id du fork une fois la branche créée. Rejet si la session source a un tour en cours, si on ne
+   * peut pas couper là (premier message, avant une compaction) ou si le CLI refuse la coupe.
    * Rien n'est écrit dans la source.
    */
   branchAndSend(request: BranchRequest): Promise<string>

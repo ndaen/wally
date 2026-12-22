@@ -137,6 +137,8 @@ class Sessions extends EventEmitter implements RunnerSessions {
   async branchPoint(): Promise<BranchPointResult> {
     return { ok: false, reason: 'unknown', message: 'non utilisé' }
   }
+  linkFork() {}
+  replaceInForks() {}
   summary() {
     return undefined
   }
