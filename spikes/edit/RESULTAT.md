@@ -28,6 +28,9 @@ resumeSessionAt: <parentUuid du prompt>, resumeDropsTurn: <uuid du prompt> } })`
 | (e) session avec compaction (`/compact`, puis tour 4) | OK : fork @ `parentUuid` du prompt 4 : succès, nouvelle session, DELTA absent, ALPHA/BRAVO/CHARLIE connus par le résumé de compaction, source inchangée. |
 | (e2) éditer un prompt **antérieur** à la compaction (prompt 3, après `/compact` + tour 4) | **refusé** par le garde-fou : `result` `error_during_execution`, `errors[0]` = `Resume rejected by --resume-drops-turn: … range contains a compaction summary; entry 4 …` (+ l'exception) ; aucun nouveau fichier ; source inchangée. Cas **non supporté, mais refusé proprement** |
 
+> **Correction (22 déc. 2026, `spikes/fork/RESULTAT.md`)** : aucun message suivi d'un autre tour n'a été testé ici, hors compaction (e2). `resumeDropsTurn`
+> refuse dès que plus d'un tour est jeté : ne pas le passer, malgré le « mécanisme retenu » et le « garde-fou à garder » ci-dessus.
+
 ## Pièges pour S2 / S3
 
 1. **Les prompts sont stockés en tableau de blocs** (`[{type:'text',text}]`, plus `image`), pas en

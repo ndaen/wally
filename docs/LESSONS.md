@@ -502,3 +502,9 @@ lui-même (`git`, `rg`… : B4).
 **Règle** : run vivant → `askSideQuestion` dessus ; sinon `Query` éphémère `resume` + `persistSession:false` + hooks et MCP coupés (recette de la sonde), fermée aussitôt ; jamais `forkSession()`. Ne jamais `break` un `for await` sur une `Query` : ça la ferme. Une conclusion sur « qui a écrit ce fichier » exige un test isolé (attendre la fin du processus précédent), pas un diff de lignes.
 
 *16 déc. 2026*
+
+## `resumeDropsTurn` ne sait jeter qu'un seul tour
+**Constat** (spike F1, `spikes/fork/RESULTAT.md`) : le CLI refuse la coupe si un autre tour, un `!cmd` ou une compaction suit. La 1.7 le passait toujours, et ses tests ne modifiaient que le dernier message : le défaut est passé.
+**Règle** : couper avec `resumeSessionAt` seul. Tester une coupe à la fin **et** au milieu de la conversation. Dans un test de mémoire, des mots sans suite logique (haiku complète ALPHA par BRAVO) et une preuve lue dans le JSONL.
+
+*22 déc. 2026*
