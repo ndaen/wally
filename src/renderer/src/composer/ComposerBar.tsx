@@ -41,7 +41,7 @@ import { markParkedEdit } from '../state/drafts'
 import { loadDraft, saveDraft } from '../state/prefs'
 import { ContextGauge } from './ContextGauge'
 import { useLatest } from './hooks'
-import { onEditRequest } from './lib/editRequest'
+import { type BranchDraft, onEditRequest } from './lib/editRequest'
 import { isTurnActive } from './lib/format'
 import { HISTORY_START, type HistoryNav, onFirstLine, onLastLine, stepHistory } from './lib/history'
 import { type ImageAttachment, imagePlan, imageUrl, readImage } from './lib/images'
@@ -79,10 +79,10 @@ export interface ComposerBarProps {
   /** Présente quand le panneau est ouvert : Échap le ferme avant d'arrêter Claude. */
   onAsideClose?: () => void
   /**
-   * « Modifier » un message passé : l'envoi du texte édité crée une branche. Résolue une fois la branche
-   * ouverte (l'appelant bascule alors sur elle), rejetée si elle est refusée. Absente : pas d'édition.
+   * « Modifier » un message ou « Repartir » d'une réponse : l'envoi crée une branche. Résolue une fois la branche
+   * ouverte (l'appelant bascule alors sur elle), rejetée si elle est refusée. Absente : pas de branche.
    */
-  onBranch?: (request: { atUuid: string; text: string; attachments: Attachment[] }) => Promise<unknown>
+  onBranch?: (draft: BranchDraft) => Promise<unknown>
   searchFiles: (query: string) => Promise<string[]>
   pathForFile: (file: File) => string
   history: string[]
@@ -94,11 +94,16 @@ interface Chip {
   attachment: Attachment
 }
 
-/** Mode édition : le message `atUuid` est dans la saisie ; `stash` est le brouillon d'avant, rendu à la sortie. */
-interface Editing {
-  atUuid: string
-  stash: { text: string; chips: Chip[] }
+interface Stash {
+  text: string
+  chips: Chip[]
 }
+
+/**
+ * Le prochain envoi crée une branche. `edit` : le message visé est dans la saisie, `stash` est le brouillon
+ * d'avant, rendu à la sortie. `fork` : la saisie reste le brouillon, il n'y a rien à rendre.
+ */
+type Editing = { kind: 'edit'; targetId: string; stash: Stash } | { kind: 'fork'; targetId: string }
 
 /** Éditions en cours des sessions quittées sans envoyer, par `draftKey` (en mémoire : perdues à la fermeture). */
 const parkedEdits = new Map<string, { editing: Editing; text: string; chips: Chip[]; lastChipId: number }>()
@@ -142,7 +147,10 @@ export function ComposerBar({
 
   // Une édition laissée en changeant de session reprend où elle en était.
   const [parked] = useState(() => parkedEdits.get(draftKey))
-  const [text, setText] = useState(() => parked?.text ?? loadDraft(draftKey))
+  // Le texte d'un `fork` est le brouillon enregistré, qui a pu recevoir des messages rendus entre-temps.
+  const [text, setText] = useState(() =>
+    parked?.editing.kind === 'edit' ? parked.text : loadDraft(draftKey),
+  )
   /** Position du curseur quand la saisie a le focus et rien de sélectionné ; sinon `null`. */
   const [caret, setCaret] = useState<number | null>(null)
   const [chips, setChips] = useState<Chip[]>(parked?.chips ?? [])
@@ -166,8 +174,9 @@ export function ComposerBar({
   const branchingRef = useLatest(branching)
 
   // ─── Brouillon (49) ───
-  // En édition, le brouillon est celui d'avant : le texte du message édité n'y entre jamais.
-  const draft = editing ? editing.stash.text : text
+  // En édition, le brouillon est celui d'avant : le texte du message édité n'y entre jamais. Une branche en
+  // cours d'ouverture emporte le sien (refusée, il revient : la barre l'a encore, ou l'appelant le rend).
+  const draft = editing?.kind === 'edit' ? editing.stash.text : editing && branching ? '' : text
   const draftRef = useLatest(draft)
   useEffect(() => {
     const timer = setTimeout(() => saveDraft(draftKey, draft), 300)
@@ -184,7 +193,7 @@ export function ComposerBar({
     [draftKey],
   )
 
-  // ─── Édition d'un message passé ───
+  // ─── Branches : modifier un message, repartir d'une réponse ───
   // Démontée en pleine édition, la barre la range pour son retour. Déjà envoyée : c'est à l'appelant de
   // rendre le texte en cas de refus.
   useEffect(() => {
@@ -198,18 +207,35 @@ export function ComposerBar({
         chips: chipsRef.current,
         lastChipId: chipId.current,
       })
-      markParkedEdit(draftKey, true)
+      // Le texte d'un `fork` est déjà le brouillon enregistré : il signale la session à lui seul.
+      markParkedEdit(draftKey, editingRef.current.kind === 'edit')
     }
   }, [draftKey, editingRef, branchingRef, textRef, chipsRef])
-  // Pas d'abonné pendant un tour ou verrouillée : le bouton « Modifier » n'apparaît pas.
+  const restoreStash = useLatest((stash: Stash) => {
+    nextCaret.current = stash.text.length
+    setText(stash.text)
+    setChips(stash.chips)
+  })
+  // Pas d'abonné pendant un tour ou verrouillée : les boutons du fil n'apparaissent pas.
   const canBranch = onBranch !== undefined && !locked && !busy && !branching
   useEffect(() => {
     if (!canBranch) return
     return onEditRequest((request) => {
-      const stash = editingRef.current?.stash ?? { text: textRef.current, chips: chipsRef.current }
-      setEditing({ atUuid: request.atUuid, stash })
+      const current = editingRef.current
+      const stash = current?.kind === 'edit' ? current.stash : null
       setEditError(null)
       setNav(HISTORY_START)
+      if (request.kind === 'fork') {
+        if (stash) restoreStash.current(stash)
+        setEditing({ kind: 'fork', targetId: request.targetId })
+        requestAnimationFrame(() => inputRef.current?.focus())
+        return
+      }
+      setEditing({
+        kind: 'edit',
+        targetId: request.targetId,
+        stash: stash ?? { text: textRef.current, chips: chipsRef.current },
+      })
       const at = request.text.length
       // Un message qui finit par `@chemin` n'ouvre pas la liste des fichiers (↵ enverrait, pas compléter).
       const recalled = findTrigger(request.text, at)
@@ -225,13 +251,11 @@ export function ComposerBar({
       )
       requestAnimationFrame(() => inputRef.current?.focus())
     })
-  }, [canBranch, editingRef, textRef, chipsRef, inputRef])
+  }, [canBranch, editingRef, textRef, chipsRef, inputRef, restoreStash])
 
-  /** Quitte l'édition et rend le brouillon d'avant. */
-  const leaveEdit = (stash: Editing['stash']) => {
-    nextCaret.current = stash.text.length
-    setText(stash.text)
-    setChips(stash.chips)
+  /** Quitte le mode : une édition rend le brouillon d'avant, un `fork` laisse la saisie telle quelle. */
+  const leaveEdit = (current: Editing) => {
+    if (current.kind === 'edit') restoreStash.current(current.stash)
     setEditing(null)
     setEditError(null)
   }
@@ -242,13 +266,15 @@ export function ComposerBar({
     setEditError(null)
     try {
       await onBranch({
-        atUuid: current.atUuid,
+        kind: current.kind,
+        targetId: current.targetId,
         text: text.trim(),
         attachments: chips.map((c) => c.attachment),
       })
-      leaveEdit(current.stash)
+      leaveEdit(current)
+      if (current.kind === 'fork') restoreStash.current({ text: '', chips: [] }) // parti dans la branche
     } catch (e) {
-      // Refus : le texte édité reste dans la barre, rien n'est perdu.
+      // Refus : le texte reste dans la barre, rien n'est perdu.
       setEditError(ipcErrorMessage(e))
     } finally {
       setBranching(false)
@@ -375,11 +401,13 @@ export function ComposerBar({
         setNotice('La barre contient déjà un brouillon : vide-la d’abord.')
         return
       }
+      // Une commande `!` n'a pas de sens dans une branche à ouvrir : la saisie (vide) quitte ce mode.
+      if (editingRef.current?.kind === 'fork') setEditing(null)
       replaceTextRef.current(next, next.length)
       // Après le rendu : sur un fichier ouvert, la barre vient de redevenir visible.
       requestAnimationFrame(() => inputRef.current?.focus())
     })
-  }, [locked, textRef, inputRef, replaceTextRef])
+  }, [locked, textRef, inputRef, replaceTextRef, editingRef])
 
   const syncCaret = (el: HTMLTextAreaElement) => {
     setCaret(el.selectionStart === el.selectionEnd ? el.selectionStart : null)
@@ -427,6 +455,10 @@ export function ComposerBar({
   const send = (steer = false) => {
     if (!canSend) return
     if (editing) {
+      if (editing.kind === 'fork' && (shellInput(text) || asideInput(text) !== null)) {
+        setNotice('Ni commande « ! » ni « /btw » dans une nouvelle branche : Échap pour en sortir.')
+        return
+      }
       void branch(editing)
       return
     }
@@ -449,7 +481,7 @@ export function ComposerBar({
   }
 
   const recall = (direction: 'up' | 'down') => {
-    if (editing) return false
+    if (editing?.kind === 'edit') return false
     const step = stepHistory(nav, history, text, direction)
     if (!step) return false
     setNav(step.nav)
@@ -521,7 +553,7 @@ export function ComposerBar({
     }
     if (e.key === 'Escape' && editing) {
       e.preventDefault()
-      if (!branching) leaveEdit(editing.stash)
+      if (!branching) leaveEdit(editing)
       return
     }
     if (e.key === 'Escape' && onAsideClose) {
@@ -627,9 +659,11 @@ export function ComposerBar({
         ? 'Claude attend ta réponse ci-dessus. ↵ met un message en file, ⌘↵ le glisse dans le tour.'
         : busy
           ? 'Claude travaille : ↵ met ton message en file, ⌘↵ le glisse dans le tour.'
-          : onAside
-            ? 'Demande quelque chose à Claude… (« ! » : commande shell, « /btw » ou ⌥↵ : question à côté)'
-            : 'Demande quelque chose à Claude… (« ! » pour lancer une commande shell)'
+          : editing
+            ? 'Message pour la nouvelle branche…'
+            : onAside
+              ? 'Demande quelque chose à Claude… (« ! » : commande shell, « /btw » ou ⌥↵ : question à côté)'
+              : 'Demande quelque chose à Claude… (« ! » pour lancer une commande shell)'
 
   return (
     <div
@@ -681,16 +715,20 @@ export function ComposerBar({
         >
           <GitBranch size={13} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
           <span className="min-w-0 flex-1">
-            <span className="font-medium">Édition du message — nouvelle branche.</span>{' '}
+            <span className="font-medium">
+              {editing.kind === 'edit'
+                ? 'Édition du message — nouvelle branche.'
+                : 'Nouvelle branche à partir de cette réponse.'}
+            </span>{' '}
             <span className="text-ink-muted">
-              La session d’origine reste intacte ; les fichiers modifiés depuis ce message ne sont pas
-              annulés. Échap annule.
+              La session d’origine reste intacte ; les fichiers modifiés depuis{' '}
+              {editing.kind === 'edit' ? 'ce message' : 'cette réponse'} ne sont pas annulés. Échap annule.
             </span>
           </span>
           <button
             type="button"
             disabled={branching}
-            onClick={() => leaveEdit(editing.stash)}
+            onClick={() => leaveEdit(editing)}
             className="shrink-0 rounded px-1.5 text-ink-muted enabled:hover:bg-hover enabled:hover:text-ink disabled:cursor-not-allowed"
           >
             Annuler

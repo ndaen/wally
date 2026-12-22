@@ -1,5 +1,5 @@
 import type { TranscriptItem } from '@shared/model'
-import { Info, ListCollapse, PencilLine, Sparkles, SquareTerminal } from 'lucide-react'
+import { GitBranch, Info, ListCollapse, PencilLine, Sparkles, SquareTerminal } from 'lucide-react'
 import { memo, type ReactNode, useMemo } from 'react'
 import { imageAttachments, requestEdit, useHasEditTarget } from '../composer/lib/editRequest'
 import { TurnBlocks } from './blocks'
@@ -100,12 +100,39 @@ function EditButton({ item }: { item: Item<'prompt'> }) {
       aria-label="Modifier ce message"
       title="Modifier ce message (crée une nouvelle branche)"
       onClick={() =>
-        requestEdit({ atUuid: item.id, text: item.text, attachments: imageAttachments(item.images) })
+        requestEdit({
+          kind: 'edit',
+          targetId: item.id,
+          text: item.text,
+          attachments: imageAttachments(item.images),
+        })
       }
       className="ml-1 flex h-6 items-center gap-1 rounded px-1.5 text-[11px] text-ink-muted opacity-0 group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100"
     >
       <PencilLine size={12} strokeWidth={1.75} aria-hidden />
       Modifier
+    </button>
+  )
+}
+
+/**
+ * « Repartir d'ici » : le prochain message partira dans une nouvelle session gardée jusqu'à cette réponse.
+ * Mêmes absences que « Modifier », plus une réponse pas encore écrite (`live:`) ou suivie d'autre chose
+ * qu'un message (`unbranchable`).
+ */
+function BranchButton({ turnId }: { turnId: string }) {
+  const hasTarget = useHasEditTarget()
+  const { unbranchable } = useChatActions()
+  if (!hasTarget || turnId.startsWith('live:') || unbranchable?.has(turnId)) return null
+  return (
+    <button
+      type="button"
+      title="Continuer dans une nouvelle branche à partir de cette réponse"
+      onClick={() => requestEdit({ kind: 'fork', targetId: turnId })}
+      className="flex items-center gap-1.5 rounded px-1.5 py-0.5 text-[11.5px] text-ink-muted hover:bg-hover hover:text-ink"
+    >
+      <GitBranch size={12} strokeWidth={1.75} aria-hidden />
+      Repartir d’ici
     </button>
   )
 }
@@ -128,8 +155,9 @@ function TurnItem({ item, nested }: { item: Item<'turn'>; nested: boolean }) {
         <Meta who="Claude" timestamp={item.timestamp} model={formatModel(item.model)} />
         <TurnBlocks blocks={item.blocks} itemId={item.id} />
         {hasText && (
-          <div className="border-t border-line pt-2">
+          <div className="flex items-center gap-1 border-t border-line pt-2">
             <CopyButton getText={() => turnMarkdown(item.blocks)} className="-ml-1.5" />
+            <BranchButton turnId={item.id} />
           </div>
         )}
       </div>

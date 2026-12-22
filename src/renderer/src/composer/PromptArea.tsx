@@ -30,7 +30,7 @@ export interface PromptAreaProps {
   onAside?: (question: string) => void
   /** Présente quand le panneau est ouvert : Échap le ferme avant d'arrêter Claude. */
   onAsideClose?: () => void
-  /** « Modifier » un message passé (voir `ComposerBar`). Absente : pas d'édition. */
+  /** « Modifier » un message ou « Repartir » d'une réponse (voir `ComposerBar`). Absente : pas de branche. */
   onBranch?: ComposerBarProps['onBranch']
   onRemoveQueued: (id: string) => void
   onAnswer: (requestId: string, answer: RequestAnswer) => void

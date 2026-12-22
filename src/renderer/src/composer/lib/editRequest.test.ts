@@ -20,10 +20,10 @@ describe('imageAttachments', () => {
 describe('bus d’édition', () => {
   it('livre la demande à la barre abonnée, puis plus rien après désabonnement', () => {
     const seen: string[] = []
-    const off = onEditRequest((r) => seen.push(r.atUuid))
-    requestEdit({ atUuid: 'a', text: 't', attachments: [] })
+    const off = onEditRequest((r) => seen.push(r.targetId))
+    requestEdit({ kind: 'edit', targetId: 'a', text: 't', attachments: [] })
     off()
-    requestEdit({ atUuid: 'b', text: 't', attachments: [] })
+    requestEdit({ kind: 'fork', targetId: 'b' })
     expect(seen).toEqual(['a'])
   })
 })

@@ -49,7 +49,7 @@ interface Props {
   /** Linky est là : le bouton « Publier » des onglets d'une page HTML. */
   onPublish?: (path: string) => void
   onPromptControls?: (controls: SettingsControls | null) => void
-  /** Une branche s'est ouverte depuis un message modifié de `source` : basculer dessus. */
+  /** Une branche de `source` s'est ouverte : basculer dessus. */
   onBranched?: (source: string, sessionId: string, cwd: string) => void
   /** Export de la conversation affichée ; absent s'il n'y a rien à exporter. */
   onExport?: () => void

@@ -96,7 +96,7 @@ La 1.7.0 sait brancher une conversation, mais seulement en modifiant un message 
     - Pour F3 : recalculer la coupe **à l'envoi** (la source a pu avancer depuis le clic, `null` garderait trop).
     - Pour F4 : la fenêtre ne connaît pas l'ancêtre d'une session intermédiaire supprimée.
 
-- [ ] **F3. Fenêtre : « Repartir d'ici »**.
+- [x] **F3. Fenêtre : « Repartir d'ici »**.
   - Bouton à côté de « Copier » dans `TurnItem`, jamais dans un sous-agent. Une fonction pure calcule la coupe depuis les éléments du fil, en ignorant les `notice` : fin du fil → `null`, `prompt` ou `command` → son id, message `queued` ou autre `turn` → pas de bouton. La passer par une valeur stable pour ne pas redessiner toutes les lignes.
   - `editRequest.ts` et `ComposerBar` : le mode porte `kind: 'edit' | 'fork'`. En fork, le brouillon en cours reste dans la saisie (rien à préremplir) et n'est pas rendu après l'envoi ; Échap quitte le mode sans perdre le texte tapé. Bandeau : « Nouvelle branche à partir de cette réponse », avec l'avis sur les fichiers non annulés.
   - Réutiliser tels quels `ensureTrust`, `followBranch`, la mise de côté au changement de session et la restitution après un refus.

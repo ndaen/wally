@@ -4,14 +4,22 @@ import { useSyncExternalStore } from 'react'
 import { isSupportedImage } from './images'
 
 /**
- * Bus « Modifier » : le bouton d'un message passé demande à la barre de prompt montée d'entrer en mode
- * édition (le texte et les images du message deviennent la saisie ; l'envoi crée une branche).
+ * Bus des branches : un bouton du fil demande à la barre de prompt montée de préparer une branche, que l'envoi
+ * crée. « Modifier » (`edit`) : le texte et les images du message deviennent la saisie. « Repartir d'ici »
+ * (`fork`) : la saisie ne change pas, elle partira à la suite de cette réponse.
  * Une seule barre est montée à la fois, donc pas de clé. Sans abonné (session verrouillée, brouillon
  * vide, tour en cours), le bouton n'apparaît pas.
  */
-export interface EditRequest {
-  /** Uuid de l'entrée du prompt édité (`TranscriptItem.id`). */
-  atUuid: string
+export type EditRequest =
+  /** `targetId` : le message modifié (`TranscriptItem.id`). */
+  | { kind: 'edit'; targetId: string; text: string; attachments: Attachment[] }
+  /** `targetId` : la réponse dont on repart ; la coupe se calcule à l'envoi (la session a pu avancer). */
+  | { kind: 'fork'; targetId: string }
+
+/** Ce que la barre envoie dans la branche. */
+export interface BranchDraft {
+  kind: EditRequest['kind']
+  targetId: string
   text: string
   attachments: Attachment[]
 }

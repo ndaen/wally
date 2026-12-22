@@ -121,7 +121,8 @@ test('Modifier un message ouvre une branche ; l’original reste identique', asy
   await expect(chat.getByText('42', { exact: true })).toBeVisible()
   await expect(chat.getByText('72', { exact: true })).toBeHidden()
   await expect(chat.getByText('Combien font 8 fois 9 ?')).toBeHidden()
-  await expect(chat.getByText('Combien font 5 fois 5 ?')).toHaveCount(1)
+  // Dans le fil : l'en-tête montre aussi ce texte, devenu le titre de la branche.
+  await expect(chat.getByRole('article').getByText('Combien font 5 fois 5 ?')).toHaveCount(1)
   await expect(banner).toBeHidden()
   await shot('edit-02-branche')
 

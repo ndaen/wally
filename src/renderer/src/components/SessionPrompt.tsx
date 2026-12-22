@@ -2,6 +2,9 @@ import type { Conversation, SessionSummary } from '@shared/model'
 import type { Attachment, ComposerCatalog, RequestAnswer, RunSettings, RunState } from '@shared/runner'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OpenFileOptions } from '../chat/context'
+import { branchCut } from '../chat/lib/branchCut'
+import { useLatest } from '../composer/hooks'
+import type { BranchDraft } from '../composer/lib/editRequest'
 import { restoreQueue } from '../composer/lib/queueRestore'
 import type { SettingsControls } from '../composer/lib/settings'
 import { PromptArea } from '../composer/PromptArea'
@@ -21,7 +24,7 @@ interface Props {
   onOpenFile(path: string, line?: number, options?: OpenFileOptions): void
   /** Réglages courants et moyen de les changer (palette ⌘K), ou `null` quand la barre est verrouillée ou démontée. */
   onControls?: (controls: SettingsControls | null) => void
-  /** Une branche de `source` vient d'être ouverte depuis un message modifié : l'appelant bascule dessus. */
+  /** Une branche de `source` vient d'être ouverte : l'appelant bascule dessus. */
   onBranched?: (source: string, sessionId: string, cwd: string) => void
 }
 
@@ -159,20 +162,25 @@ export function SessionPrompt({
     [send, report, restore, ensureTrust],
   )
 
-  // « Modifier » : le texte édité part dans une nouvelle session ; l'onglet bascule sur elle une fois ouverte.
+  // « Modifier » ou « Repartir d'ici » : le texte part dans une nouvelle session ; l'onglet bascule sur elle une fois ouverte.
   // Un refus rejette l'appel : la barre garde le texte et affiche l'erreur.
+  // La coupe après une réponse se calcule au dernier moment : la session a pu avancer depuis le clic.
+  const items = useLatest(conversation?.items)
   const branch = useCallback(
-    async (request: { atUuid: string; text: string; attachments: Attachment[] }) => {
+    async ({ kind, targetId, text, attachments }: BranchDraft) => {
       try {
         if (!(await ensureTrust())) throw new Error('Envoi annulé.')
-        const id = await window.wally.branchAndSend({ sessionId, ...request, settings })
+        const atUuid = kind === 'edit' ? targetId : branchCut(items.current ?? [], targetId)
+        if (atUuid === undefined)
+          throw new Error('Impossible de repartir de cette réponse : le fil a changé.')
+        const id = await window.wally.branchAndSend({ sessionId, atUuid, text, attachments, settings })
         onBranched?.(sessionId, id, cwd)
       } catch (e) {
-        if (!mounted.current) restore('branch', request.text, request.attachments)
+        if (!mounted.current) restore('branch', text, attachments)
         throw e
       }
     },
-    [sessionId, cwd, settings, onBranched, ensureTrust, restore],
+    [sessionId, cwd, settings, onBranched, ensureTrust, restore, items],
   )
 
   const searchFiles = useCallback(

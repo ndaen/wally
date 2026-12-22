@@ -10,6 +10,7 @@ import {
   type OpenFileOptions,
 } from './context'
 import { ItemView } from './items'
+import { unbranchableTurns } from './lib/branchCut'
 import { resolvePath } from './lib/paths'
 import { replaceEqualDeep } from './lib/stable'
 import { cx } from './ui'
@@ -101,6 +102,7 @@ function TranscriptList({
   }, [])
 
   const firstPromptId = firstPromptOf(items)
+  const blockedKey = useMemo(() => unbranchableTurns(items), [items])
   const actions = useMemo<ChatActions>(
     () => ({
       cwd,
@@ -108,8 +110,9 @@ function TranscriptList({
       openFile: (path, line, options) => openFileRef.current(resolvePath(path, cwd), line, options),
       contentResized: toBottom,
       firstPromptId,
+      unbranchable: new Set(blockedKey.split(' ')),
     }),
-    [cwd, toBottom, firstPromptId],
+    [cwd, toBottom, firstPromptId, blockedKey],
   )
 
   // En direct, le dernier tour grandit (texte, résultats d'outils, sous-agents) sans que le nombre

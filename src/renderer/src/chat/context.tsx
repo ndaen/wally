@@ -30,6 +30,8 @@ export interface ChatActions {
   contentResized: () => void
   /** Le premier message de la session (avant toute compaction) : pas de « Modifier » (une nouvelle session fait la même chose). */
   firstPromptId?: string | null
+  /** Réponses dont on ne peut pas repartir (`lib/branchCut.ts`) ; stable tant que la liste ne change pas. */
+  unbranchable?: ReadonlySet<string>
 }
 
 const noop = () => {}

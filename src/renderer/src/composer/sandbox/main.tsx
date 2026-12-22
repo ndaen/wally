@@ -27,6 +27,7 @@ import { ItemView } from '../../chat/items'
 import { agentStatesSample, sampleTasks } from '../../chat/sample'
 import { cx } from '../../chat/ui'
 import { saveDraft } from '../../state/prefs'
+import type { BranchDraft } from '../lib/editRequest'
 import { isTurnActive } from '../lib/format'
 import { PromptArea } from '../PromptArea'
 import * as D from './data'
@@ -49,7 +50,7 @@ interface Scenario {
   draft?: string
   /** Le faux fil montre les cartes d'agents et de tâches de fond de `agentStatesSample`. */
   cards?: boolean
-  /** Fil de trois échanges et `onBranch` : « Modifier » un message (le texte « refus » est rejeté après 800 ms). */
+  /** Fil de trois échanges et `onBranch` : « Modifier » un message, « Repartir » d'une réponse (le texte « refus » est rejeté après 800 ms). */
   edit?: boolean
   /** Le faux run avance tout seul (activité, jetons). */
   live?: boolean
@@ -207,6 +208,13 @@ const SCENARIOS: Scenario[] = [
     label: 'Modifier un message',
     edit: true,
     draft: 'brouillon en cours',
+    run: () => D.baseRun({ context: D.CONTEXT_OK }),
+  },
+  {
+    id: 'fork',
+    group: 'Barre',
+    label: 'Repartir d’une réponse',
+    edit: true,
     run: () => D.baseRun({ context: D.CONTEXT_OK }),
   },
   {
@@ -471,12 +479,10 @@ function Stage({ scenario }: { scenario: Scenario }) {
                 onAside={(question) => note(`onAside(${JSON.stringify(question)})`)}
                 {...(scenario.edit
                   ? {
-                      onBranch: async (request: {
-                        atUuid: string
-                        text: string
-                        attachments: Attachment[]
-                      }) => {
-                        note(`onBranch(${request.atUuid}, ${JSON.stringify(request.text)})`)
+                      onBranch: async (request: BranchDraft) => {
+                        note(
+                          `onBranch(${request.kind}, ${request.targetId}, ${JSON.stringify(request.text)})`,
+                        )
                         await new Promise((resolve) => setTimeout(resolve, 800))
                         if (request.text.includes('refus')) throw new Error('Branche refusée (simulation).')
                       },
