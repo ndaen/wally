@@ -5,6 +5,34 @@ lignes de l'ancien fichier caduques.
 
 ---
 
+## Plan terminé — Éditer et renvoyer un message (42), 1.7.0 (clos le 22 déc. 2026)
+
+#### Détail 1.7.0 — Éditer et renvoyer un message (42) (plan validé par Noah, 17 déc. 2026)
+
+**Objectif** :
+Depuis un message utilisateur passé, « Modifier » ouvre son texte dans la barre de prompt ; l'envoi crée une **nouvelle session** (fork) coupée juste avant ce message, avec le texte édité. La session d'origine reste intacte. Pose le mécanisme de branchement réutilisé par la 1.8.0 (forks, 14).
+
+**Contexte (exploration)** :
+- Runner : `src/main/runner/run.ts:260` (options resume/sessionId), `service.ts:129` `sendPrompt`, `:186-238` `startRun` (verrous terminal/other), `aside.ts:72` recette `persistSession:false`, `service.ts:241` changement d'id de session (`/clear`, réutilisable pour basculer sur le fork).
+- SDK : `forkSession(sessionId,{upToMessageId})` (copie le JSONL, nouveaux uuid, coupe inclusivement), option `resumeSessionAt`, `forkSession:true`, `rewindFiles` (exige `enableFileCheckpointing`, absent aujourd'hui). Aucun spike ne les a testés.
+- Renderer : `TranscriptItem` kind `prompt`, `id` = uuid JSONL (`src/shared/model.ts`) ; `chat/items.tsx:53-79` `PromptItem` (bouton dans `<Meta who="Toi">`, exclure `nested`) ; `ComposerBar.tsx` (`send`, `lockedReason`, `replaceText`).
+- Inconnu à lever : uuid à viser pour couper « avant » le prompt (un `turn` agrège plusieurs entrées JSONL) ; images du prompt d'origine ; refus `resumeDropsTurn`.
+- Décision : fichiers non restaurés (pas de checkpointing) ; l'avis « les fichiers ne sont pas annulés » est affiché.
+
+**Tâches (une par session, un commit chacune)** :
+- [x] **S1. Spike branchement** : `spikes/edit/` + `RESULTAT.md`, en réel (haiku, `clean-env.sh`, `CLAUDE_CONFIG_DIR` jetable). Tester : (a) `forkSession(upToMessageId=uuid du prompt)` puis retrait du dernier tour ; (b) `resume` + `forkSession:true` + `resumeSessionAt` (uuid de la dernière entrée précédente, y compris `tool_result`) ; (c) option « drops turn » (nom exact dans `sdk.d.ts` ~l.2287) ; (d) premier prompt de la session ; (e) session avec compaction. Livre : le mécanisme retenu et l'uuid à calculer. Si impossible proprement : stop, re-planifier avec Noah.
+  - **Fait** (`spikes/edit/RESULTAT.md`) : `resume`+`forkSession:true`+`resumeSessionAt:<parentUuid du prompt>`+`resumeDropsTurn:<uuid du prompt>`. Pour S2 : refus = `result` `is_error` (`errors[0]` préfixé `Resume rejected by --resume-drops-turn:`) puis exception (`includes`, pas `startsWith`) ; `parentUuid` null (premier prompt) = fork impossible, à trancher avec Noah en S3 ; prompt antérieur à une compaction refusé (griser « Modifier ») ; prompts stockés en tableau de blocs ; vérifier la forme des messages steer ; en S3 garder le texte édité après un refus.
+- [x] **S2. Main/IPC** : `src/main/runner/branch.ts` (+ test avec double fidèle) selon S1 ; `service.branchAndSend({sessionId, atUuid, text, attachments})` ; types dans `src/shared/runner.ts`, IPC (`ipc.ts`, `preload`, `main/index.ts`) ; refus si run source occupé ; pas de verrou terminal sur la source (lue seulement) ; bascule sur le nouvel id (mécanisme de `service.ts:241`). Vérif : `npm test`, typecheck, lint.
+- [x] **S3. UI** : bouton « Modifier » dans `PromptItem` (pas pour `nested`, pas sur session verrouillée) ; mode édition dans `ComposerBar` (préremplit texte + pièces jointes, bandeau « Édition du message… — nouvelle branche », Échap annule) ; avis sur les fichiers non restaurés ; données dans `chat/sample.ts`. Vérif : bac à sable `composer-sandbox`, e2e Playwright `_electron`, e2e réel court (`WALLY_E2E_REAL=1`).
+  - **Fait S2** (`branch.ts`, `fork.test.ts`) : `branchAndSend` rend `Promise<string>` (id du fork) ; tout refus = rejet (message non modifiable, CLI qui refuse, source occupée) ; aucun état émis avant l'init du fork, `replaces` réservé à `/clear`. **Pour S3** : basculer l'onglet sur l'id rendu (brouillon + `setActiveId`, comme `followClear`), garder le texte dans la barre en cas de rejet, désactiver « Modifier » pendant l'appel (double clic) ; premier prompt (`parentUuid` null) : à trancher avec Noah (« Modifier » absent ou session vierge) ; griser « Modifier » avant la dernière compaction. À vérifier en e2e réel : ordre `init`/refus en streaming, uuid du prompt conservé dans le JSONL du fork (sinon prompt en double), titre du fork dans la liste.
+  - **Fait S3** : bus `composer/lib/editRequest.ts` (bouton du chat → barre montée) ; `ensureTrust` dans `SessionPrompt`, commun à l'envoi et à la branche ; changement de session pendant l'appel : pas de bascule, un texte refusé va dans le brouillon. « Modifier » absent sur le premier message et sur un message glissé dans un tour (`queued`). Écart : données d'exemple dans `composer/sandbox/main.tsx` (`?s=edit`), pas `chat/sample.ts`. e2e sans Claude : `edit.spec.ts` ; réel : `edit.real.spec.ts`. Session quittée en pleine édition : la barre range l'édition en mémoire (`parkedEdits`) et la reprend au retour. Pour la 1.8.0 : réutiliser `followBranch` et `ensureTrust`.
+- [x] **V. Version 1.7.0** : cocher 42 dans `docs/cloudcli-inventaire.md`, README, bump `package.json` + lock → `1.7.0`, commit ; push par Noah, puis `scripts/publish-draft.sh 1.7.0`.
+
+**Vérification d'ensemble** :
+`npm run typecheck && npm run lint && npm test`, e2e `_electron`, e2e réel haiku : éditer un message au milieu d'une session, vérifier nouvelle session avec historique tronqué + texte édité, original inchangé (JSONL identique).
+
+**Review** : livré en 1.7.0 (release `v1.7.0`, signée et publiée par Noah le 22 déc. 2026) : spike du branchement (S1), main/IPC (S2), « Modifier » et mode édition (S3), bump et README (V). Écarté : restauration des fichiers (pas de checkpointing, l'avis le dit), « Modifier » sur le premier message et sur un message glissé dans un tour. Ouvert : une édition non envoyée est perdue à la fermeture de Wally (gardée en mémoire seulement) ; un texte refusé après un changement de session revient sans ses images ; pas d'e2e sur un message avec image.
+
 ## Plan terminé — Export (51) + questions à côté (40), 1.6.0 (clos le 17 déc. 2026)
 
 #### Détail 1.6.0 — Export (51) + questions à côté (40) (décisions de Noah, 8 déc. 2026)
