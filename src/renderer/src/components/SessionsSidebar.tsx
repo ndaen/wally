@@ -4,6 +4,8 @@ import {
   Archive,
   ArchiveRestore,
   Bot,
+  ChevronDown,
+  ChevronRight,
   GitBranch,
   Pin,
   PinOff,
@@ -17,8 +19,9 @@ import { sessionMenuEntries } from '../lib/contextMenu'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTime } from '../lib/relativeTime'
 import { useHasDraft } from '../state/drafts'
+import { type ForkRow, forkRows } from '../state/forks'
 import { splitPinned } from '../state/pins'
-import { filterSessions, type SessionsView, useContentSearch } from '../state/sessions'
+import { type FilteredSession, filterSessions, type SessionsView, useContentSearch } from '../state/sessions'
 import { useNow } from '../state/useNow'
 import { RenameInput } from './RenameInput'
 
@@ -41,7 +44,14 @@ interface Props {
   /** Ids des sessions épinglées (section « Épinglées » de la vue Récentes). */
   pinned: readonly string[]
   onTogglePin: (id: string) => void
+  /** Ids des sessions dont les branches sont repliées. */
+  collapsedForks: readonly string[]
+  onToggleForks: (id: string) => void
 }
+
+/** Retrait d'une branche, par niveau ; au-delà de trois, la colonne est trop étroite. */
+const FORK_INDENT = 12
+const MAX_FORK_DEPTH = 3
 
 export function SessionsSidebar({
   sessions,
@@ -57,6 +67,8 @@ export function SessionsSidebar({
   onRenameHandled,
   pinned,
   onTogglePin,
+  collapsedForks,
+  onToggleForks,
 }: Props) {
   const [view, setView] = useState<SessionsView>('recent')
   const [query, setQuery] = useState('')
@@ -74,10 +86,18 @@ export function SessionsSidebar({
     () => filterSessions(sessions, { view, showAutomatic, query, contentHits }),
     [sessions, view, showAutomatic, query, contentHits],
   )
-  const sections = useMemo(
-    () => (view === 'recent' ? splitPinned(visible, pinned) : { pinned: [], rest: visible }),
-    [visible, view, pinned],
-  )
+  // Une recherche donne une liste à plat ; sinon, chaque branche est sous sa source.
+  const searching = query.trim() !== ''
+  const sections = useMemo((): { pinned: Line[]; rest: Line[] } => {
+    const pins = view === 'recent' ? pinned : []
+    if (searching) return splitPinned(visible, pins)
+    return forkRows(
+      visible.map((v) => v.session),
+      sessions,
+      pins,
+      collapsedForks,
+    )
+  }, [searching, visible, sessions, view, pinned, collapsedForks])
   const automaticCount = useMemo(
     () => sessions.filter((s) => s.origin === 'automatic' && s.archived === (view === 'archived')).length,
     [sessions, view],
@@ -134,7 +154,7 @@ export function SessionsSidebar({
     [onTogglePin, onToggleArchive],
   )
 
-  const renderItem = ({ session, snippet }: { session: SessionSummary; snippet?: string }) => (
+  const renderItem = ({ session, snippet, depth, forks, collapsed, hiddenWaiting }: Line) => (
     <SessionItem
       key={session.id}
       session={session}
@@ -155,6 +175,11 @@ export function SessionsSidebar({
       onToggleArchive={onToggleArchive}
       pinned={pinned.includes(session.id)}
       onTogglePin={onTogglePin}
+      depth={depth ?? 0}
+      forks={forks ?? 0}
+      forksCollapsed={collapsed ?? false}
+      hiddenWaiting={hiddenWaiting ?? false}
+      onToggleForks={onToggleForks}
     />
   )
 
@@ -274,6 +299,9 @@ function EmptyLine({ children }: { children: ReactNode }) {
   return <p className="px-3 py-6 text-center text-[11.5px] leading-relaxed text-ink-faint">{children}</p>
 }
 
+/** Une ligne : résultat de recherche (à plat) ou session dans l'arbre des branches. */
+type Line = FilteredSession & Partial<ForkRow>
+
 interface ItemProps {
   session: SessionSummary
   snippet?: string
@@ -289,6 +317,13 @@ interface ItemProps {
   onToggleArchive: (session: SessionSummary) => Promise<void>
   pinned: boolean
   onTogglePin: (id: string) => void
+  depth: number
+  /** Nombre de branches sous cette session ; 0 : pas de bouton de repli. */
+  forks: number
+  forksCollapsed: boolean
+  /** Repliée alors qu'une branche attend une réponse. */
+  hiddenWaiting: boolean
+  onToggleForks: (id: string) => void
 }
 
 const SessionItem = memo(function SessionItem({
@@ -304,6 +339,11 @@ const SessionItem = memo(function SessionItem({
   onToggleArchive,
   pinned,
   onTogglePin,
+  depth,
+  forks,
+  forksCollapsed,
+  hiddenWaiting,
+  onToggleForks,
 }: ItemProps) {
   const [editing, setEditing] = useState(false)
   const hasDraft = useHasDraft(session.id)
@@ -315,7 +355,8 @@ const SessionItem = memo(function SessionItem({
     onRenameHandled()
   }, [renameNonce, lockedByTerminal, onRenameHandled])
 
-  return (
+  const forksLabel = forks > 1 ? `${forks} branches` : '1 branche'
+  const row = (
     <div
       className={`group relative mb-px rounded-md ${active ? 'bg-active' : 'hover:bg-hover'}`}
       aria-current={active ? 'true' : undefined}
@@ -356,6 +397,8 @@ const SessionItem = memo(function SessionItem({
           <span className="mt-1 flex items-center gap-1.5 text-[11.5px] text-ink-muted">
             <GitBranch size={11} strokeWidth={1.75} className="shrink-0" />
             <span className="truncate">{session.projectName}</span>
+            {/* Le retrait ne se voit pas à VoiceOver. */}
+            {depth > 0 && <span className="sr-only">branche, niveau {depth}</span>}
             {session.origin === 'automatic' && (
               <span className="shrink-0 text-[10px] text-ink-faint">auto</span>
             )}
@@ -398,6 +441,29 @@ const SessionItem = memo(function SessionItem({
           ) : (
             <Archive size={13} strokeWidth={1.75} />
           )}
+        </button>
+      )}
+    </div>
+  )
+  return (
+    <div style={depth > 0 ? { marginLeft: Math.min(depth, MAX_FORK_DEPTH) * FORK_INDENT } : undefined}>
+      {row}
+      {forks > 0 && (
+        <button
+          type="button"
+          aria-expanded={!forksCollapsed}
+          aria-label={`${forksLabel} de « ${session.title} »${hiddenWaiting ? ', une attend ta réponse' : ''}`}
+          title={hiddenWaiting ? 'Une branche attend ta réponse' : undefined}
+          onClick={() => onToggleForks(session.id)}
+          className="mb-1 ml-2 flex items-center gap-1 rounded px-1 py-0.5 text-[11px] text-ink-faint hover:bg-hover hover:text-ink"
+        >
+          {forksCollapsed ? (
+            <ChevronRight size={12} strokeWidth={1.75} aria-hidden />
+          ) : (
+            <ChevronDown size={12} strokeWidth={1.75} aria-hidden />
+          )}
+          {forksLabel}
+          {hiddenWaiting && <span aria-hidden className="ml-0.5 size-1.5 rounded-full bg-warn" />}
         </button>
       )}
     </div>

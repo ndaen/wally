@@ -47,7 +47,7 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 
 **Coupes si moins de versions** (dans cet ordre) : 1) le téléphone sort de la v2 et devient un projet à part ; 2) les workflows passent en v3 ; 3) l'export glisse vers la version suivante si la 1.6 est trop chargée.
 
-**Prochaine étape** : 1.8.0, tâche F3 (fenêtre), détail ci-dessous. Les 1.6.0 et 1.7.0 sont livrées et archivées.
+**Prochaine étape** : 1.8.0, tâche V (version), détail ci-dessous. Les 1.6.0 et 1.7.0 sont livrées et archivées.
 
 #### Détail 1.8.0 — Forks (14) (plan validé par Noah, 22 déc. 2026)
 
@@ -102,7 +102,7 @@ La 1.7.0 sait brancher une conversation, mais seulement en modifiant un message 
   - Réutiliser tels quels `ensureTrust`, `followBranch`, la mise de côté au changement de session et la restitution après un refus.
   - Vérif : tests de la fonction de coupe, bac à sable (`?s=fork`), nouveau `tests/e2e/fork.spec.ts` sur le modèle de `edit.spec.ts` (dernière réponse, réponse au milieu, refus, Échap, changement de session), et `edit.spec.ts` toujours vert.
 
-- [ ] **F4. Fenêtre : forks en arbre dans la liste**.
+- [x] **F4. Fenêtre : forks en arbre dans la liste**.
   - Nouveau `state/forks.ts`, pur : construit les lignes (profondeur, nombre de descendants) à partir des sessions visibles et de `forkOf`. Source archivée, masquée ou supprimée → rattachement à l'ancêtre visible le plus proche, sinon racine. Cycle → racine, sans boucle. Groupes et frères classés par activité.
   - Épingles : une session épinglée emmène ses forks dans « Épinglées » ; un fork épinglé seul y va seul, avec ses descendants.
   - `SessionsSidebar` : retrait plafonné à 3 niveaux, chevron accessible (`aria-expanded`) avec le nombre de forks, repli mémorisé dans `prefs.ts`. Un groupe replié signale un fork qui attend une réponse.

@@ -56,6 +56,7 @@ import { type LinkyTarget, publishTarget } from './lib/linky'
 import { absolutePath, baseName } from './lib/path'
 import { useUpdate } from './lib/useUpdate'
 import { useConversation } from './state/conversation'
+import { useForkGroups } from './state/forks'
 import { withLive, withLiveAgents } from './state/live'
 import { usePins } from './state/pins'
 import { loadShowAutomatic, saveShowAutomatic } from './state/prefs'
@@ -89,22 +90,29 @@ export function App() {
     setSelectedAgent(null)
   }, [])
   /**
-   * Édition d'un message : l'onglet passe sur la branche, comme pour `/clear` (son JSONL peut tarder à être
-   * listé). Si Noah a changé de session pendant l'ouverture, il y reste : la branche apparaît dans la liste.
+   * Branche ouverte (message modifié, réponse reprise) : l'onglet passe sur elle, comme pour `/clear`
+   * (son JSONL peut tarder à être listé). Si Noah a changé de session pendant l'ouverture, il y reste : la branche apparaît dans la liste.
    */
-  const followBranch = useCallback((source: string, sessionId: string, cwd: string) => {
-    if (activeIdRef.current !== source) return
-    setDraft({ sessionId, cwd })
-    setActiveId(sessionId)
-    setSelectedAgent(null)
-  }, [])
   const { pinned: pinnedIds, toggle: togglePinned, follow: followPin } = usePins()
+  const forkGroups = useForkGroups(sessions)
+  const { reveal: revealFork, follow: followForkGroup } = forkGroups
+  const followBranch = useCallback(
+    (source: string, sessionId: string, cwd: string) => {
+      if (activeIdRef.current !== source) return
+      revealFork(source, true) // la branche n'est pas encore listée : c'est sa source qu'on déplie
+      setDraft({ sessionId, cwd })
+      setActiveId(sessionId)
+      setSelectedAgent(null)
+    },
+    [revealFork],
+  )
   const onReplaced = useCallback(
     (previous: string, next: RunState) => {
-      followPin(previous, next.sessionId) // l'épingle suit /clear, onglet actif ou non
+      followPin(previous, next.sessionId) // l'épingle et le repli suivent /clear, onglet actif ou non
+      followForkGroup(previous, next.sessionId)
       followClear(previous, next)
     },
-    [followPin, followClear],
+    [followPin, followForkGroup, followClear],
   )
   const runs = useRuns(onReplaced)
   // Pas de nettoyage des épingles orphelines : la liste peut être incomplète (erreurs avalées au listage).
@@ -173,11 +181,15 @@ export function App() {
         : written,
     [active, written, run],
   )
-  /** Changer de session referme le détail d'agent ouvert. */
-  const selectSession = useCallback((id: string | null) => {
-    setActiveId(id)
-    setSelectedAgent(null)
-  }, [])
+  /** Changer de session referme le détail d'agent ouvert et déplie les branches qui la cachent. */
+  const selectSession = useCallback(
+    (id: string) => {
+      setActiveId(id)
+      setSelectedAgent(null)
+      revealFork(id)
+    },
+    [revealFork],
+  )
   // Clic sur une notification : la session s'ouvre, barre des sessions révélée si elle était masquée.
   useEffect(() => {
     const open = (sessionId: string) => {
@@ -492,6 +504,7 @@ export function App() {
     if (listed && !locked) {
       add('rename', 'Renommer la session', PenLine, () => {
         setShowSessions(true)
+        revealFork(listed.id)
         setRenameRequest({ id: listed.id, nonce: ++nonce.current })
       })
       add(
@@ -562,6 +575,7 @@ export function App() {
     exportConversation,
     pinnedIds,
     togglePinned,
+    revealFork,
   ])
 
   return (
@@ -592,6 +606,8 @@ export function App() {
                 onRenameHandled={onRenameHandled}
                 pinned={pinnedIds}
                 onTogglePin={togglePinned}
+                collapsedForks={forkGroups.collapsed}
+                onToggleForks={forkGroups.toggle}
               />
             )}
             <ChatPane

@@ -92,17 +92,26 @@ export function saveShowAutomatic(value: boolean): void {
 // ─── Épingles ───────────────────────────────────────────────────────────────
 
 /** Ids des sessions épinglées. Pas de `tagSession` : un tag SDK est unique et écrit dans le JSONL du terminal. */
-export function loadPinned(): string[] {
+export const loadPinned = (): string[] => readIds('pinned')
+export const savePinned = (ids: readonly string[]): void => writeIds('pinned', ids)
+
+// ─── Branches repliées ──────────────────────────────────────────────────────
+
+/** Ids des sessions dont les branches sont repliées dans la liste. */
+export const loadCollapsedForks = (): string[] => readIds('collapsedForks')
+export const saveCollapsedForks = (ids: readonly string[]): void => writeIds('collapsedForks', ids)
+
+function readIds(key: string): string[] {
   try {
-    const parsed: unknown = JSON.parse(read('pinned') ?? '[]')
+    const parsed: unknown = JSON.parse(read(key) ?? '[]')
     return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : []
   } catch {
     return []
   }
 }
 
-export function savePinned(ids: readonly string[]): void {
-  write('pinned', ids.length ? JSON.stringify(ids) : undefined)
+function writeIds(key: string, ids: readonly string[]): void {
+  write(key, ids.length ? JSON.stringify(ids) : undefined)
 }
 
 // ─── Brouillons ─────────────────────────────────────────────────────────────

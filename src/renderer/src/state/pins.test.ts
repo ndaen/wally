@@ -1,6 +1,6 @@
 import type { SessionSummary } from '@shared/model'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { followClearPin, splitPinned, togglePin } from './pins'
+import { replaceId, splitPinned, togglePin } from './pins'
 import { loadPinned, savePinned } from './prefs'
 
 const s = (id: string, archived = false): SessionSummary => ({
@@ -20,9 +20,9 @@ describe('épingles', () => {
   })
 
   it('suit /clear : la nouvelle session remplace l’ancienne, sans doublon', () => {
-    expect(followClearPin(['x', 'old', 'y'], 'old', 'new')).toEqual(['x', 'new', 'y'])
-    expect(followClearPin(['x'], 'old', 'new')).toEqual(['x'])
-    expect(followClearPin(['old', 'new'], 'old', 'new')).toEqual(['new'])
+    expect(replaceId(['x', 'old', 'y'], 'old', 'new')).toEqual(['x', 'new', 'y'])
+    expect(replaceId(['x'], 'old', 'new')).toEqual(['x'])
+    expect(replaceId(['old', 'new'], 'old', 'new')).toEqual(['new'])
   })
 
   it('met les épinglées dans leur section, ordre conservé', () => {
