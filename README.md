@@ -34,6 +34,8 @@ with the terminal at any time: both write to the same session file.
 - **Drive Claude** — prompt bar with model, effort and permission mode, attachments, `@` files, `/`
   commands, a queue, history and drafts. Permission requests, questions and plans show up above the bar
   and can wait as long as you need. Stop with Esc.
+- **Edit a past message** — resend an earlier message with a new text: it opens a new session branched just
+  before it, and the original session stays untouched.
 - **Side questions** — `/btw <question>` (or ⌥↵) asks Claude something in a throwaway side panel: nothing
   is added to the conversation.
 - **Export** — save a conversation as HTML, Markdown or JSON.

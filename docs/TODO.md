@@ -47,7 +47,7 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 
 **Coupes si moins de versions** (dans cet ordre) : 1) le téléphone sort de la v2 et devient un projet à part ; 2) les workflows passent en v3 ; 3) l'export glisse vers la version suivante si la 1.6 est trop chargée.
 
-**Prochaine étape** : 1.7.0, tâche V (version), voir « Détail 1.7.0 » en fin de fichier. La 1.6.0 est livrée et archivée.
+**Prochaine étape** : recette de Noah puis publication de la 1.7.0 (push, `scripts/publish-draft.sh 1.7.0`), archiver ce plan, puis 1.8.0 (forks). Pour la 1.7.0, voir « Détail 1.7.0 » en fin de fichier. La 1.6.0 est livrée et archivée.
 
 #### Détail 1.7.0 — Éditer et renvoyer un message (42) (plan validé par Noah, 17 déc. 2026)
 
@@ -68,7 +68,7 @@ Depuis un message utilisateur passé, « Modifier » ouvre son texte dans la bar
 - [x] **S3. UI** : bouton « Modifier » dans `PromptItem` (pas pour `nested`, pas sur session verrouillée) ; mode édition dans `ComposerBar` (préremplit texte + pièces jointes, bandeau « Édition du message… — nouvelle branche », Échap annule) ; avis sur les fichiers non restaurés ; données dans `chat/sample.ts`. Vérif : bac à sable `composer-sandbox`, e2e Playwright `_electron`, e2e réel court (`WALLY_E2E_REAL=1`).
   - **Fait S2** (`branch.ts`, `fork.test.ts`) : `branchAndSend` rend `Promise<string>` (id du fork) ; tout refus = rejet (message non modifiable, CLI qui refuse, source occupée) ; aucun état émis avant l'init du fork, `replaces` réservé à `/clear`. **Pour S3** : basculer l'onglet sur l'id rendu (brouillon + `setActiveId`, comme `followClear`), garder le texte dans la barre en cas de rejet, désactiver « Modifier » pendant l'appel (double clic) ; premier prompt (`parentUuid` null) : à trancher avec Noah (« Modifier » absent ou session vierge) ; griser « Modifier » avant la dernière compaction. À vérifier en e2e réel : ordre `init`/refus en streaming, uuid du prompt conservé dans le JSONL du fork (sinon prompt en double), titre du fork dans la liste.
   - **Fait S3** : bus `composer/lib/editRequest.ts` (bouton du chat → barre montée) ; `ensureTrust` dans `SessionPrompt`, commun à l'envoi et à la branche ; changement de session pendant l'appel : pas de bascule, un texte refusé va dans le brouillon. « Modifier » absent sur le premier message et sur un message glissé dans un tour (`queued`). Écart : données d'exemple dans `composer/sandbox/main.tsx` (`?s=edit`), pas `chat/sample.ts`. e2e sans Claude : `edit.spec.ts` ; réel : `edit.real.spec.ts`. Session quittée en pleine édition : la barre range l'édition en mémoire (`parkedEdits`) et la reprend au retour. Pour la 1.8.0 : réutiliser `followBranch` et `ensureTrust`.
-- [ ] **V. Version 1.7.0** : cocher 42 dans `docs/cloudcli-inventaire.md`, README, bump `package.json` + lock → `1.7.0`, commit ; push par Noah, puis `scripts/publish-draft.sh 1.7.0`.
+- [x] **V. Version 1.7.0** : cocher 42 dans `docs/cloudcli-inventaire.md`, README, bump `package.json` + lock → `1.7.0`, commit ; push par Noah, puis `scripts/publish-draft.sh 1.7.0`.
 
 **Vérification d'ensemble** :
 `npm run typecheck && npm run lint && npm test`, e2e `_electron`, e2e réel haiku : éditer un message au milieu d'une session, vérifier nouvelle session avec historique tronqué + texte édité, original inchangé (JSONL identique).

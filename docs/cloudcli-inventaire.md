@@ -49,7 +49,7 @@ Source : code de `~/claudecodeui` (v1.37.10+) et changelog jusqu'à v1.37.11, an
 - [x] 39 « Steer » : glisser un message dans le tour en cours
 - [x] 40 Questions à côté (fork jetable, sans polluer la session)
 - [ ] 41 Messages programmés (dans 1 h, demain…)
-- [ ] 42 Éditer et renvoyer un ancien message
+- [x] 42 Éditer et renvoyer un ancien message
 - [ ] 43 Vider le contexte de la session
 - [ ] 44 Compaction affichée proprement
 - [ ] 45 Jauge de contexte / tokens / coût / reset de limite
