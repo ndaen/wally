@@ -3,10 +3,12 @@ import { useEffect, useRef } from 'react'
 import { ActionButton } from '../composer/parts'
 import { tildify } from '../lib/format'
 
+/** `trust` : approuver et s'en souvenir ; `once` : envoyer sans approuver ; `cancel` : ne rien envoyer. */
+export type TrustChoice = 'trust' | 'once' | 'cancel'
+
 interface Props {
   cwd: string
-  /** `trust` : approuver et s'en souvenir ; `once` : envoyer sans approuver ; `cancel` : ne rien envoyer. */
-  onChoose(choice: 'trust' | 'once' | 'cancel'): void
+  onChoose(choice: TrustChoice): void
 }
 
 /**

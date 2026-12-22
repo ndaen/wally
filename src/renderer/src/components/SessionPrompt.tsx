@@ -10,7 +10,7 @@ import { relativeTo } from '../lib/path'
 import { useAside } from '../state/aside'
 import { initialSettings, rememberSettings } from '../state/prefs'
 import { AsidePanel } from './AsidePanel'
-import { TrustDialog } from './TrustDialog'
+import { type TrustChoice, TrustDialog } from './TrustDialog'
 
 interface Props {
   session: SessionSummary
@@ -21,13 +21,23 @@ interface Props {
   onOpenFile(path: string, line?: number, options?: OpenFileOptions): void
   /** Réglages courants et moyen de les changer (palette ⌘K), ou `null` quand la barre est verrouillée ou démontée. */
   onControls?: (controls: SettingsControls | null) => void
+  /** Une branche de `source` vient d'être ouverte depuis un message modifié : l'appelant bascule dessus. */
+  onBranched?: (source: string, sessionId: string, cwd: string) => void
 }
 
 /**
  * La barre de prompt branchée sur une session : catalogue du dossier, réglages (mémorisés par
  * projet), envoi, Stop, réponses aux demandes. À monter avec `key={session.id}`.
  */
-export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, onControls }: Props) {
+export function SessionPrompt({
+  session,
+  isNew,
+  run,
+  conversation,
+  onOpenFile,
+  onControls,
+  onBranched,
+}: Props) {
   const { id: sessionId, cwd } = session
   const catalog = useComposerCatalog(cwd)
   const [settings, setSettings] = useState<RunSettings>(() => run?.settings ?? initialSettings(cwd))
@@ -82,61 +92,88 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
     [sessionId, isNew, cwd, settings],
   )
 
-  // Confiance du dossier : demandée une fois par session affichée, avant le premier envoi (même une
-  // commande `!` démarre le processus Claude, donc ses hooks et MCP). Le prompt part après le choix ;
-  // annulé ou en échec, il revient dans la barre (elle l'a déjà vidée à l'envoi).
-  const trustDecided = useRef(false)
-  const [pendingSend, setPendingSend] = useState<Parameters<typeof send> | null>(null)
+  // La barre peut être démontée (changement de session) pendant un appel : un texte refusé va alors dans le brouillon.
+  const mounted = useRef(true)
   const restore = useCallback(
-    ([text, attachments, , shell]: Parameters<typeof send>) =>
-      restoreQueue(sessionId, [
-        { id: 'trust', text: shell ? `!${text}` : text, attachments: attachments.length },
-      ]),
+    (id: string, text: string, attachments: Attachment[]) =>
+      restoreQueue(sessionId, [{ id, text, attachments: attachments.length }]),
     [sessionId],
   )
+
+  // Confiance du dossier : demandée une fois par session affichée, avant le premier envoi (même une
+  // commande `!` ou une branche démarre le processus Claude, donc ses hooks et MCP). Rend `false` si annulé.
+  const trustDecided = useRef(false)
+  const trustCheck = useRef<Promise<boolean> | null>(null)
+  const answerTrust = useRef<((choice: TrustChoice) => void) | null>(null)
+  const [askingTrust, setAskingTrust] = useState(false)
+  const onTrustChoice = useCallback((choice: TrustChoice) => {
+    setAskingTrust(false)
+    answerTrust.current?.(choice)
+    answerTrust.current = null
+  }, [])
+  const ensureTrust = useCallback((): Promise<boolean> => {
+    const check = async () => {
+      if (trustDecided.current || (await window.wally.isFolderTrusted(cwd))) return true
+      if (!mounted.current) return false
+      const choice = await new Promise<TrustChoice>((resolve) => {
+        answerTrust.current = resolve
+        setAskingTrust(true)
+      })
+      if (choice === 'trust') await window.wally.setFolderTrusted(cwd, true)
+      return choice !== 'cancel'
+    }
+    // Deux envois rapprochés attendent la même réponse.
+    trustCheck.current ??= check()
+      .then((ok) => {
+        trustDecided.current = ok
+        return ok
+      })
+      .finally(() => {
+        trustCheck.current = null
+      })
+    return trustCheck.current
+  }, [cwd])
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      onTrustChoice('cancel')
+    }
+  }, [onTrustChoice])
+
+  // Le prompt part après le choix ; annulé ou en échec, il revient dans la barre (elle l'a déjà vidée à l'envoi).
   const onSend = useCallback(
     (...args: Parameters<typeof send>) => {
-      if (trustDecided.current) return report(send(...args))
+      const [text, attachments, , shell] = args
+      const giveBack = () => restore('trust', shell ? `!${text}` : text, attachments)
       report(
-        window.wally.isFolderTrusted(cwd).then(
-          (trusted) => {
-            if (trusted) {
-              trustDecided.current = true
-              return send(...args)
-            }
-            setPendingSend(args)
-          },
+        ensureTrust().then(
+          (ok) => (ok ? send(...args) : giveBack()),
           (e: unknown) => {
-            restore(args)
+            giveBack()
             throw e
           },
         ),
       )
     },
-    [cwd, send, report, restore],
+    [send, report, restore, ensureTrust],
   )
-  const onTrustChoice = (choice: 'trust' | 'once' | 'cancel') => {
-    const args = pendingSend
-    setPendingSend(null)
-    if (!args) return
-    if (choice === 'cancel') return restore(args)
-    if (choice === 'once') {
-      trustDecided.current = true
-      return report(send(...args))
-    }
-    report(
-      window.wally.setFolderTrusted(cwd, true).then(
-        () => {
-          trustDecided.current = true
-          return send(...args)
-        },
-        (e: unknown) => {
-          restore(args)
-          throw e
-        },
-      ),
-    )
-  }
+
+  // « Modifier » : le texte édité part dans une nouvelle session ; l'onglet bascule sur elle une fois ouverte.
+  // Un refus rejette l'appel : la barre garde le texte et affiche l'erreur.
+  const branch = useCallback(
+    async (request: { atUuid: string; text: string; attachments: Attachment[] }) => {
+      try {
+        if (!(await ensureTrust())) throw new Error('Envoi annulé.')
+        const id = await window.wally.branchAndSend({ sessionId, ...request, settings })
+        onBranched?.(sessionId, id, cwd)
+      } catch (e) {
+        if (!mounted.current) restore('branch', request.text, request.attachments)
+        throw e
+      }
+    },
+    [sessionId, cwd, settings, onBranched, ensureTrust, restore],
+  )
 
   const searchFiles = useCallback(
     (query: string) =>
@@ -152,7 +189,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
 
   return (
     <>
-      {pendingSend && <TrustDialog cwd={cwd} onChoose={onTrustChoice} />}
+      {askingTrust && <TrustDialog cwd={cwd} onChoose={onTrustChoice} />}
       {aside && <AsidePanel aside={aside} onClose={closeAside} cwd={cwd} onOpenFile={onOpenFile} />}
       {error && (
         <p role="alert" className="mx-auto mb-2 w-full max-w-[760px] text-[12px] text-del">
@@ -172,6 +209,7 @@ export function SessionPrompt({ session, isNew, run, conversation, onOpenFile, o
         // Un brouillon n'a pas encore de fichier de session : rien à interroger.
         {...(isNew || locked ? {} : { onAside: ask })}
         {...(aside ? { onAsideClose: closeAside } : {})}
+        {...(isNew || locked || !onBranched ? {} : { onBranch: branch })}
         onRemoveQueued={(id) => report(window.wally.removeQueued(sessionId, id))}
         onAnswer={(requestId: string, answer: RequestAnswer) =>
           report(window.wally.answerRequest(sessionId, requestId, answer))

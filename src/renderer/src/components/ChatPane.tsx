@@ -49,6 +49,8 @@ interface Props {
   /** Linky est là : le bouton « Publier » des onglets d'une page HTML. */
   onPublish?: (path: string) => void
   onPromptControls?: (controls: SettingsControls | null) => void
+  /** Une branche s'est ouverte depuis un message modifié de `source` : basculer dessus. */
+  onBranched?: (source: string, sessionId: string, cwd: string) => void
   /** Export de la conversation affichée ; absent s'il n'y a rien à exporter. */
   onExport?: () => void
   /** Renommer la session affichée (double-clic sur le titre) ; absent si elle ne peut pas l'être. */
@@ -74,6 +76,7 @@ export function ChatPane({
   onDirectory,
   onPublish,
   onPromptControls,
+  onBranched,
   onExport,
   onRename,
 }: Props) {
@@ -232,6 +235,7 @@ export function ChatPane({
             conversation={conversation}
             onOpenFile={onOpenFile}
             {...(onPromptControls ? { onControls: onPromptControls } : {})}
+            {...(onBranched ? { onBranched } : {})}
           />
         </div>
       )}

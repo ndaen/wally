@@ -100,14 +100,16 @@ function TranscriptList({
     if (stick.current) virtuoso.current?.scrollTo({ top: Number.MAX_SAFE_INTEGER })
   }, [])
 
+  const firstPromptId = firstPromptOf(items)
   const actions = useMemo<ChatActions>(
     () => ({
       cwd,
       resolve: (path) => resolvePath(path, cwd),
       openFile: (path, line, options) => openFileRef.current(resolvePath(path, cwd), line, options),
       contentResized: toBottom,
+      firstPromptId,
     }),
-    [cwd, toBottom],
+    [cwd, toBottom, firstPromptId],
   )
 
   // En direct, le dernier tour grandit (texte, résultats d'outils, sous-agents) sans que le nombre
@@ -158,6 +160,15 @@ function TranscriptList({
       </AgentsContext.Provider>
     </ChatActionsContext.Provider>
   )
+}
+
+/** Le premier prompt, tant qu'aucune compaction ne le précède (après une compaction, tout prompt a un parent). */
+function firstPromptOf(items: readonly TranscriptItem[]): string | null {
+  for (const item of items) {
+    if (item.kind === 'compaction') return null
+    if (item.kind === 'prompt') return item.id
+  }
+  return null
 }
 
 function lastPromptId(items: readonly TranscriptItem[]): string | null {

@@ -65,6 +65,7 @@ describe('le direct fondu dans la conversation', () => {
     const steered = [{ uuid: 's1', text: 'Plutôt en rouge', images: [] }]
     const base = conversation([prompt('u1', 'Salut')])
     expect(withLive(base, run({ steered }), where)?.items.map((i) => i.id)).toEqual(['u1', 's1'])
+    expect(withLive(base, run({ steered }), where)?.items[1]).toMatchObject({ queued: true })
     const written = conversation([prompt('u1', 'Salut'), prompt('s1', 'Plutôt en rouge')])
     const result = withLive(written, run({ steered }), where)
     expect(result?.items.map((i) => i.id)).toEqual(['u1', 's1'])

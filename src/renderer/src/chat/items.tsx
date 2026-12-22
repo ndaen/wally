@@ -1,8 +1,9 @@
 import type { TranscriptItem } from '@shared/model'
-import { Info, ListCollapse, Sparkles, SquareTerminal } from 'lucide-react'
-import { memo, useMemo } from 'react'
+import { Info, ListCollapse, PencilLine, Sparkles, SquareTerminal } from 'lucide-react'
+import { memo, type ReactNode, useMemo } from 'react'
+import { imageAttachments, requestEdit, useHasEditTarget } from '../composer/lib/editRequest'
 import { TurnBlocks } from './blocks'
-import { useExpanded } from './context'
+import { useChatActions, useExpanded } from './context'
 import { formatClock, formatModel, headLines, stripAnsi } from './lib/format'
 import { turnMarkdown } from './lib/tools'
 import { Markdown } from './markdown/Markdown'
@@ -15,10 +16,12 @@ function Meta({
   who,
   timestamp,
   model,
+  children,
 }: {
   who: string
   timestamp?: number | undefined
   model?: string | null
+  children?: ReactNode
 }) {
   const time = formatClock(timestamp)
   return (
@@ -30,6 +33,7 @@ function Meta({
           {model}
         </span>
       )}
+      {children}
     </div>
   )
 }
@@ -67,15 +71,42 @@ function PromptItem({ item, nested }: { item: Item<'prompt'>; nested: boolean })
     )
   }
   return (
-    <article className="flex gap-3.5">
+    <article className="group flex gap-3.5">
       <div className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-user-line bg-user text-[11px] font-semibold text-user-ink">
         N
       </div>
       <div className="min-w-0 flex-1">
-        <Meta who="Toi" timestamp={item.timestamp} />
+        <Meta who="Toi" timestamp={item.timestamp}>
+          <EditButton item={item} />
+        </Meta>
         <div className="mt-1">{body}</div>
       </div>
     </article>
+  )
+}
+
+/**
+ * « Modifier » : met ce message dans la barre de prompt, dont l'envoi crée une branche (la session
+ * d'origine reste intacte). Absent sans barre qui l'accepte (session verrouillée, tour en cours, brouillon)
+ * et sur le premier message (une nouvelle session fait la même chose) ou glissé dans un tour (`queued`).
+ */
+function EditButton({ item }: { item: Item<'prompt'> }) {
+  const hasTarget = useHasEditTarget()
+  const { firstPromptId } = useChatActions()
+  if (!hasTarget || item.queued || item.id === firstPromptId) return null
+  return (
+    <button
+      type="button"
+      aria-label="Modifier ce message"
+      title="Modifier ce message (crée une nouvelle branche)"
+      onClick={() =>
+        requestEdit({ atUuid: item.id, text: item.text, attachments: imageAttachments(item.images) })
+      }
+      className="ml-1 flex h-6 items-center gap-1 rounded px-1.5 text-[11px] text-ink-muted opacity-0 group-hover:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100"
+    >
+      <PencilLine size={12} strokeWidth={1.75} aria-hidden />
+      Modifier
+    </button>
   )
 }
 

@@ -28,6 +28,8 @@ export interface ChatActions {
   resolve: (path: string) => string
   /** Un contenu chargé après coup (diagramme, image) a pu grandir : la liste recolle au bas si elle y était. */
   contentResized: () => void
+  /** Le premier message de la session (avant toute compaction) : pas de « Modifier » (une nouvelle session fait la même chose). */
+  firstPromptId?: string | null
 }
 
 const noop = () => {}

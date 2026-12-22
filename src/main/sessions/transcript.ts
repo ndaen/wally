@@ -561,7 +561,13 @@ export function buildTranscript(entries: readonly TranscriptEntry[]): Transcript
       : []
     const promptText = stripBlocks(text, 'system-reminder').trim()
     if (!promptText && images.length === 0) continue
-    push({ kind: 'prompt', ...base(entry), text: promptText, images })
+    push({
+      kind: 'prompt',
+      ...base(entry),
+      text: promptText,
+      images,
+      ...(entry.isQueuedCommand ? { queued: true } : {}),
+    })
   }
 
   function attachOutput(output: string, entry: TranscriptEntry, shell: boolean): void {

@@ -3,6 +3,7 @@ import '@fontsource/inter/latin-500.css'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/dm-mono/latin-400.css'
 import '../../styles.css'
+import type { TranscriptItem } from '@shared/model'
 import type {
   Activity,
   Attachment,
@@ -48,9 +49,18 @@ interface Scenario {
   draft?: string
   /** Le faux fil montre les cartes d'agents et de tâches de fond de `agentStatesSample`. */
   cards?: boolean
+  /** Fil de trois échanges et `onBranch` : « Modifier » un message (le texte « refus » est rejeté après 800 ms). */
+  edit?: boolean
   /** Le faux run avance tout seul (activité, jetons). */
   live?: boolean
 }
+
+const EDIT_ITEMS: TranscriptItem[] = [
+  { kind: 'prompt', id: 'p1', text: 'Premier message', images: [] },
+  { kind: 'turn', id: 't1', blocks: [{ type: 'text', text: 'Réponse au premier message.' }] },
+  { kind: 'prompt', id: 'p2', text: 'Deuxième message, modifiable @src/foo.ts', images: [] },
+  { kind: 'turn', id: 't2', blocks: [{ type: 'text', text: 'Réponse au deuxième message.' }] },
+]
 
 const startedAgo = (ms: number) => Date.now() - ms
 
@@ -190,6 +200,14 @@ const SCENARIOS: Scenario[] = [
         tasks: sampleTasks.map((t) => ({ ...t })),
         requests: [D.PERM_EDIT_OUTSIDE_FROM_SAMPLE],
       }),
+  },
+  {
+    id: 'edit',
+    group: 'Barre',
+    label: 'Modifier un message',
+    edit: true,
+    draft: 'brouillon en cours',
+    run: () => D.baseRun({ context: D.CONTEXT_OK }),
   },
   {
     id: 'perm-bash',
@@ -395,7 +413,25 @@ function Stage({ scenario }: { scenario: Scenario }) {
         <main className="flex min-w-0 flex-1 flex-col">
           <Toolbar />
           <div className="selectable relative min-h-0 flex-1 overflow-y-auto">
-            {scenario.cards ? (
+            {scenario.edit ? (
+              <ChatActionsContext.Provider
+                value={{
+                  cwd: D.ROOT,
+                  openFile: () => {},
+                  resolve: (p) => p,
+                  contentResized: () => {},
+                  firstPromptId: EDIT_ITEMS[0]?.id ?? null,
+                }}
+              >
+                <ExpansionContext.Provider value={expansion}>
+                  <div className="mx-auto w-full max-w-[760px] space-y-3 px-6 py-6">
+                    {EDIT_ITEMS.map((item) => (
+                      <ItemView key={item.id} item={item} />
+                    ))}
+                  </div>
+                </ExpansionContext.Provider>
+              </ChatActionsContext.Provider>
+            ) : scenario.cards ? (
               <ChatActionsContext.Provider
                 value={{
                   cwd: agentStatesSample.cwd,
@@ -433,6 +469,19 @@ function Stage({ scenario }: { scenario: Scenario }) {
                 run={run}
                 onSend={onSend}
                 onAside={(question) => note(`onAside(${JSON.stringify(question)})`)}
+                {...(scenario.edit
+                  ? {
+                      onBranch: async (request: {
+                        atUuid: string
+                        text: string
+                        attachments: Attachment[]
+                      }) => {
+                        note(`onBranch(${request.atUuid}, ${JSON.stringify(request.text)})`)
+                        await new Promise((resolve) => setTimeout(resolve, 800))
+                        if (request.text.includes('refus')) throw new Error('Branche refusée (simulation).')
+                      },
+                    }
+                  : {})}
                 onStop={() => {
                   note('onStop()')
                   setRun((r) =>

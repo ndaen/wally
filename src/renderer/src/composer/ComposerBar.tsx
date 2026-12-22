@@ -11,6 +11,7 @@ import {
   CornerDownRight,
   File as FileIcon,
   Folder,
+  GitBranch,
   Hand,
   ListEnd,
   PencilLine,
@@ -34,10 +35,12 @@ import {
   useState,
 } from 'react'
 import { cx } from '../chat/ui'
+import { ipcErrorMessage } from '../lib/ipcError'
 import { baseName, dirName } from '../lib/path'
 import { loadDraft, saveDraft } from '../state/prefs'
 import { ContextGauge } from './ContextGauge'
 import { useLatest } from './hooks'
+import { onEditRequest } from './lib/editRequest'
 import { isTurnActive } from './lib/format'
 import { HISTORY_START, type HistoryNav, onFirstLine, onLastLine, stepHistory } from './lib/history'
 import { type ImageAttachment, imagePlan, imageUrl, readImage } from './lib/images'
@@ -74,6 +77,11 @@ export interface ComposerBarProps {
   onAside?: (question: string) => void
   /** Présente quand le panneau est ouvert : Échap le ferme avant d'arrêter Claude. */
   onAsideClose?: () => void
+  /**
+   * « Modifier » un message passé : l'envoi du texte édité crée une branche. Résolue une fois la branche
+   * ouverte (l'appelant bascule alors sur elle), rejetée si elle est refusée. Absente : pas d'édition.
+   */
+  onBranch?: (request: { atUuid: string; text: string; attachments: Attachment[] }) => Promise<unknown>
   searchFiles: (query: string) => Promise<string[]>
   pathForFile: (file: File) => string
   history: string[]
@@ -84,6 +92,15 @@ interface Chip {
   id: number
   attachment: Attachment
 }
+
+/** Mode édition : le message `atUuid` est dans la saisie ; `stash` est le brouillon d'avant, rendu à la sortie. */
+interface Editing {
+  atUuid: string
+  stash: { text: string; chips: Chip[] }
+}
+
+/** Éditions en cours des sessions quittées sans envoyer, par `draftKey` (en mémoire : perdues à la fermeture). */
+const parkedEdits = new Map<string, { editing: Editing; text: string; chips: Chip[]; lastChipId: number }>()
 
 const MODE_ICONS = {
   default: Hand,
@@ -111,6 +128,7 @@ export function ComposerBar({
   onStop,
   onAside,
   onAsideClose,
+  onBranch,
   searchFiles,
   pathForFile,
   history,
@@ -121,10 +139,12 @@ export function ComposerBar({
   const listId = useId()
   const shellHintId = useId()
 
-  const [text, setText] = useState(() => loadDraft(draftKey))
+  // Une édition laissée en changeant de session reprend où elle en était.
+  const [parked] = useState(() => parkedEdits.get(draftKey))
+  const [text, setText] = useState(() => parked?.text ?? loadDraft(draftKey))
   /** Position du curseur quand la saisie a le focus et rien de sélectionné ; sinon `null`. */
   const [caret, setCaret] = useState<number | null>(null)
-  const [chips, setChips] = useState<Chip[]>([])
+  const [chips, setChips] = useState<Chip[]>(parked?.chips ?? [])
   const [reading, setReading] = useState(0)
   const [notice, setNotice] = useState<string | null>(null)
   const [nav, setNav] = useState<HistoryNav>(HISTORY_START)
@@ -133,17 +153,26 @@ export function ComposerBar({
   const [found, setFound] = useState<{ query: string; paths: string[] } | null>(null)
   const [dragging, setDragging] = useState(false)
   const nextCaret = useRef<number | null>(null)
-  const chipId = useRef(0)
+  const chipId = useRef(parked?.lastChipId ?? 0)
   const fileInput = useRef<HTMLInputElement>(null)
   const search = useLatest(searchFiles)
   const textRef = useLatest(text)
+  const [editing, setEditing] = useState<Editing | null>(parked?.editing ?? null)
+  const [branching, setBranching] = useState(false)
+  const [editError, setEditError] = useState<string | null>(null)
+  const editingRef = useLatest(editing)
+  const chipsRef = useLatest(chips)
+  const branchingRef = useLatest(branching)
 
   // ─── Brouillon (49) ───
+  // En édition, le brouillon est celui d'avant : le texte du message édité n'y entre jamais.
+  const draft = editing ? editing.stash.text : text
+  const draftRef = useLatest(draft)
   useEffect(() => {
-    const timer = setTimeout(() => saveDraft(draftKey, text), 300)
+    const timer = setTimeout(() => saveDraft(draftKey, draft), 300)
     return () => clearTimeout(timer)
-  }, [draftKey, text])
-  useEffect(() => () => saveDraft(draftKey, textRef.current), [draftKey, textRef])
+  }, [draftKey, draft])
+  useEffect(() => () => saveDraft(draftKey, draftRef.current), [draftKey, draftRef])
   // Le run est tombé avec des messages en attente : ils reviennent dans le brouillon, avec un avis.
   useEffect(
     () =>
@@ -153,6 +182,75 @@ export function ComposerBar({
       }),
     [draftKey],
   )
+
+  // ─── Édition d'un message passé ───
+  // Démontée en pleine édition, la barre la range pour son retour. Déjà envoyée : c'est à l'appelant de
+  // rendre le texte en cas de refus.
+  useEffect(() => {
+    parkedEdits.delete(draftKey)
+    return () => {
+      if (!editingRef.current || branchingRef.current) return
+      parkedEdits.set(draftKey, {
+        editing: editingRef.current,
+        text: textRef.current,
+        chips: chipsRef.current,
+        lastChipId: chipId.current,
+      })
+    }
+  }, [draftKey, editingRef, branchingRef, textRef, chipsRef])
+  // Pas d'abonné pendant un tour ou verrouillée : le bouton « Modifier » n'apparaît pas.
+  const canBranch = onBranch !== undefined && !locked && !busy && !branching
+  useEffect(() => {
+    if (!canBranch) return
+    return onEditRequest((request) => {
+      const stash = editingRef.current?.stash ?? { text: textRef.current, chips: chipsRef.current }
+      setEditing({ atUuid: request.atUuid, stash })
+      setEditError(null)
+      setNav(HISTORY_START)
+      const at = request.text.length
+      // Un message qui finit par `@chemin` n'ouvre pas la liste des fichiers (↵ enverrait, pas compléter).
+      const recalled = findTrigger(request.text, at)
+      setDismissed(recalled ? `${recalled.kind}:${recalled.start}` : null)
+      nextCaret.current = at
+      setText(request.text)
+      setCaret(at)
+      setChips(
+        request.attachments.map((attachment) => {
+          chipId.current += 1
+          return { id: chipId.current, attachment }
+        }),
+      )
+      requestAnimationFrame(() => inputRef.current?.focus())
+    })
+  }, [canBranch, editingRef, textRef, chipsRef, inputRef])
+
+  /** Quitte l'édition et rend le brouillon d'avant. */
+  const leaveEdit = (stash: Editing['stash']) => {
+    nextCaret.current = stash.text.length
+    setText(stash.text)
+    setChips(stash.chips)
+    setEditing(null)
+    setEditError(null)
+  }
+
+  const branch = async (current: Editing) => {
+    if (!onBranch) return
+    setBranching(true)
+    setEditError(null)
+    try {
+      await onBranch({
+        atUuid: current.atUuid,
+        text: text.trim(),
+        attachments: chips.map((c) => c.attachment),
+      })
+      leaveEdit(current.stash)
+    } catch (e) {
+      // Refus : le texte édité reste dans la barre, rien n'est perdu.
+      setEditError(ipcErrorMessage(e))
+    } finally {
+      setBranching(false)
+    }
+  }
 
   // ─── Hauteur de la saisie et curseur après un remplacement ───
   // biome-ignore lint/correctness/useExhaustiveDependencies: la hauteur suit le texte
@@ -291,7 +389,7 @@ export function ComposerBar({
 
   // Mode shell : un `!` en tête. La commande s'exécute entre deux tours seulement (pas pendant un tour,
   // une demande ou avec une file d'attente), sans pièce jointe ; une seule à la fois.
-  const shell = shellInput(text)
+  const shell = editing ? null : shellInput(text)
   const shellRunning = run?.shells?.some((s) => s.running) === true
   const shellRefusal = !shell
     ? null
@@ -306,14 +404,15 @@ export function ComposerBar({
           ? 'Le mode shell n’accepte pas de pièce jointe : retire-la ou enlève le « ! ».'
           : null
   // Un tour, ou une commande `!` en cours : un prompt ordinaire attend en file.
-  const queueing = busy || shellRunning
+  const queueing = !editing && (busy || shellRunning)
   const canSend =
     !locked &&
+    !branching &&
     reading === 0 &&
     (shell ? shell.command !== '' && shellRefusal === null : text.trim() !== '' || chips.length > 0)
 
   // Question à côté : `/btw question`, ou ⌥↵ sur le texte saisi. Ni pièce jointe ni mode shell.
-  const asideQuestion = shell ? null : asideInput(text)
+  const asideQuestion = shell || editing ? null : asideInput(text)
   const ask = (question: string) => {
     if (!onAside) return
     onAside(question)
@@ -324,6 +423,10 @@ export function ComposerBar({
 
   const send = (steer = false) => {
     if (!canSend) return
+    if (editing) {
+      void branch(editing)
+      return
+    }
     if (asideQuestion !== null) {
       if (onAside) ask(asideQuestion)
       else setNotice('Pas de question à côté avant le premier message de la session.')
@@ -343,6 +446,7 @@ export function ComposerBar({
   }
 
   const recall = (direction: 'up' | 'down') => {
+    if (editing) return false
     const step = stepHistory(nav, history, text, direction)
     if (!step) return false
     setNav(step.nav)
@@ -390,7 +494,16 @@ export function ComposerBar({
       return
     }
     // ⌥↵ : le texte saisi devient une question à côté.
-    if (e.key === 'Enter' && onAside && !shell && e.altKey && !e.metaKey && !e.shiftKey && !e.ctrlKey) {
+    if (
+      e.key === 'Enter' &&
+      onAside &&
+      !shell &&
+      !editing &&
+      e.altKey &&
+      !e.metaKey &&
+      !e.shiftKey &&
+      !e.ctrlKey
+    ) {
       e.preventDefault()
       if (!onAside || shell) return
       const question = asideInput(text) ?? (/^\/btw\s*$/.test(text.trim()) ? '' : text.trim())
@@ -401,6 +514,11 @@ export function ComposerBar({
     if (e.key === 'Enter' && e.metaKey && !e.shiftKey && !e.altKey && !e.ctrlKey) {
       e.preventDefault()
       send(busy && !shell)
+      return
+    }
+    if (e.key === 'Escape' && editing) {
+      e.preventDefault()
+      if (!branching) leaveEdit(editing.stash)
       return
     }
     if (e.key === 'Escape' && onAsideClose) {
@@ -515,7 +633,7 @@ export function ComposerBar({
       {...dropHandlers}
       className={cx(
         'relative @container w-full rounded-[9px] border bg-raised px-3 pt-3 pb-2 shadow-[0_10px_30px_rgba(0,0,0,0.27),inset_0_1px_0_rgba(255,255,255,0.02)]',
-        dragging || shell ? 'border-accent' : 'border-line-strong',
+        dragging || shell || editing ? 'border-accent' : 'border-line-strong',
         locked && 'opacity-60',
       )}
     >
@@ -553,6 +671,30 @@ export function ComposerBar({
         </ul>
       )}
 
+      {editing && (
+        <div
+          data-testid="edit-mode"
+          className="mb-1.5 flex items-start gap-1.5 text-[11.5px] leading-[1.5] text-accent-ink"
+        >
+          <GitBranch size={13} strokeWidth={1.75} aria-hidden className="mt-0.5 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <span className="font-medium">Édition du message — nouvelle branche.</span>{' '}
+            <span className="text-ink-muted">
+              La session d’origine reste intacte ; les fichiers modifiés depuis ce message ne sont pas
+              annulés. Échap annule.
+            </span>
+          </span>
+          <button
+            type="button"
+            disabled={branching}
+            onClick={() => leaveEdit(editing.stash)}
+            className="shrink-0 rounded px-1.5 text-ink-muted enabled:hover:bg-hover enabled:hover:text-ink disabled:cursor-not-allowed"
+          >
+            Annuler
+          </button>
+        </div>
+      )}
+
       {shell && (
         <p
           id={shellHintId}
@@ -572,6 +714,7 @@ export function ComposerBar({
         rows={2}
         value={text}
         disabled={locked}
+        readOnly={branching}
         placeholder={placeholder}
         aria-label="Message pour Claude"
         aria-describedby={shell ? shellHintId : undefined}
@@ -594,9 +737,19 @@ export function ComposerBar({
         )}
       />
 
-      {(notice || reading > 0 || shellRefusal) && (
+      {editError && (
+        <p role="alert" className="mt-1 text-[11.5px] text-del">
+          {editError}
+        </p>
+      )}
+
+      {(notice || reading > 0 || shellRefusal || branching) && (
         <p role="status" className="mt-1 text-[11.5px] text-ink-muted">
-          {reading > 0 ? 'Préparation de l’image…' : (shellRefusal ?? notice)}
+          {branching
+            ? 'Création de la branche…'
+            : reading > 0
+              ? 'Préparation de l’image…'
+              : (shellRefusal ?? notice)}
         </p>
       )}
 
@@ -684,7 +837,7 @@ export function ComposerBar({
               <Square size={11} strokeWidth={2.5} fill="currentColor" />
             </BarButton>
           )}
-          {busy && canSend && !shell && (
+          {busy && canSend && !shell && !editing && (
             <BarButton label="Glisser dans le tour en cours (⌘↵)" tone="send" onClick={() => send(true)}>
               <CornerDownRight size={14} strokeWidth={2} />
             </BarButton>
@@ -692,7 +845,13 @@ export function ComposerBar({
           {(!queueing || canSend) && (
             <BarButton
               label={
-                shell ? 'Exécuter la commande (↵)' : queueing ? 'Mettre en file d’attente (↵)' : 'Envoyer (↵)'
+                shell
+                  ? 'Exécuter la commande (↵)'
+                  : editing
+                    ? 'Envoyer dans une nouvelle branche (↵)'
+                    : queueing
+                      ? 'Mettre en file d’attente (↵)'
+                      : 'Envoyer (↵)'
               }
               tone="send"
               disabled={!canSend}

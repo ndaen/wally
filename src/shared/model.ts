@@ -92,8 +92,8 @@ export type TurnBlock =
   | { type: 'tool'; call: ToolCall }
 
 export type TranscriptItem =
-  /** Ce que l'utilisateur a tapé. */
-  | { kind: 'prompt'; id: string; timestamp?: number; text: string; images: ImageRef[] }
+  /** Ce que l'utilisateur a tapé. `queued` : glissé dans un tour en cours, on ne peut pas brancher avant lui. */
+  | { kind: 'prompt'; id: string; timestamp?: number; text: string; images: ImageRef[]; queued?: true }
   /** La réponse de Claude entre deux prompts : textes, réflexions et outils, dans l'ordre. */
   | {
       kind: 'turn'

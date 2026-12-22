@@ -287,7 +287,7 @@ describe('règles de conversion (cas synthétiques)', () => {
 
   it('un prompt mis en file pendant un tour reste un prompt', () => {
     const t = buildTranscript([user('Et aussi ça', { isQueuedCommand: true, origin: { kind: 'human' } })])
-    expect(t.items[0]).toMatchObject({ kind: 'prompt', text: 'Et aussi ça' })
+    expect(t.items[0]).toMatchObject({ kind: 'prompt', text: 'Et aussi ça', queued: true })
   })
 
   it('notification d’une tâche de fond qui n’est pas un agent : `completion` sur sa carte, ni prompt ni ligne d’avis', () => {

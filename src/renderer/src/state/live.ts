@@ -74,7 +74,8 @@ export function withLive(
     }
   }
   // Messages glissés dans le tour (steer) : après ce que Claude a déjà écrit, avant la suite.
-  for (const s of steers) next.push({ kind: 'prompt', id: s.uuid, text: s.text, images: s.images })
+  for (const s of steers)
+    next.push({ kind: 'prompt', id: s.uuid, text: s.text, images: s.images, queued: true })
   for (const s of shells) if (!known.has(s.id)) next.push(s)
   return { ...base, items: next }
 }

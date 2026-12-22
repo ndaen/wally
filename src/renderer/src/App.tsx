@@ -88,6 +88,16 @@ export function App() {
     setActiveId(next.sessionId)
     setSelectedAgent(null)
   }, [])
+  /**
+   * Édition d'un message : l'onglet passe sur la branche, comme pour `/clear` (son JSONL peut tarder à être
+   * listé). Si Noah a changé de session pendant l'ouverture, il y reste : la branche apparaît dans la liste.
+   */
+  const followBranch = useCallback((source: string, sessionId: string, cwd: string) => {
+    if (activeIdRef.current !== source) return
+    setDraft({ sessionId, cwd })
+    setActiveId(sessionId)
+    setSelectedAgent(null)
+  }, [])
   const { pinned: pinnedIds, toggle: togglePinned, follow: followPin } = usePins()
   const onReplaced = useCallback(
     (previous: string, next: RunState) => {
@@ -603,6 +613,7 @@ export function App() {
               onDirectory={onDirectory}
               {...(linky ? { onPublish: onPublishTab } : {})}
               onPromptControls={setPromptControls}
+              onBranched={followBranch}
               {...(listedId && !listedLocked ? { onRename: onRenameActive } : {})}
               {...(canExport ? { onExport: onExportMenu } : {})}
             />

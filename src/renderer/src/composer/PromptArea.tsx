@@ -2,7 +2,7 @@ import type { Attachment, ComposerCatalog, RequestAnswer, RunSettings, RunState 
 import { useEffect, useMemo, useRef } from 'react'
 import { type ChatActions, ChatActionsContext, type OpenFileOptions } from '../chat/context'
 import { resolvePath } from '../chat/lib/paths'
-import { ComposerBar } from './ComposerBar'
+import { ComposerBar, type ComposerBarProps } from './ComposerBar'
 import { useLatest } from './hooks'
 import { RequestCard } from './requests/RequestCard'
 import { ActivityLine, BackgroundTasks, QueueList, RunError } from './StatusStrip'
@@ -30,6 +30,8 @@ export interface PromptAreaProps {
   onAside?: (question: string) => void
   /** Présente quand le panneau est ouvert : Échap le ferme avant d'arrêter Claude. */
   onAsideClose?: () => void
+  /** « Modifier » un message passé (voir `ComposerBar`). Absente : pas d'édition. */
+  onBranch?: ComposerBarProps['onBranch']
   onRemoveQueued: (id: string) => void
   onAnswer: (requestId: string, answer: RequestAnswer) => void
   /** Chemins relatifs au `cwd`, pour `@`. */
@@ -59,6 +61,7 @@ export function PromptArea({
   onStop,
   onAside,
   onAsideClose,
+  onBranch,
   onRemoveQueued,
   onAnswer,
   searchFiles,
@@ -120,6 +123,7 @@ export function PromptArea({
           onStop={onStop}
           {...(onAside ? { onAside } : {})}
           {...(onAsideClose ? { onAsideClose } : {})}
+          {...(onBranch ? { onBranch } : {})}
           searchFiles={searchFiles}
           pathForFile={pathForFile}
           history={history}
