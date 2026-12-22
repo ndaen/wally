@@ -130,6 +130,9 @@ test('session changée en pleine édition, sans envoyer : l’édition reprend a
   await open(FIXTURE_TITLES.tools)
   await expect(banner()).toHaveCount(0)
   await expect(input()).toHaveValue('')
+  await expect(
+    win.getByRole('navigation', { name: 'Liste des sessions' }).getByText('Brouillon'),
+  ).toHaveCount(1)
   await open(FIXTURE_TITLES.commands)
   await expect(banner()).toBeVisible()
   await expect(input()).toHaveValue(EDITED)

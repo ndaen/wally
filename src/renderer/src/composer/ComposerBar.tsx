@@ -37,6 +37,7 @@ import {
 import { cx } from '../chat/ui'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { baseName, dirName } from '../lib/path'
+import { markParkedEdit } from '../state/drafts'
 import { loadDraft, saveDraft } from '../state/prefs'
 import { ContextGauge } from './ContextGauge'
 import { useLatest } from './hooks'
@@ -188,6 +189,7 @@ export function ComposerBar({
   // rendre le texte en cas de refus.
   useEffect(() => {
     parkedEdits.delete(draftKey)
+    markParkedEdit(draftKey, false)
     return () => {
       if (!editingRef.current || branchingRef.current) return
       parkedEdits.set(draftKey, {
@@ -196,6 +198,7 @@ export function ComposerBar({
         chips: chipsRef.current,
         lastChipId: chipId.current,
       })
+      markParkedEdit(draftKey, true)
     }
   }, [draftKey, editingRef, branchingRef, textRef, chipsRef])
   // Pas d'abonné pendant un tour ou verrouillée : le bouton « Modifier » n'apparaît pas.

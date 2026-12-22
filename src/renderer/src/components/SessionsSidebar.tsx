@@ -16,6 +16,7 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 
 import { sessionMenuEntries } from '../lib/contextMenu'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTime } from '../lib/relativeTime'
+import { useHasDraft } from '../state/drafts'
 import { splitPinned } from '../state/pins'
 import { filterSessions, type SessionsView, useContentSearch } from '../state/sessions'
 import { useNow } from '../state/useNow'
@@ -305,6 +306,7 @@ const SessionItem = memo(function SessionItem({
   onTogglePin,
 }: ItemProps) {
   const [editing, setEditing] = useState(false)
+  const hasDraft = useHasDraft(session.id)
   // Une session tenue par le terminal ne se modifie pas depuis Wally (spec §4-§5).
   const lockedByTerminal = session.live?.holder === 'terminal'
   useEffect(() => {
@@ -356,6 +358,12 @@ const SessionItem = memo(function SessionItem({
             <span className="truncate">{session.projectName}</span>
             {session.origin === 'automatic' && (
               <span className="shrink-0 text-[10px] text-ink-faint">auto</span>
+            )}
+            {/* Session affichée : son texte est déjà sous les yeux, dans la barre. */}
+            {hasDraft && !active && (
+              <span title="Texte écrit, pas encore envoyé" className="shrink-0 text-[10.5px] text-accent-ink">
+                Brouillon
+              </span>
             )}
             <LiveBadge live={session.live} />
           </span>

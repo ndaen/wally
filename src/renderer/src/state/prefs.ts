@@ -113,5 +113,17 @@ export function loadDraft(key: string): string {
 
 /** Un brouillon vide (ou fait de blancs) est retiré. */
 export function saveDraft(key: string, text: string): void {
+  const had = loadDraft(key) !== ''
   write(`draft:${key}`, text.trim() ? text : undefined)
+  if (had !== (loadDraft(key) !== '')) for (const listener of draftListeners) listener()
+}
+
+const draftListeners = new Set<() => void>()
+
+/** Prévient quand une session gagne ou perd son brouillon (pas à chaque frappe). */
+export function onDraftsChange(listener: () => void): () => void {
+  draftListeners.add(listener)
+  return () => {
+    draftListeners.delete(listener)
+  }
 }
