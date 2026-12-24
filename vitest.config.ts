@@ -6,7 +6,7 @@ export default defineConfig({
   // Le même alias que electron.vite.config.ts : les modules testés importent des valeurs de `@shared`.
   resolve: { alias: { '@shared': resolve('src/shared') } },
   test: {
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'installer/*.test.mjs'],
     // Les tests de suivi attendent des événements disque (`waitFor`, 3 à 5 s chacun au plus), parfois
     // deux par test : la limite par défaut (5 s) les faisait échouer sur une machine chargée.
     testTimeout: 15_000,

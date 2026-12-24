@@ -1,0 +1,24 @@
+{
+  "name": "wally-app",
+  "version": "1.0.0",
+  "description": "Installs Wally, a Mac app for your Claude Code sessions: npx wally-app",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ndaen/wally.git",
+    "directory": "installer"
+  },
+  "homepage": "https://github.com/ndaen/wally#readme",
+  "author": "Noah (https://github.com/ndaen)",
+  "type": "module",
+  "bin": {
+    "wally-app": "cli.mjs"
+  },
+  "files": [
+    "cli.mjs",
+    "install.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  }
+}
