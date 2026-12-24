@@ -518,3 +518,13 @@ lui-même (`git`, `rg`… : B4).
 **Règle** : comparer le hash avant la fermeture ; après, vérifier que l'ancien contenu est un préfixe et qu'aucune ligne ajoutée n'a d'`uuid`. L'ordre par activité peut aussi changer à ce moment-là.
 
 *22 déc. 2026*
+
+## Interroger le shell de l'utilisateur : alias et délai
+**Constat** (review 1.9.0, reproduit avec zsh) : `zsh -l -i -c 'command -v claude'` rend l'alias s'il y en a un, pas le chemin. Et un shell interactif ignore `SIGTERM` : le délai de `run()` n'était pas tenu.
+**Règle** : `unalias` et `unset -f` d'abord, réponse encadrée par une marque (le `.zshrc` peut écrire), `group: true` et `killSignal: 'SIGKILL'`. Tester avec un vrai zsh et un `ZDOTDIR` jetable.
+
+## Tout appel au CLI peut écrire dans son dossier de configuration
+**Constat** (1.9.0) : `claude auth status` crée `.claude.json` et `backups/` dans `CLAUDE_CONFIG_DIR` ; un e2e lancé sur les fixtures versionnées les a salies. Le CLI écrit aussi en s'arrêtant, après `app.close()`, et recrée un dossier déjà supprimé.
+**Règle** : un e2e travaille toujours sur une copie des fixtures. Avant de nettoyer dans le vrai `~/.claude`, attendre la fin des processus enfants, puis vérifier qu'il ne reste rien.
+
+*24 déc. 2026*

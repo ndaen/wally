@@ -17,8 +17,9 @@ CodeMirror 6 en lecture seule, Shiki, react-markdown (GFM, Mermaid). Interface e
 Détail et raisons : `docs/spec.md` §6 ; mesures : `spikes/*/RESULTAT.md`.
 
 Source de vérité des conversations : `~/.claude/projects/` (les mêmes fichiers que le CLI).
-Authentification : `CLAUDE_CODE_OAUTH_TOKEN`, fourni aux apps du Dock par le LaunchAgent
-`com.ndaen.claude-oauth-env` (pas de login dans l'app).
+Authentification : celle de Claude Code. Chez Noah, `CLAUDE_CODE_OAUTH_TOKEN` (fourni aux apps du Dock par le
+LaunchAgent `com.ndaen.claude-oauth-env`) ; chez les autres, `claude auth login`. **Jamais de login dans l'app**
+(règles d'Anthropic) : `src/main/claudeCli.ts` trouve le CLI et lit `claude auth status`, la bannière guide.
 
 ## Commandes
 
@@ -32,6 +33,7 @@ Authentification : `CLAUDE_CODE_OAUTH_TOKEN`, fourni aux apps du Dock par le Lau
 | Bac à sable de la visionneuse | `npm run sandbox` puis `http://127.0.0.1:5180/viewer-sandbox.html?s=md` (Vite seul, sans Electron) |
 | Bac à sable de la barre de prompt | `npm run sandbox` puis `http://127.0.0.1:5180/composer-sandbox.html?s=perm-bash` |
 | e2e réel (vrai Claude, haiku, quota) | `npm run build && WALLY_E2E_REAL=1 spikes/clean-env.sh npx playwright test tests/e2e/runner.spec.ts` (sous-agents : `tests/e2e/agents.real.spec.ts`) |
+| e2e réel sans jeton (login classique, 1 tour haiku) | `npm run build && WALLY_E2E_REAL=1 npx playwright test tests/e2e/login.real.spec.ts` (sans `clean-env.sh`) |
 | Lint / format | `npm run lint` / `npm run format` (Biome ; les `.md` sont exclus) |
 | Typecheck | `npm run typecheck` (TypeScript 7) |
 | Publier une version | pousser `main`, approuver l'environnement `release`, puis `scripts/publish-draft.sh <v>` ; secours : `npm run release` (`-- --dry-run` : build + zip sans rien publier) ; voir « Mises à jour » |
@@ -60,6 +62,15 @@ La clé privée vit seulement dans `~/.config/wally/release-ed25519.pem` (droits
 dans `PUBLIC_KEY`). `npm run release` (script `scripts/release.sh`) signe avec `scripts/sign-release.mjs`, revérifie avec
 `PUBLIC_KEY` puis publie zip + `.sig` ; changer de clé = publier une version signée par l'ancienne qui embarque la nouvelle
 `PUBLIC_KEY`, sinon les installations existantes refusent tout. **La clé ne va jamais sur GitHub** : le workflow ne peut donc pas signer, il ne produit qu'un brouillon (`release.sh --ci`, refusé hors GitHub Actions et hors `refs/heads/main` : garde-fou contre les erreurs, pas une barrière ; la barrière est l'attestation vérifiée avant signature). Sans `.sig`, aucune installation ne le prend.
+
+## Installateur `npx wally-app` (dossier `installer/`)
+
+Paquet npm sans dépendance ni `postinstall` : il prend la dernière release GitHub, vérifie la signature ed25519
+**avant** extraction, puis échange `/Applications/Wally.app`. Il suit les règles de `src/main/updater.ts` ; `PUBLIC_KEY`,
+`BUNDLE_ID` et les adresses y sont recopiées, et `installer/install.test.mjs` vérifie qu'elles sont identiques.
+**Rien à republier sur npm quand Wally change de version** : seulement si `installer/` change (monter
+`installer/package.json`, puis `npm publish` depuis `installer/`, par Noah) ou si la clé change. L'essayer : appeler
+`install({ target })` vers un dossier temporaire, jamais sur `/Applications/Wally.app`.
 
 **Numérotation** : la v1 est livrée ; chaque ajout de la phase « v2 » incrémente `1.x.y` (nouvelle fonction → `1.(x+1).0`, correctif → `1.x.(y+1)`). On passe à `2.0.0` seulement quand toutes les tâches de la v2 sont faites.
 

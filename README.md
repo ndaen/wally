@@ -66,18 +66,42 @@ with the terminal at any time: both write to the same session file.
 
 > The interface is in French.
 
-## Requirements
-
-- macOS on Apple Silicon.
-- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and signed in (`claude` works
-  in your terminal). Wally looks for the CLI in `~/.local/bin/claude`, `~/.claude/local/claude`,
-  `/opt/homebrew/bin/claude` and `/usr/local/bin/claude`; set `WALLY_CLAUDE_CLI` to use another path.
-  If you authenticate with `CLAUDE_CODE_OAUTH_TOKEN`, make sure apps launched from the Dock see it.
-- Node.js 22 or later, to build.
-
 ## Install
 
-Wally is built from source (there is no signed release):
+```sh
+npx wally-app
+```
+
+This downloads the latest release, checks its signature, copies `Wally.app` to `/Applications` and opens it.
+Wally then updates itself. To uninstall, move `Wally.app` to the Trash; your sessions belong to Claude Code
+and stay where they are.
+
+You need:
+
+- a Mac with Apple Silicon, on macOS 13 or later;
+- [Node.js](https://nodejs.org) 20 or later, for the `npx` command only;
+- [Claude Code](https://code.claude.com/docs/en/setup), installed and signed in (`claude auth login`). If
+  something is missing, Wally tells you which command to run.
+
+Wally is not signed with an Apple Developer ID. A Mac managed by a company may refuse to open it.
+
+### Which sign-in works
+
+Wally has no sign-in of its own: it runs your installed Claude Code, which uses your own account. Wally never
+asks for, reads or stores your Claude credentials.
+
+| Claude Code sign-in | In Wally |
+|---|---|
+| Your account, through `claude auth login` | Works (tested with a Pro plan) |
+| `CLAUDE_CODE_OAUTH_TOKEN` | Works if apps launched from the Dock see the variable |
+| `ANTHROPIC_API_KEY` exported in your shell profile | Not seen by apps launched from the Dock |
+| Bedrock, Vertex or Foundry variables | Not supported |
+
+Wally looks for `claude` in the usual install folders, then asks your login shell (nvm, Volta…).
+
+### Build from source
+
+Needs Node.js 22 or later.
 
 ```sh
 git clone https://github.com/ndaen/wally.git
@@ -87,8 +111,7 @@ npx install-electron      # downloads the Electron binary
 npm run install-app       # builds Wally and copies it to /Applications
 ```
 
-Then open **Wally** from Spotlight or the Applications folder. `npm run install-app` refuses to run while
-Wally is open; quit it first (⌘Q) to update.
+`npm run install-app` refuses to run while Wally is open; quit it first (⌘Q).
 
 ## How it works
 
@@ -107,8 +130,8 @@ Main process (Node, Electron)                       Window (React)
   main process, pointed at your installed `claude` CLI, with your user, project and local settings.
 - **Terminal sessions**: followed live through their files and the CLI's session registry
   (`~/.claude/sessions/`). Wally refuses to send into a session that the terminal currently holds.
-- **Privacy**: everything stays on your Mac. Wally has no server and no telemetry; the only network
-  traffic is your own CLI talking to Anthropic.
+- **Privacy**: everything stays on your Mac. Wally has no server and no telemetry; the network
+  traffic is your own CLI talking to Anthropic, and the update check on GitHub.
 
 ## Development
 
@@ -133,4 +156,4 @@ technical choice against the real SDK.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Wally is an independent project, not affiliated with or endorsed by Anthropic.
