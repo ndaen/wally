@@ -30,6 +30,8 @@ interface Props {
   /** Session brouillon : pas encore de JSONL, le premier envoi la crée. */
   isNew: boolean
   run: RunState | undefined
+  /** Claude Code est là et connecté (ou rien ne dit le contraire). */
+  claudeReady: boolean
   conversation: Conversation | null
   loading: boolean
   error: string | null
@@ -61,6 +63,7 @@ export function ChatPane({
   session,
   isNew,
   run,
+  claudeReady,
   conversation,
   loading,
   error,
@@ -228,6 +231,7 @@ export function ChatPane({
       {session && (
         <div className={`shrink-0 px-6 pb-5 ${chatActive ? '' : 'hidden'}`}>
           <SessionPrompt
+            claudeReady={claudeReady}
             key={session.id}
             session={session}
             isNew={isNew}

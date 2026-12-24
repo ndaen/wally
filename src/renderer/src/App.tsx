@@ -35,6 +35,7 @@ import {
 } from './chat/context'
 import { AgentsPanel } from './components/AgentsPanel'
 import { ChatPane } from './components/ChatPane'
+import { ClaudeSetupBanner } from './components/ClaudeSetupBanner'
 import { CommandPalette, type PaletteAction } from './components/CommandPalette'
 import { FilesPanel, type FilesPanelHandle, type OpenRequest } from './components/FilesPanel'
 import { gitMarks } from './components/gitBadges'
@@ -56,6 +57,7 @@ import { type LinkyTarget, publishTarget } from './lib/linky'
 import { absolutePath, baseName } from './lib/path'
 import { useUpdate } from './lib/useUpdate'
 import { useConversation } from './state/conversation'
+import { useDiagnostic } from './state/diagnostic'
 import { useForkGroups } from './state/forks'
 import { withLive, withLiveAgents } from './state/live'
 import { usePins } from './state/pins'
@@ -122,6 +124,7 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const update = useUpdate()
+  const diagnostic = useDiagnostic()
   const [showAutomatic, setShowAutomaticState] = useState(loadShowAutomatic)
   const setShowAutomatic = useCallback((value: boolean) => {
     setShowAutomaticState(value)
@@ -583,6 +586,7 @@ export function App() {
       <FileMenuContext.Provider value={onLinkContextMenu}>
         <div className="flex h-full flex-col">
           <TitleBar />
+          <ClaudeSetupBanner {...diagnostic} />
           <UpdateBanner
             state={update.state}
             busy={update.busy}
@@ -601,6 +605,7 @@ export function App() {
                 onNew={() => setChoosingFolder(true)}
                 showAutomatic={showAutomatic}
                 onShowAutomatic={setShowAutomatic}
+                diagnostic={diagnostic}
                 onOpenSettings={() => setSettingsOpen(true)}
                 renameRequest={renameRequest}
                 onRenameHandled={onRenameHandled}
@@ -614,6 +619,7 @@ export function App() {
               session={active}
               isNew={Boolean(active) && !listed}
               run={run}
+              claudeReady={diagnostic.issue === null}
               conversation={conversation}
               loading={loading}
               error={conversationError}
@@ -693,6 +699,7 @@ export function App() {
               showAutomatic={showAutomatic}
               onShowAutomatic={setShowAutomatic}
               update={update}
+              diagnostic={diagnostic}
               onClose={() => setSettingsOpen(false)}
             />
           )}

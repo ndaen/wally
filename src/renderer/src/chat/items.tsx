@@ -1,5 +1,5 @@
 import type { TranscriptItem } from '@shared/model'
-import { GitBranch, Info, ListCollapse, PencilLine, Sparkles, SquareTerminal } from 'lucide-react'
+import { GitBranch, Info, ListCollapse, PencilLine, Sparkles, SquareTerminal, UserRound } from 'lucide-react'
 import { memo, type ReactNode, useMemo } from 'react'
 import { imageAttachments, requestEdit, useHasEditTarget } from '../composer/lib/editRequest'
 import { TurnBlocks } from './blocks'
@@ -73,7 +73,7 @@ function PromptItem({ item, nested }: { item: Item<'prompt'>; nested: boolean })
   return (
     <article className="group flex gap-3.5">
       <div className="grid size-7 shrink-0 place-items-center rounded-[7px] border border-user-line bg-user text-[11px] font-semibold text-user-ink">
-        N
+        <UserRound size={14} strokeWidth={1.75} aria-hidden />
       </div>
       <div className="min-w-0 flex-1">
         <Meta who="Toi" timestamp={item.timestamp}>

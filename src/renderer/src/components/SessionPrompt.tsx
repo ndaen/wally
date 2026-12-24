@@ -20,6 +20,7 @@ interface Props {
   /** Brouillon de session : le premier envoi la crée dans `session.cwd`. */
   isNew: boolean
   run: RunState | undefined
+  claudeReady: boolean
   conversation: Conversation | null
   onOpenFile(path: string, line?: number, options?: OpenFileOptions): void
   /** Réglages courants et moyen de les changer (palette ⌘K), ou `null` quand la barre est verrouillée ou démontée. */
@@ -36,13 +37,14 @@ export function SessionPrompt({
   session,
   isNew,
   run,
+  claudeReady,
   conversation,
   onOpenFile,
   onControls,
   onBranched,
 }: Props) {
   const { id: sessionId, cwd } = session
-  const catalog = useComposerCatalog(cwd)
+  const catalog = useComposerCatalog(cwd, claudeReady)
   const [settings, setSettings] = useState<RunSettings>(() => run?.settings ?? initialSettings(cwd))
   const [error, setError] = useState<string | null>(null)
 
@@ -245,8 +247,10 @@ function promptHistory(conversation: Conversation | null): string[] {
 }
 
 /** Catalogue du dossier (modèles, commandes `/`), mis en cache par le processus principal. */
-function useComposerCatalog(cwd: string): ComposerCatalog | null {
+/** `claudeReady` : redemandé quand Claude Code vient d'être installé ou connecté. */
+function useComposerCatalog(cwd: string, claudeReady: boolean): ComposerCatalog | null {
   const [catalog, setCatalog] = useState<ComposerCatalog | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `claudeReady` relance la demande
   useEffect(() => {
     let alive = true
     setCatalog(null)
@@ -258,6 +262,6 @@ function useComposerCatalog(cwd: string): ComposerCatalog | null {
     return () => {
       alive = false
     }
-  }, [cwd])
+  }, [cwd, claudeReady])
   return catalog
 }

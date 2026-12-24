@@ -1,4 +1,3 @@
-import type { Diagnostic } from '@shared/ipc'
 import type { LiveState, SessionSummary } from '@shared/model'
 import {
   Archive,
@@ -18,6 +17,7 @@ import { memo, type ReactNode, useCallback, useEffect, useMemo, useState } from 
 import { sessionMenuEntries } from '../lib/contextMenu'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { relativeTime } from '../lib/relativeTime'
+import { authLabel, type DiagnosticControls } from '../state/diagnostic'
 import { useHasDraft } from '../state/drafts'
 import { type ForkRow, forkRows } from '../state/forks'
 import { splitPinned } from '../state/pins'
@@ -37,6 +37,7 @@ interface Props {
   showAutomatic: boolean
   onShowAutomatic: (value: boolean) => void
   onOpenSettings: () => void
+  diagnostic: DiagnosticControls
   /** Demande de renommage venue de la palette : passe la ligne de la session en édition. */
   renameRequest: { id: string; nonce: number } | null
   /** La demande a été prise en compte (ligne passée en édition) ou ne peut plus l'être. */
@@ -63,6 +64,7 @@ export function SessionsSidebar({
   showAutomatic,
   onShowAutomatic,
   onOpenSettings,
+  diagnostic,
   renameRequest,
   onRenameHandled,
   pinned,
@@ -279,7 +281,7 @@ export function SessionsSidebar({
           Archivées{archivedCount > 0 ? ` · ${archivedCount}` : ''}
         </button>
         <div className="flex items-center gap-1">
-          <ClaudeStatus />
+          <ClaudeStatus diagnostic={diagnostic} />
           <button
             type="button"
             title="Réglages (⌘,)"
@@ -516,22 +518,13 @@ function LiveBadge({ live }: { live?: LiveState }) {
   )
 }
 
-/**
- * Petit voyant « Claude prêt » : CLI trouvé (diagnostic du processus principal). La connexion, elle, est
- * celle du CLI : un jeton `CLAUDE_CODE_OAUTH_TOKEN` s'il est fourni, sinon son propre `claude login`.
- */
-function ClaudeStatus() {
-  const [diag, setDiag] = useState<Diagnostic | null>(null)
-  useEffect(() => {
-    void window.wally.getDiagnostic().then(setDiag)
-  }, [])
+/** Petit voyant : CLI trouvé et connecté (diagnostic du processus principal). */
+function ClaudeStatus({ diagnostic: { diag, issue } }: { diagnostic: DiagnosticControls }) {
   if (!diag) return null
-  const ready = diag.cli.version !== null
+  const ready = issue === null
   const title = [
     diag.cli.version ? `CLI : ${diag.cli.version}` : `CLI introuvable (${diag.cli.path})`,
-    diag.tokenPresent
-      ? 'Connexion : jeton OAuth (variable d’environnement)'
-      : 'Connexion : celle du CLI (claude login)',
+    `Connexion : ${authLabel(diag)}`,
     `Wally ${diag.appVersion} · Electron ${diag.electronVersion}`,
   ].join('\n')
   return (
@@ -542,7 +535,7 @@ function ClaudeStatus() {
       className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11px] whitespace-nowrap text-ink-muted"
     >
       <span className={`size-1.5 rounded-full ${ready ? 'bg-ok' : 'bg-warn'}`} />
-      {ready ? 'Claude prêt' : 'CLI introuvable'}
+      {ready ? 'Claude prêt' : issue === 'missing' ? 'CLI introuvable' : 'Non connecté'}
     </span>
   )
 }

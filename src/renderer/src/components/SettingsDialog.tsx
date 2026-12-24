@@ -1,21 +1,23 @@
-import type { AppSettings, Diagnostic } from '@shared/ipc'
+import type { AppSettings } from '@shared/ipc'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ipcErrorMessage } from '../lib/ipcError'
 import { updateSummary } from '../lib/update'
 import type { UpdateControls } from '../lib/useUpdate'
+import { authLabel, type DiagnosticControls } from '../state/diagnostic'
 
 interface Props {
   showAutomatic: boolean
   onShowAutomatic: (value: boolean) => void
   update: UpdateControls
+  diagnostic: DiagnosticControls
   onClose: () => void
 }
 
 /** Réglages de l'app : notifications, démarrage, sessions automatiques, diagnostic. */
-export function SettingsDialog({ showAutomatic, onShowAutomatic, update, onClose }: Props) {
+export function SettingsDialog({ showAutomatic, onShowAutomatic, update, diagnostic, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const [settings, setSettings] = useState<AppSettings | null>(null)
-  const [diag, setDiag] = useState<Diagnostic | null>(null)
+  const { diag, recheck } = diagnostic
   const [error, setError] = useState<string | null>(null)
   /** Un envoi en cours : les interrupteurs attendent sa réponse (pas de double envoi). */
   const [saving, setSaving] = useState(false)
@@ -25,11 +27,11 @@ export function SettingsDialog({ showAutomatic, onShowAutomatic, update, onClose
     const el = dialog.current
     if (el && !el.open) el.showModal()
     window.wally.getAppSettings().then(setSettings, (e: unknown) => setError(ipcErrorMessage(e)))
-    window.wally.getDiagnostic().then(setDiag, () => {})
+    recheck()
     return () => {
       if (previous instanceof HTMLElement) previous.focus()
     }
-  }, [])
+  }, [recheck])
 
   const change = (patch: Partial<AppSettings>) => {
     if (!settings || saving) return
@@ -140,8 +142,8 @@ export function SettingsDialog({ showAutomatic, onShowAutomatic, update, onClose
                 {diag.cli.path}
               </dd>
               <dt className="text-ink-muted">Connexion</dt>
-              <dd className="text-ink-soft">
-                {diag.tokenPresent ? 'jeton OAuth (variable d’environnement)' : 'celle du CLI (claude login)'}
+              <dd data-testid="diag-auth" className="text-ink-soft">
+                {authLabel(diag)}
               </dd>
               <dt className="text-ink-muted">Wally</dt>
               <dd className="text-ink-soft">
