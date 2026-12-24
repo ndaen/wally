@@ -42,9 +42,9 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 - [x] **1.6.0 — Export (51) + questions à côté (40)** : petits et indépendants ; l'export est en lecture seule ; les questions à côté prolongent steer (1.2.0).
 - [x] **1.7.0 — Éditer et renvoyer un message (42)** : premier branchement de conversation ; spike SDK d'abord (`resumeSessionAt` ou équivalent).
 - [x] **1.8.0 — Forks (14)** : réutilise le mécanisme de branchement de la 1.7.
-- [ ] **1.9.0 — Workflows (59)** : le plus flou ; spike + mini-spec avant toute tâche de code.
+- **Workflows (59)** : repoussés en v3 (décision de Noah, 24 déc. 2026). À reprendre par un spike : ce que le CLI transmet en direct et garde sur le disque.
 - [ ] **2.0.0 — Accès depuis le téléphone (94)** : serveur, authentification, autre interface ; taille d'un projet à part.
 
 **Coupes si moins de versions** (dans cet ordre) : 1) le téléphone sort de la v2 et devient un projet à part ; 2) les workflows passent en v3 ; 3) l'export glisse vers la version suivante si la 1.6 est trop chargée.
 
-**Prochaine étape** : 1.9.0, workflows (spike + mini-spec, plan à écrire). Les 1.6.0 à 1.8.0 sont terminées et archivées ; la 1.8.0 reste à publier par Noah (push, puis `scripts/publish-draft.sh 1.8.0`).
+**Prochaine étape** : 2.0.0, accès depuis le téléphone (94), à cadrer avec Noah (dans Wally ou projet à part). Les 1.6.0 à 1.8.0 sont publiées et archivées.

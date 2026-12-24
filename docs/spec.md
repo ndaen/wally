@@ -101,7 +101,8 @@ Les numéros renvoient à `cloudcli-inventaire.md`. C'est la proposition de Clau
 - Les fichiers du projet restent en lecture seule : Wally n'y écrit rien.
 
 ### Hors v1 (plus tard, ou jamais)
-- **v2 probable** : steer (39), questions à côté (40), éditer et renvoyer un message (42), export (51), forks (14), épingles (13), workflows (59), accès depuis le téléphone (94, c'est la partie « futur Wally »).
+- **v2 probable** : steer (39), questions à côté (40), éditer et renvoyer un message (42), export (51), forks (14), épingles (13), accès depuis le téléphone (94, c'est la partie « futur Wally »).
+- **v3** : workflows (59), repoussés le 24 déc. 2026.
 - **Exclu** : terminal intégré (77), gestion MCP, skills et permissions dans l'UI (79–82 : le CLI le fait déjà), Git complet (71–76), autres agents comme Codex ou Cursor (84–88), TaskMaster, plugins, comptes et login, API REST, voix.
 
 ## 5. Sessions terminal ↔ app (vérifié en phase 0)
