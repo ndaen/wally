@@ -27,6 +27,9 @@ import type {
 } from './runner'
 import type { UpdateState } from './update'
 
+/** Connexion de Claude Code. `unknown` : pas su le lire (CLI absent, trop ancien, trop lent). */
+export type ClaudeAuth = 'connected' | 'disconnected' | 'unknown'
+
 export interface Diagnostic {
   appVersion: string
   electronVersion: string
@@ -34,6 +37,8 @@ export interface Diagnostic {
   /** Vrai si `CLAUDE_CODE_OAUTH_TOKEN` est présent. La valeur ne quitte jamais le processus principal. */
   tokenPresent: boolean
   cli: { path: string; version: string | null }
+  /** Seul l'état est transmis : ni compte, ni email, ni organisation. */
+  auth: ClaudeAuth
 }
 
 /** Un élément d'un menu contextuel natif (`popupMenu`). */

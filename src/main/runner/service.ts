@@ -54,6 +54,8 @@ export interface RunnerServiceOptions {
   sessions: RunnerSessions
   /** CLI du terminal de Noah (absent du disque : CLI embarqué du SDK). */
   cliPath?: string
+  /** Cherche à nouveau le CLI avant de démarrer un processus ; `null` : introuvable, l'envoi est refusé. */
+  locateCli?: () => Promise<string | null>
   homeDir: string
   /** Le SDK (chargé paresseusement dans l'app ; un double dans les tests). */
   loadSdk: () => Promise<CatalogSdk>
@@ -136,6 +138,12 @@ export class RunnerService extends EventEmitter<Events> {
   async folderTrustChanged(): Promise<void> {
     for (const run of this.runs.values())
       if (run.quiet && run.trusted !== (await this.trusted(run.cwd))) run.close()
+  }
+
+  /** Claude Code vient d'être connecté : les processus au repos et le catalogue datent d'avant. */
+  credentialsChanged(): void {
+    this.catalogs.clear()
+    for (const run of this.runs.values()) if (run.quiet) run.close()
   }
 
   getRuns(): RunState[] {
@@ -263,6 +271,8 @@ export class RunnerService extends EventEmitter<Events> {
       if (this.options.canStartIn && !(await this.options.canStartIn(cwd)))
         throw new Error('Choisis le dossier de la nouvelle session avec le sélecteur.')
     }
+    if (this.options.locateCli && !(await this.options.locateCli()))
+      throw new Error('Claude Code est introuvable sur ce Mac : installe-le, puis réessaie.')
     const sdk = await this.options.loadSdk()
     const trusted = await this.trusted(cwd)
     const mode: PermissionModeChoice =

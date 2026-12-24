@@ -1,16 +1,24 @@
 /** « Brouillon » dans la liste : une session quittée avec du texte non envoyé se repère, même après un rechargement. */
-import { mkdirSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { type ElectronApplication, _electron as electron, expect, test } from '@playwright/test'
 import { FIXTURE_HOME, FIXTURE_TITLES } from '../fixtures/sessions'
-import { isolatedEnv } from './isolated'
+import { isolatedEnv, removeDir } from './isolated'
 
 const SCREENSHOTS = '.claude/screenshots/playwright'
 let app: ElectronApplication
+let home: string
 
 test.beforeEach(async () => {
-  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: FIXTURE_HOME }) })
+  home = mkdtempSync(join(tmpdir(), 'wally-e2e-draft-'))
+  cpSync(FIXTURE_HOME, home, { recursive: true }) // le CLI écrit dans son dossier de configuration
+  app = await electron.launch({ args: ['.'], env: isolatedEnv({ CLAUDE_CONFIG_DIR: home }) })
 })
-test.afterEach(() => app.close())
+test.afterEach(async () => {
+  await app.close()
+  removeDir(home)
+})
 
 test('une session avec du texte non envoyé porte « Brouillon » dans la liste', async () => {
   const win = await app.firstWindow()

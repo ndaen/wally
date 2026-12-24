@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { BranchPointResult } from './branch'
 import type { CatalogSdk } from './catalog'
 import { loadFixture, type ReplayRecord, replay } from './replay'
+import { apiErrorText } from './run'
 import { RunnerService, type RunnerServiceOptions, type RunnerSessions } from './service'
 
 class FakeSessions
@@ -147,6 +148,21 @@ const conversation = (sessionId: string, cwd: string, items: Conversation['items
   startsAtCompaction: false,
 })
 
+describe('apiErrorText', () => {
+  it('non connecté : dit quoi faire, sans renvoyer à un /login absent de Wally', () => {
+    const text = apiErrorText('authentication_failed', 'Not logged in · Please run /login', false)
+    expect(text).toContain('claude auth login')
+    expect(text).not.toContain('/login')
+    expect(apiErrorText('authentication_failed', 'Login expired', false)).toContain('(Login expired)')
+    expect(apiErrorText('authentication_failed', '', true)).toContain('CLAUDE_CODE_OAUTH_TOKEN')
+  })
+
+  it('autres erreurs : texte français et détail, même pour un code inconnu', () => {
+    expect(apiErrorText('rate_limit', 'x', false)).toBe('Limite d’usage atteinte. (x)')
+    expect(apiErrorText('nouveau', '', false)).toBe('Erreur de l’API de Claude.')
+  })
+})
+
 describe('RunnerService — nouvelle session et streaming', () => {
   it('dossier non approuvé : réglages utilisateur seuls, sans hooks ni MCP du projet', async () => {
     const h = setup('nouvelle', { isTrusted: async () => false })
@@ -183,6 +199,28 @@ describe('RunnerService — nouvelle session et streaming', () => {
     expect(h.record.options).toHaveLength(2)
     expect(h.record.options[1]?.settingSources).toEqual(['user', 'project', 'local'])
     expect(h.record.options[1]?.strictMcpConfig).toBeUndefined()
+  })
+
+  it('Claude Code vient d’être connecté : le run au repos est fermé, le suivant repart de zéro', async () => {
+    const h = setup('reprise')
+    h.sessions.cwds.set(h.sessionId, h.cwd)
+    await h.send('Premier message.')
+    await h.waitFor((s) => s.phase === 'idle', 'repos')
+    h.runner.credentialsChanged()
+    expect(h.record.calls.map((c) => c.name)).toContain('close')
+    await h.send('Second message.')
+    expect(h.record.options).toHaveLength(2)
+  })
+
+  it('CLI introuvable : refus clair, sans rien lancer ; installé ensuite, l’envoi passe', async () => {
+    let found: string | null = null
+    const h = setup('reprise', { locateCli: async () => found })
+    h.sessions.cwds.set(h.sessionId, h.cwd)
+    await expect(h.send('Premier message.')).rejects.toThrow('introuvable')
+    expect(h.record.options).toHaveLength(0)
+    found = '/x/claude'
+    await h.send('Premier message.')
+    expect(h.record.options).toHaveLength(1)
   })
 
   it('sans isTrusted : aucun dossier n’est approuvé', async () => {

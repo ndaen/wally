@@ -52,7 +52,7 @@ interface Watched {
 }
 
 export class SessionService extends EventEmitter<Events> {
-  private readonly cliPath: string | undefined
+  private readonly options: SessionServiceOptions
   private readonly root: () => string
   private readonly registry: LiveRegistry
   private readonly forks: ForkStore | undefined
@@ -71,7 +71,7 @@ export class SessionService extends EventEmitter<Events> {
 
   constructor(options: SessionServiceOptions = {}) {
     super()
-    this.cliPath = options.cliPath
+    this.options = options
     this.root = options.projectsDir ?? projectsRoot
     this.forks = options.forks
     this.registry = new LiveRegistry(
@@ -356,7 +356,7 @@ export class SessionService extends EventEmitter<Events> {
       return [s.file, ...agents.map((a) => a.path)].map((path) => ({ sessionId: s.summary.id, path }))
     })
     const hits = await searchTargets(perSession.flat(), term, {
-      cliPath: this.cliPath,
+      cliPath: this.options.cliPath,
       limit: 50,
       signal: abort.signal,
     })

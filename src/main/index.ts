@@ -5,6 +5,8 @@ import { extname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import {
   type AppSettings,
+  type ClaudeAuth,
+  type Diagnostic,
   EVENTS,
   HOME_DIR_ARG,
   INVOKE,
@@ -13,7 +15,7 @@ import {
 } from '@shared/ipc'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, session, shell } from 'electron'
 import { childEnv } from './childEnv'
-import { CLAUDE_CLI_PATH, getDiagnostic } from './diagnostic'
+import { claudeCli, getDiagnostic } from './diagnostic'
 import { run } from './files/exec'
 import { absolutePathArg, nfc } from './files/paths'
 import { FilesService } from './files/service'
@@ -79,17 +81,28 @@ const isWebUrl = (url: string) => /^https?:\/\//i.test(url)
 /** Filiation des branches créées par Wally (`<userData>/forks.json`). */
 const forks = new ForkStore(join(app.getPath('userData'), 'forks.json'))
 /** Les sessions Claude Code (liste, conversation, recherche, suivi en direct). Pur Node. */
-const sessions = new SessionService({ cliPath: CLAUDE_CLI_PATH, forks })
+const sessions = new SessionService({
+  // Un accesseur, ici et plus bas : Claude Code peut être installé pendant que Wally tourne.
+  get cliPath() {
+    return claudeCli.path
+  },
+  forks,
+})
 /** Les fichiers des projets, en lecture seule (arborescence, recherche, Git, suivi). Pur Node. */
 const files = new FilesService({
-  cliPath: CLAUDE_CLI_PATH,
+  get cliPath() {
+    return claudeCli.path
+  },
   homeDir: homedir(),
   isTrusted: (dir) => trust.isTrusted(dir),
 })
 /** Les sessions pilotées depuis la barre de prompt (une `query()` du SDK par session). Pur Node. */
 const runner = new RunnerService({
   sessions,
-  cliPath: CLAUDE_CLI_PATH,
+  get cliPath() {
+    return claudeCli.path
+  },
+  locateCli: () => claudeCli.locate(),
   homeDir: homedir(),
   loadSdk,
   isTrusted: (cwd) => trust.isTrusted(cwd),
@@ -315,11 +328,21 @@ function copyUrl<T extends { url: string }>(result: T): T {
   return result
 }
 
+let lastAuth: ClaudeAuth = 'unknown'
+
+/** Le diagnostic ; quand Claude Code vient d'être connecté, les processus au repos repartent de zéro. */
+async function diagnose(): Promise<Diagnostic> {
+  const diagnostic = await getDiagnostic()
+  if (lastAuth === 'disconnected' && diagnostic.auth === 'connected') runner.credentialsChanged()
+  if (diagnostic.auth !== 'unknown') lastAuth = diagnostic.auth
+  return diagnostic
+}
+
 type Handler<K extends keyof WallyInvokeApi> = (...args: unknown[]) => ReturnType<WallyInvokeApi[K]>
 
 /** Un handler par méthode du contrat : le type garantit qu'aucune n'est oubliée. */
 const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
-  getDiagnostic: () => getDiagnostic(),
+  getDiagnostic: () => diagnose(),
   listSessions: () => sessions.listSessions(),
   getConversation: (id) => sessions.getConversation(sessionIdArg(id)),
   searchSessions: (query) => sessions.searchSessions(stringArg(query)),

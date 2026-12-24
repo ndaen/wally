@@ -21,6 +21,8 @@ const STDERR_TAIL_BYTES = 64 * 1024
 
 export interface RunOptions {
   env?: NodeJS.ProcessEnv
+  /** Dossier de travail ; défaut : celui de l'app. */
+  cwd?: string
   /** Envoyé sur l'entrée standard, puis fermée. */
   input?: string
   /** Au-delà, le processus est tué (`timedOut`). */
@@ -36,6 +38,8 @@ export interface RunOptions {
    * seul shell laisserait ses enfants travailler (et tenir les tubes, donc la promesse) jusqu'au bout.
    */
   group?: boolean
+  /** Signal d'arrêt (défaut `SIGTERM`). Un shell interactif ignore `SIGTERM` : lui passer `SIGKILL`. */
+  killSignal?: NodeJS.Signals
 }
 
 export interface RunResult {
@@ -52,12 +56,14 @@ export interface RunResult {
 export function run(file: string, args: string[], options: RunOptions = {}): Promise<RunResult> {
   const {
     env = childEnv(),
+    cwd,
     input,
     timeoutMs,
     maxBytes = Number.POSITIVE_INFINITY,
     signal,
     stderr = false,
     group = false,
+    killSignal = 'SIGTERM',
   } = options
   return new Promise((resolve, reject) => {
     if (signal?.aborted)
@@ -70,6 +76,7 @@ export function run(file: string, args: string[], options: RunOptions = {}): Pro
       })
     const child = spawn(file, args, {
       env,
+      cwd,
       // `detached` : un nouveau groupe de processus, dont le programme est le chef (pgid = pid).
       detached: group,
       stdio: [input === undefined ? 'ignore' : 'pipe', 'pipe', stderr ? 'pipe' : 'ignore'],
@@ -84,11 +91,11 @@ export function run(file: string, args: string[], options: RunOptions = {}): Pro
       if (group && child.pid !== undefined) {
         // Tout le groupe, même si le chef est déjà fini : un enfant peut encore tenir les tubes.
         try {
-          process.kill(-child.pid, 'SIGTERM')
+          process.kill(-child.pid, killSignal)
         } catch {
           // ESRCH : le groupe a déjà fini
         }
-      } else if (child.exitCode === null && child.signalCode === null) child.kill()
+      } else if (child.exitCode === null && child.signalCode === null) child.kill(killSignal)
     }
     const timer =
       timeoutMs === undefined

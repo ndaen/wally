@@ -134,7 +134,6 @@ interface PendingEntry {
 }
 
 const API_ERRORS: Record<string, string> = {
-  authentication_failed: 'Authentification refusée : vérifie le jeton CLAUDE_CODE_OAUTH_TOKEN.',
   oauth_org_not_allowed: 'Ce compte n’est pas autorisé pour cette organisation.',
   account_on_hold: 'Le compte est suspendu.',
   verification_required: 'Le compte demande une vérification.',
@@ -145,6 +144,18 @@ const API_ERRORS: Record<string, string> = {
   model_not_found: 'Modèle introuvable.',
   server_error: 'Erreur du serveur de Claude.',
   max_output_tokens: 'Réponse coupée : longueur maximale atteinte.',
+}
+
+/** L'erreur d'API en français, avec le détail du CLI. `hasToken` : la connexion vient de `CLAUDE_CODE_OAUTH_TOKEN`. */
+export function apiErrorText(error: string, detail: string, hasToken: boolean): string {
+  if (error === 'authentication_failed') {
+    const text = hasToken
+      ? 'Connexion refusée : le jeton CLAUDE_CODE_OAUTH_TOKEN est invalide ou expiré.'
+      : 'Claude Code n’est pas connecté, ou sa connexion a expiré : lance `claude auth login` dans un terminal, puis réessaie.'
+    // « Please run /login » : cette commande n'existe pas dans Wally, et notre texte dit déjà quoi faire.
+    return detail && !detail.includes('/login') ? `${text} (${detail})` : text
+  }
+  return `${API_ERRORS[error] ?? 'Erreur de l’API de Claude.'}${detail ? ` (${detail})` : ''}`
 }
 
 /** Texte d'une réponse fabriquée par le CLI (le détail de l'erreur d'API). */
@@ -699,8 +710,11 @@ export class Run {
         this.turnSawOutput = true
         this.tail.onAssistant(m.message)
         if (m.error) {
-          const detail = messageText(m.message)
-          this.error = `${API_ERRORS[m.error] ?? 'Erreur de l’API de Claude.'}${detail ? ` (${detail})` : ''}`
+          this.error = apiErrorText(
+            m.error,
+            messageText(m.message),
+            Boolean(this.config.env.CLAUDE_CODE_OAUTH_TOKEN),
+          )
         }
         for (const block of m.message.content)
           if (block.type === 'tool_use') this.activity = { kind: 'tool', toolName: block.name }
