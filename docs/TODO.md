@@ -43,6 +43,7 @@ CloudCLI (affichage reconstruit après coup, sur un seul niveau).
 - [x] **1.7.0 — Éditer et renvoyer un message (42)** : premier branchement de conversation ; spike SDK d'abord (`resumeSessionAt` ou équivalent).
 - [x] **1.8.0 — Forks (14)** : réutilise le mécanisme de branchement de la 1.7.
 - [x] **1.9.0 — Installable par des amis** : `npx wally-app`, aide au premier lancement, marche sans jeton (hors spec v2, demande de Noah).
+- [x] **1.9.1** — ouvrir une page HTML dans le navigateur (sans Linky) ; bouton vers l'autorisation des notifications de macOS (elles étaient refusées par macOS, voir LESSONS).
 - **Workflows (59)** : repoussés en v3 (décision de Noah, 24 déc. 2026). À reprendre par un spike : ce que le CLI transmet en direct et garde sur le disque.
 - [ ] **2.0.0 — Accès depuis le téléphone (94)** : serveur, authentification, autre interface ; taille d'un projet à part.
 
