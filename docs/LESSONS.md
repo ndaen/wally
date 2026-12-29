@@ -528,3 +528,9 @@ lui-même (`git`, `rg`… : B4).
 **Règle** : un e2e travaille toujours sur une copie des fixtures. Avant de nettoyer dans le vrai `~/.claude`, attendre la fin des processus enfants, puis vérifier qu'il ne reste rien.
 
 *24 déc. 2026*
+
+## Une notification « envoyée » peut être avalée par macOS
+**Constat** (1.9.1, journaux `usernoted`) : « Claude a fini » partait bien, mais macOS avait `authorizationStatus: Denied` pour Wally. Electron 45 émet quand même `show`, sans `failed` : l'app ne peut pas le voir. La demande d'autorisation est une bannière fugace au premier envoi ; ignorée, elle vaut refus, et le refus survit aux mises à jour. La signature ad hoc n'y est pour rien ; une app lancée depuis `/tmp`, elle, est refusée d'office (faux coupable du premier essai).
+**Règle** : avant de chercher dans `notify.ts`, lire `/usr/bin/log show --last 10m --info --predicate 'process == "usernoted" AND eventMessage CONTAINS "com.ndaen.wally"'` (`Presenting … as none` = bloqué). Tester une app depuis `~/Applications`, jamais depuis `/tmp`.
+
+*29 déc. 2026*

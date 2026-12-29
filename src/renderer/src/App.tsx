@@ -10,6 +10,7 @@ import {
   Copy,
   Cpu,
   Download,
+  ExternalLink,
   Gauge,
   Globe,
   type LucideIcon,
@@ -303,24 +304,39 @@ export function App() {
     [openPath],
   )
 
-  // Clic droit dans la colonne Fichiers : « Publier avec Linky… » si Linky sait le publier, sinon rien.
+  const openInBrowser = useCallback(
+    (path: string) => {
+      window.wally.openInBrowser(path).catch((e: unknown) => showFlash(ipcErrorMessage(e), true))
+    },
+    [showFlash],
+  )
+
+  // Clic droit dans la colonne Fichiers : le navigateur pour une page HTML, Linky pour ce qu'il sait publier.
   const onFileContextMenu = useCallback(
     (path: string, kind: DirEntry['kind']) => {
       const target = linky ? publishTarget(path, kind) : null
-      if (!target) return
-      window.wally.popupMenu([{ id: 'linky', label: 'Publier avec Linky…' }]).then(
-        (choice) => choice === 'linky' && setLinkyTarget(target),
+      const items = [
+        ...(kind === 'file' && isHtmlPage(path)
+          ? [{ id: 'browser', label: 'Ouvrir dans le navigateur' }]
+          : []),
+        ...(target ? [{ id: 'linky', label: 'Publier avec Linky…' }] : []),
+      ]
+      if (items.length === 0) return
+      window.wally.popupMenu(items).then(
+        (choice) => {
+          if (choice === 'browser') openInBrowser(path)
+          else if (choice === 'linky') setLinkyTarget(target)
+        },
         (e: unknown) => showFlash(ipcErrorMessage(e), true),
       )
     },
-    [linky, showFlash],
+    [linky, showFlash, openInBrowser],
   )
 
   // Clic droit sur un lien de fichier du chat : même menu (chemin résolu comme à l'ouverture).
-  const onLinkContextMenu = useMemo(
-    () =>
-      linky ? (raw: string) => onFileContextMenu(absolutePath(raw, window.wally.homeDir), 'file') : null,
-    [linky, onFileContextMenu],
+  const onLinkContextMenu = useCallback(
+    (raw: string) => onFileContextMenu(absolutePath(raw, window.wally.homeDir), 'file'),
+    [onFileContextMenu],
   )
   // Bouton « Publier » de la barre d'outils d'un onglet : sans menu, la modal s'ouvre directement.
   const onPublishTab = useCallback((path: string) => {
@@ -542,6 +558,11 @@ export function App() {
       add('export-json', 'Exporter la conversation en JSON…', Download, () => exportConversation('json'))
       add('export-copy', 'Copier la conversation en Markdown', Copy, () => exportConversation('copy'))
     }
+    if (activePath && isHtmlPage(activePath)) {
+      add('open-browser', 'Ouvrir le fichier dans le navigateur', ExternalLink, () =>
+        openInBrowser(activePath),
+      )
+    }
     if (linky && activePath && isHtmlPage(activePath)) {
       add('linky-file', 'Publier le fichier avec Linky', Globe, () =>
         setLinkyTarget({ path: activePath, kind: 'file' }),
@@ -571,6 +592,7 @@ export function App() {
     run,
     promptControls,
     showFlash,
+    openInBrowser,
     linky,
     activePath,
     root,
@@ -633,6 +655,7 @@ export function App() {
               changed={changed}
               onOpenFile={onOpenFromChat}
               onDirectory={onDirectory}
+              onOpenInBrowser={openInBrowser}
               {...(linky ? { onPublish: onPublishTab } : {})}
               onPromptControls={setPromptControls}
               onBranched={followBranch}

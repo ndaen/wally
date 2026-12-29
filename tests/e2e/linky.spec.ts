@@ -100,18 +100,35 @@ const calls = (): string[][] => {
   }
 }
 
-/** Les menus contextuels natifs ne se pilotent pas : `popupMenu` note sa demande et choisit le 1er élément. */
-async function stubPopupMenu(electronApp: ElectronApplication): Promise<() => Promise<unknown[]>> {
-  await electronApp.evaluate(({ ipcMain }) => {
+const BROWSER_ITEM = { id: 'browser', label: 'Ouvrir dans le navigateur' }
+const LINKY_ITEM = { id: 'linky', label: 'Publier avec Linky…' }
+
+/** Les menus contextuels natifs ne se pilotent pas : `popupMenu` note sa demande et choisit `pick`, s'il y est. */
+async function stubPopupMenu(
+  electronApp: ElectronApplication,
+  pick = 'linky',
+): Promise<() => Promise<unknown[]>> {
+  await electronApp.evaluate(({ ipcMain }, id) => {
     const shown: unknown[] = []
     ;(globalThis as { shownMenus?: unknown[] }).shownMenus = shown
     ipcMain.removeHandler('wally:popup-menu')
     ipcMain.handle('wally:popup-menu', (_event, items: { id: string }[]) => {
       shown.push(items)
-      return items[0]?.id ?? null
+      return items.some((item) => item.id === id) ? id : null
     })
-  })
+  }, pick)
   return () => electronApp.evaluate(() => (globalThis as { shownMenus?: unknown[] }).shownMenus ?? [])
+}
+
+/** Remplace l'ouverture dans le navigateur : rend les chemins demandés. */
+async function stubOpenInBrowser(electronApp: ElectronApplication): Promise<() => Promise<string[]>> {
+  await electronApp.evaluate(({ ipcMain }) => {
+    const opened: string[] = []
+    ;(globalThis as { openedPages?: string[] }).openedPages = opened
+    ipcMain.removeHandler('wally:open-in-browser')
+    ipcMain.handle('wally:open-in-browser', (_event, path: string) => void opened.push(path))
+  })
+  return () => electronApp.evaluate(() => (globalThis as { openedPages?: string[] }).openedPages ?? [])
 }
 
 /** Ajoute en fin de session un dernier message de Claude, pour avoir des liens de fichier dans le chat. */
@@ -193,7 +210,7 @@ test('Linky : publier une page depuis la colonne Fichiers, la mettre à jour, pu
   await tree.getByRole('treeitem', { name: /notes\.txt/ }).click({ button: 'right' })
   await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
   await expect(dialog).toBeVisible()
-  expect(await shownMenus()).toEqual([[{ id: 'linky', label: 'Publier avec Linky…' }]])
+  expect(await shownMenus()).toEqual([[BROWSER_ITEM, LINKY_ITEM]])
   // Le bouton par défaut a le focus : Entrée publierait.
   await expect(dialog.getByRole('button', { name: 'Publier' })).toBeFocused()
 
@@ -378,7 +395,7 @@ test("Linky : clic droit sur un lien du chat et bouton « Publier » de l'onglet
   await main.getByRole('link', { name: 'rapport.html' }).last().click({ button: 'right' })
   await expect(dialog).toBeVisible()
   await expect(dialog.getByTitle(join(project, 'rapport.html'))).toBeVisible()
-  expect(await shownMenus()).toEqual([[{ id: 'linky', label: 'Publier avec Linky…' }]])
+  expect(await shownMenus()).toEqual([[BROWSER_ITEM, LINKY_ITEM]])
   await win.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 
@@ -405,13 +422,18 @@ test("Linky : clic droit sur un lien du chat et bouton « Publier » de l'onglet
   await win.screenshot({ path: `${SCREENSHOTS}/linky-onglet.png`, animations: 'disabled' })
 })
 
-test('sans Linky : ni menu contextuel ni action ⌘K', async () => {
+test('sans Linky : une page HTML s’ouvre dans le navigateur, rien ne montre Linky', async () => {
   const win = await launch({}) // `isolatedEnv` vide `WALLY_LINKY_CLI` : pas de Linky.
-  const shownMenus = await stubPopupMenu(app as ElectronApplication)
+  const shownMenus = await stubPopupMenu(app as ElectronApplication, 'browser')
+  // Le vrai handler ouvrirait un onglet chez Noah : on note le chemin reçu (la logique est testée dans browser.test.ts).
+  const opened = await stubOpenInBrowser(app as ElectronApplication)
+  const page = join(project, 'rapport.html')
   const tree = win.getByRole('tree', { name: 'Arborescence du projet' })
   await tree.getByRole('treeitem', { name: /rapport\.html/ }).click({ button: 'right' })
   await tree.getByRole('treeitem').first().click({ button: 'right' })
+  await expect.poll(opened).toEqual([page])
   await win.getByRole('main').getByRole('link', { name: 'rapport.html' }).last().click({ button: 'right' })
+  await expect.poll(opened).toEqual([page, page])
   await tree.getByRole('treeitem', { name: /rapport\.html/ }).dblclick()
   await expect(win.getByRole('button', { name: 'Copier le chemin' }).last()).toBeVisible()
   await expect(win.getByRole('button', { name: 'Publier avec Linky…' })).toHaveCount(0)
@@ -420,6 +442,18 @@ test('sans Linky : ni menu contextuel ni action ⌘K', async () => {
   await win.keyboard.press('Meta+k')
   await palette.getByRole('combobox').fill('linky')
   await expect(palette.getByRole('option', { name: /Linky/ })).toHaveCount(0)
-  expect(await shownMenus()).toEqual([])
+  await palette.getByRole('combobox').fill('navigateur')
+  await palette.getByRole('option', { name: /Ouvrir le fichier dans le navigateur/ }).click()
+  await expect.poll(opened).toEqual([page, page, page])
+  await win.getByRole('button', { name: 'Ouvrir dans le navigateur' }).click()
+  await expect.poll(opened).toEqual([page, page, page, page])
+  await win.screenshot({ path: `${SCREENSHOTS}/navigateur-onglet.png`, animations: 'disabled' })
+  // Le dossier (dernier clic droit) n'a pas de menu sans Linky ; la page n'a que le navigateur.
+  expect(await shownMenus()).toEqual([[BROWSER_ITEM], [BROWSER_ITEM]])
+  // Le navigateur par défaut se trouve sur ce Mac.
+  const browser = await app?.evaluate(
+    async ({ app }) => (await app.getApplicationInfoForProtocol('https://')).path,
+  )
+  expect(browser).toMatch(/\.app\/?$/)
   expect(calls()).toEqual([])
 })

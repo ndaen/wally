@@ -14,6 +14,7 @@ import {
   type WallyInvokeApi,
 } from '@shared/ipc'
 import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, Notification, session, shell } from 'electron'
+import { openInBrowser } from './browser'
 import { childEnv } from './childEnv'
 import { claudeCli, getDiagnostic } from './diagnostic'
 import { run } from './files/exec'
@@ -39,7 +40,7 @@ import { SessionService } from './sessions/service'
 import { SettingsStore } from './settings'
 import { testEnv } from './testEnv'
 import { TrustStore } from './trust'
-import { countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
+import { BUNDLE_ID, countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
 
 // Packagée, pas de débogage à distance ni de `userData` redirigé par la ligne de commande : on quitte
 // avant tout le reste (les tests e2e lancent l'Electron de node_modules, non packagé).
@@ -75,6 +76,9 @@ function showWindow(): void {
   win.focus()
   app.focus({ steal: true })
 }
+
+/** La page de Wally dans Réglages Système > Notifications. */
+const NOTIFICATION_SETTINGS_URL = `x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=${BUNDLE_ID}`
 
 const isWebUrl = (url: string) => /^https?:\/\//i.test(url)
 
@@ -398,6 +402,12 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
   },
   getAppSettings: async () => settings.get(),
   setAppSettings: (patch) => settings.set(appSettingsPatchArg(patch)),
+  openNotificationSettings: () => shell.openExternal(NOTIFICATION_SETTINGS_URL),
+  openInBrowser: (path) =>
+    openInBrowser(path, {
+      browserPath: async () => (await app.getApplicationInfoForProtocol('https://')).path,
+      run: (file, args) => run(file, args, { timeoutMs: 10_000 }),
+    }),
   getLinky: () => linky.info(),
   linkyPagesFor: (path) => linky.pagesFor(absolutePathArg(path)),
   linkyPublish: (request) => linky.publish(linkyPublishArg(request)).then(copyUrl),

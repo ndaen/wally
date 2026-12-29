@@ -5,6 +5,7 @@ import type { RunState } from '@shared/runner'
 import {
   Check,
   Download,
+  ExternalLink,
   GitBranch,
   Globe,
   PanelLeft,
@@ -48,6 +49,8 @@ interface Props {
   onOpenFile(path: string, line?: number, options?: OpenFileOptions): void
   /** Un onglet ouvert sur un dossier : le montrer dans l'arborescence. */
   onDirectory(path: string): void
+  /** Bouton « Ouvrir dans le navigateur » des onglets d'une page HTML. */
+  onOpenInBrowser: (path: string) => void
   /** Linky est là : le bouton « Publier » des onglets d'une page HTML. */
   onPublish?: (path: string) => void
   onPromptControls?: (controls: SettingsControls | null) => void
@@ -77,6 +80,7 @@ export function ChatPane({
   changed,
   onOpenFile,
   onDirectory,
+  onOpenInBrowser,
   onPublish,
   onPromptControls,
   onBranched,
@@ -209,14 +213,23 @@ export function ChatPane({
                   hasChanges={changed.has(tab.path)}
                   onOpenFile={onOpenFile}
                   onDirectory={onDirectory}
-                  {...(onPublish && isHtmlPage(tab.path)
+                  {...(isHtmlPage(tab.path)
                     ? {
                         actions: (
-                          <ToolbarButton
-                            icon={Globe}
-                            label="Publier avec Linky…"
-                            onClick={() => onPublish(tab.path)}
-                          />
+                          <>
+                            <ToolbarButton
+                              icon={ExternalLink}
+                              label="Ouvrir dans le navigateur"
+                              onClick={() => onOpenInBrowser(tab.path)}
+                            />
+                            {onPublish && (
+                              <ToolbarButton
+                                icon={Globe}
+                                label="Publier avec Linky…"
+                                onClick={() => onPublish(tab.path)}
+                              />
+                            )}
+                          </>
                         ),
                       }
                     : {})}

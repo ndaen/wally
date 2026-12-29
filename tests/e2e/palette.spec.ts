@@ -119,6 +119,7 @@ test('palette ⌘K : action, session (titre puis contenu), fichier ; Réglages ;
   const settings = win.getByRole('dialog', { name: 'Réglages' })
   await expect(settings).toBeVisible()
   await expect(settings.getByRole('switch', { name: /Notifications du bureau/ })).toBeVisible()
+  await expect(settings.getByText('Autorisation de macOS')).toBeVisible()
   await expect(settings.getByTestId('diag-cli')).toBeVisible()
   await win.screenshot({ path: `${SCREENSHOTS}/phase6-reglages.png` })
   await win.keyboard.press('Escape')

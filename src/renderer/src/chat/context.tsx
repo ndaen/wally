@@ -43,7 +43,7 @@ export const ChatActionsContext = createContext<ChatActions>({
   contentResized: noop,
 })
 /**
- * Clic droit sur un lien de fichier (chemin rendu par `ChatActions.resolve`) : l'appelant décide s'il y a un menu (Linky, facultatif).
+ * Clic droit sur un lien de fichier (chemin rendu par `ChatActions.resolve`) : l'appelant décide s'il y a un menu (navigateur, Linky).
  * `null` hors de l'app (bacs à sable) : le lien n'écoute pas le clic droit.
  */
 export const FileMenuContext = createContext<((path: string) => void) | null>(null)

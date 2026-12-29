@@ -83,6 +83,25 @@ export function SettingsDialog({ showAutomatic, onShowAutomatic, update, diagnos
           disabled={!settings}
           onChange={(notifications) => change({ notifications })}
         />
+        <div className="flex items-center justify-between gap-4 py-3">
+          <div className="min-w-0">
+            <div className="text-[12.5px] text-ink">Autorisation de macOS</div>
+            <div className="mt-0.5 text-[11.5px] leading-snug text-ink-muted">
+              Rien ne s’affiche ? Autorise les notifications de Wally dans les Réglages Système, et regarde si
+              un mode Concentration est actif.
+            </div>
+          </div>
+          <button
+            type="button"
+            aria-label="Ouvrir les réglages de notifications de macOS"
+            onClick={() =>
+              window.wally.openNotificationSettings().catch((e: unknown) => setError(ipcErrorMessage(e)))
+            }
+            className="shrink-0 rounded-md border border-line-strong px-2.5 py-1 text-[11.5px] text-ink hover:bg-hover"
+          >
+            Ouvrir
+          </button>
+        </div>
         <Row
           title="Ouvrir Wally au démarrage de la session"
           hint="Lance l’app à l’ouverture de ta session macOS."

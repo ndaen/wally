@@ -133,6 +133,11 @@ export interface WallyInvokeApi {
   /** Session choisie par un clic sur une notification pendant que la fenêtre n'était pas chargée ; vidée à la lecture. */
   takePendingSelection(): Promise<string | null>
 
+  /** Ouvre la page de Wally dans Réglages Système > Notifications (c'est macOS qui autorise ou non). */
+  openNotificationSettings(): Promise<void>
+  /** Ouvre un fichier `.html` / `.htm` local dans le navigateur par défaut. */
+  openInBrowser(path: string): Promise<void>
+
   // ─── Linky (facultatif, src/shared/linky.ts) ───
 
   /** `null` : Linky absent, sans domaine ou en panne ; la fenêtre n'en montre alors rien. */
@@ -227,6 +232,8 @@ export const INVOKE = {
   isFolderTrusted: 'wally:is-folder-trusted',
   setFolderTrusted: 'wally:set-folder-trusted',
   takePendingSelection: 'wally:take-pending-selection',
+  openNotificationSettings: 'wally:open-notification-settings',
+  openInBrowser: 'wally:open-in-browser',
   getLinky: 'wally:get-linky',
   linkyPagesFor: 'wally:linky-pages-for',
   linkyPublish: 'wally:linky-publish',
