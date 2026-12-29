@@ -44,6 +44,8 @@ with the terminal at any time: both write to the same session file.
 - **Subagents as first-class citizens** — each agent is a live card (type, prompt, model, status,
   timer, steps), nested inside its parent. An **Agents** panel lists them all with their full thread, a
   strip shows background tasks, and stopping an agent really stops its processes.
+- **Same folder, one click** — from a session, open the Terminal in its folder, or start a new session there
+  (⌘⇧N).
 - **Open an HTML file in your browser** — right-click it in the Files column or in the chat, use the button of
   its tab, or ⌘K.
 - **Publish a page (optional)** — with the Linky CLI installed, right-click an HTML file or a folder in
