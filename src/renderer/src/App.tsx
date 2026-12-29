@@ -14,6 +14,7 @@ import {
   Gauge,
   Globe,
   type LucideIcon,
+  MessageSquarePlus,
   Octagon,
   PanelLeft,
   PanelRight,
@@ -25,6 +26,7 @@ import {
   Settings,
   Shield,
   SquareTerminal,
+  Terminal,
 } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import {
@@ -403,6 +405,25 @@ export function App() {
     [onTabs],
   )
 
+  /** Session neuve dans `cwd` : un brouillon jusqu'au premier envoi. */
+  const startSession = useCallback((cwd: string) => {
+    const sessionId = crypto.randomUUID()
+    setDraft({ sessionId, cwd: cwd.normalize('NFC') })
+    setActiveId(sessionId)
+    setSelectedAgent(null)
+  }, [])
+  // Déjà sur une session neuve et vide : on la garde (et le texte en cours avec), le focus va au prompt.
+  const untouched = Boolean(active) && !listed && !run
+  const newSessionHere = useCallback(() => {
+    if (!root) return setChoosingFolder(true)
+    if (untouched) onTabs({ type: 'activate', path: null })
+    else startSession(root)
+    setFocusPrompt((n) => n + 1)
+  }, [root, untouched, startSession, onTabs])
+  const openTerminal = useCallback(() => {
+    if (root) window.wally.openTerminal(root).catch((e: unknown) => showFlash(ipcErrorMessage(e), true))
+  }, [root, showFlash])
+
   // Une commande, qu'elle vienne du clavier ou du menu de l'app.
   const runCommand = useCallback(
     (command: MenuCommand) => {
@@ -436,13 +457,15 @@ export function App() {
           return onTabs({ type: 'cycle', delta: -1 })
         case 'new-session':
           return setChoosingFolder(true)
+        case 'new-session-here':
+          return newSessionHere()
         case 'close-tab':
           // ⌘W ferme l'onglet du fichier ; sur le chat, il ferme la fenêtre, comme partout sur Mac.
           if (activePath) return onTabs({ type: 'close', path: activePath })
           return window.close()
       }
     },
-    [onTabs, activePath, panel, paletteOpen, settingsOpen, choosingFolder, linkyTarget],
+    [onTabs, activePath, panel, paletteOpen, settingsOpen, choosingFolder, linkyTarget, newSessionHere],
   )
 
   useEffect(() => window.wally.onMenuCommand(runCommand), [runCommand])
@@ -496,6 +519,10 @@ export function App() {
       add('stop-all', 'Tout arrêter', Octagon, () => report(window.wally.stopAllTasks(sessionId)))
     }
     add('new', 'Nouvelle session', Plus, () => setChoosingFolder(true), '⌘N')
+    if (root) {
+      add('new-here', 'Nouvelle session dans ce dossier', MessageSquarePlus, newSessionHere, '⌘⇧N')
+      add('terminal', 'Ouvrir le Terminal dans ce dossier', Terminal, openTerminal)
+    }
     add(
       'toggle-sessions',
       'Afficher / masquer la barre des sessions',
@@ -593,6 +620,8 @@ export function App() {
     promptControls,
     showFlash,
     openInBrowser,
+    newSessionHere,
+    openTerminal,
     linky,
     activePath,
     root,
@@ -656,6 +685,8 @@ export function App() {
               onOpenFile={onOpenFromChat}
               onDirectory={onDirectory}
               onOpenInBrowser={openInBrowser}
+              onOpenTerminal={openTerminal}
+              onNewSessionHere={newSessionHere}
               {...(linky ? { onPublish: onPublishTab } : {})}
               onPromptControls={setPromptControls}
               onBranched={followBranch}
@@ -695,9 +726,7 @@ export function App() {
               recent={recentFolders}
               onClose={() => setChoosingFolder(false)}
               onChoose={(cwd) => {
-                const sessionId = crypto.randomUUID()
-                setDraft({ sessionId, cwd: cwd.normalize('NFC') })
-                setActiveId(sessionId)
+                startSession(cwd)
                 setChoosingFolder(false)
               }}
             />
@@ -782,6 +811,7 @@ function recentCwds(sessions: SessionSummary[], limit = 8): string[] {
 
 function keyCommand(e: KeyboardEvent): MenuCommand | null {
   if (e.metaKey && !e.shiftKey && !e.altKey && e.code === 'KeyN') return 'new-session'
+  if (e.metaKey && e.shiftKey && !e.altKey && e.code === 'KeyN') return 'new-session-here'
   if (e.metaKey && e.code === 'KeyB') return e.altKey ? 'toggle-files' : 'toggle-sessions'
   if (e.metaKey && !e.shiftKey && !e.altKey && e.code === 'KeyP') return 'search-file'
   if (e.metaKey && !e.shiftKey && !e.altKey && e.code === 'KeyW') return 'close-tab'

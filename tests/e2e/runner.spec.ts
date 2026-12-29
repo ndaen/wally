@@ -84,7 +84,7 @@ test('piloter Claude : nouvelle session, permission, question, Stop, reprise cro
   }
 
   // 1. Nouvelle session dans un dossier choisi, première réponse en direct.
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await expect(chat.getByRole('heading', { name: 'Nouvelle session' })).toBeVisible()
   await send('Combien font 6 fois 7 ? Réponds seulement par le nombre.')

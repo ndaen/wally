@@ -39,6 +39,11 @@ export function buildAppMenu(showWindow: () => void = () => {}): Menu {
       label: 'Fichier',
       submenu: [
         { label: 'Nouvelle session', ...shown('CmdOrCtrl+N'), click: send('new-session') },
+        {
+          label: 'Nouvelle session dans ce dossier',
+          ...shown('CmdOrCtrl+Shift+N'),
+          click: send('new-session-here'),
+        },
         { type: 'separator' },
         { label: 'Palette de commandes', ...shown('CmdOrCtrl+K'), click: send('open-palette', true) },
         { label: 'Rechercher un fichier…', ...shown('CmdOrCtrl+P'), click: send('search-file') },

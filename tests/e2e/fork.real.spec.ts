@@ -86,7 +86,7 @@ test('Repartir de la 1re réponse, puis de la dernière ; relance : l’arbre es
   }
   const from = () => win.getByRole('button', { name: 'Repartir d’ici' })
 
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await ask('Combien font 6 fois 7 ? Réponds seulement par le nombre.', '42')
   await ask('Combien font 8 fois 9 ? Réponds seulement par le nombre.', '72')

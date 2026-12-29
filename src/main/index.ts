@@ -38,6 +38,7 @@ import { isSessionId } from './sessions/paths'
 import { loadSdk } from './sessions/sdk'
 import { SessionService } from './sessions/service'
 import { SettingsStore } from './settings'
+import { openTerminal } from './terminal'
 import { testEnv } from './testEnv'
 import { TrustStore } from './trust'
 import { BUNDLE_ID, countActiveRuns, runInstallFlow, startUpdateChecks, Updater } from './updater'
@@ -111,8 +112,7 @@ const runner = new RunnerService({
   loadSdk,
   isTrusted: (cwd) => trust.isTrusted(cwd),
   // Le renderer ne fournit pas un dossier de son cru : celui du sélecteur, ou celui d'une session connue.
-  canStartIn: async (cwd) =>
-    chosenFolders.has(cwd) || (await sessions.listSessions()).some((session) => nfc(session.cwd) === cwd),
+  canStartIn: isKnownFolder,
 })
 /** Linky (facultatif) : publier un dossier ou une page HTML. Pur Node. */
 const linky = new LinkyService({ cli: findLinky(testEnv) })
@@ -244,6 +244,10 @@ const requestingWindow = (): BrowserWindow | undefined =>
 
 /** Dossiers rendus par le sélecteur : seuls (avec ceux des sessions connues) à pouvoir ouvrir une nouvelle session. */
 const chosenFolders = new Set<string>()
+
+async function isKnownFolder(cwd: string): Promise<boolean> {
+  return chosenFolders.has(cwd) || (await sessions.listSessions()).some((session) => nfc(session.cwd) === cwd)
+}
 
 /** Sélecteur de dossier natif, attaché à la fenêtre qui le demande. */
 async function chooseFolder(): Promise<string | null> {
@@ -408,6 +412,8 @@ const handlers: { [K in keyof WallyInvokeApi]: Handler<K> } = {
       browserPath: async () => (await app.getApplicationInfoForProtocol('https://')).path,
       run: (file, args) => run(file, args, { timeoutMs: 10_000 }),
     }),
+  openTerminal: (cwd) =>
+    openTerminal(cwd, { isKnownFolder, run: (file, args) => run(file, args, { timeoutMs: 10_000 }) }),
   getLinky: () => linky.info(),
   linkyPagesFor: (path) => linky.pagesFor(absolutePathArg(path)),
   linkyPublish: (request) => linky.publish(linkyPublishArg(request)).then(copyUrl),

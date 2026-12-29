@@ -73,7 +73,7 @@ test('palette ⌘K : action, session (titre puis contenu), fichier ; Réglages ;
   await win.keyboard.press('Meta+k')
   await expect(palette).toBeVisible()
   await expect(input).toBeFocused()
-  await expect(palette.getByRole('option', { name: /Nouvelle session/ })).toBeVisible()
+  await expect(palette.getByRole('option', { name: 'Nouvelle session ⌘N' })).toBeVisible()
   await win.screenshot({ path: `${SCREENSHOTS}/phase6-palette.png` })
   await win.keyboard.press('Escape')
   await expect(palette).toBeHidden()

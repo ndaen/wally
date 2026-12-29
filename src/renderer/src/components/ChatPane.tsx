@@ -8,10 +8,12 @@ import {
   ExternalLink,
   GitBranch,
   Globe,
+  MessageSquarePlus,
   PanelLeft,
   PanelRight,
   Sparkles,
   SquareTerminal,
+  Terminal,
 } from 'lucide-react'
 import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import { ChatTranscript } from '../chat/ChatTranscript'
@@ -51,6 +53,10 @@ interface Props {
   onDirectory(path: string): void
   /** Bouton « Ouvrir dans le navigateur » des onglets d'une page HTML. */
   onOpenInBrowser: (path: string) => void
+  /** Ouvre le Terminal dans le dossier de la session. */
+  onOpenTerminal: () => void
+  /** Nouvelle session dans le même dossier. */
+  onNewSessionHere: () => void
   /** Linky est là : le bouton « Publier » des onglets d'une page HTML. */
   onPublish?: (path: string) => void
   onPromptControls?: (controls: SettingsControls | null) => void
@@ -81,6 +87,8 @@ export function ChatPane({
   onOpenFile,
   onDirectory,
   onOpenInBrowser,
+  onOpenTerminal,
+  onNewSessionHere,
   onPublish,
   onPromptControls,
   onBranched,
@@ -142,6 +150,16 @@ export function ChatPane({
           )}
         </div>
         {session && !isNew && <ResumeInTerminal cwd={session.cwd} sessionId={session.id} />}
+        {session && (
+          <>
+            <IconToggle label="Ouvrir le Terminal dans ce dossier" onClick={onOpenTerminal}>
+              <Terminal size={15} strokeWidth={1.75} />
+            </IconToggle>
+            <IconToggle label="Nouvelle session dans ce dossier (⌘⇧N)" onClick={onNewSessionHere}>
+              <MessageSquarePlus size={15} strokeWidth={1.75} />
+            </IconToggle>
+          </>
+        )}
         {onExport && (
           <IconToggle label="Exporter la conversation" onClick={onExport}>
             <Download size={15} strokeWidth={1.75} />

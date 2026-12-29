@@ -50,6 +50,7 @@ const api: WallyApi = {
   takePendingSelection: () => ipcRenderer.invoke(INVOKE.takePendingSelection),
   openNotificationSettings: () => ipcRenderer.invoke(INVOKE.openNotificationSettings),
   openInBrowser: (path) => ipcRenderer.invoke(INVOKE.openInBrowser, path),
+  openTerminal: (cwd) => ipcRenderer.invoke(INVOKE.openTerminal, cwd),
   getLinky: () => ipcRenderer.invoke(INVOKE.getLinky),
   linkyPagesFor: (path) => ipcRenderer.invoke(INVOKE.linkyPagesFor, path),
   linkyPublish: (request) => ipcRenderer.invoke(INVOKE.linkyPublish, request),

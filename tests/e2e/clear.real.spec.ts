@@ -83,7 +83,7 @@ test('/clear garde l’onglet : la nouvelle session vide remplace l’ancienne �
     await input.fill(text)
     await input.press('Enter')
   }
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await send('Combien font 6 fois 7 ? Réponds seulement par le nombre.')
   await expect(chat.getByText('42', { exact: true })).toBeVisible({ timeout: 60_000 })

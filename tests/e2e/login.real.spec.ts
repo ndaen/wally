@@ -70,7 +70,7 @@ async function launch(extra: Record<string, string>): Promise<Page> {
 }
 
 async function ask(win: Page, text: string): Promise<void> {
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   const input = win.getByRole('combobox', { name: 'Message pour Claude' })
   await input.fill(text)

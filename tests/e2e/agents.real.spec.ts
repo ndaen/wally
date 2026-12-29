@@ -136,7 +136,7 @@ test('agent de fond et agent court : direct, rechargement, arrêt réel, interru
   }
 
   // 1. Nouvelle session et prompt : un agent de fond + un agent court au premier plan.
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await expect(
     win.getByRole('main', { name: 'Conversation' }).getByRole('heading', { name: 'Nouvelle session' }),
@@ -233,7 +233,7 @@ test('agent au premier plan : Arrêter depuis sa carte', async () => {
     .locator('article section', { hasText: 'Boucle premier plan' })
     .last()
 
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await expect(
     win.getByRole('main', { name: 'Conversation' }).getByRole('heading', { name: 'Nouvelle session' }),

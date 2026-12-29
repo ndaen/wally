@@ -53,7 +53,7 @@ test('!commande : sortie dans le chat, un seul item après relecture, aucun tour
   const input = win.getByRole('combobox', { name: 'Message pour Claude' })
   const token = `WALLY-${Math.floor(1000 + Math.random() * 9000)}`
 
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await expect(chat.getByRole('heading', { name: 'Nouvelle session' })).toBeVisible()
 

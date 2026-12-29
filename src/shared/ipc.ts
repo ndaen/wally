@@ -137,6 +137,8 @@ export interface WallyInvokeApi {
   openNotificationSettings(): Promise<void>
   /** Ouvre un fichier `.html` / `.htm` local dans le navigateur par défaut. */
   openInBrowser(path: string): Promise<void>
+  /** Ouvre une fenêtre du Terminal dans le dossier d'une session. */
+  openTerminal(cwd: string): Promise<void>
 
   // ─── Linky (facultatif, src/shared/linky.ts) ───
 
@@ -196,6 +198,7 @@ export type MenuCommand =
   | 'next-tab'
   | 'previous-tab'
   | 'new-session'
+  | 'new-session-here'
   | 'open-settings'
   | 'open-palette'
 
@@ -234,6 +237,7 @@ export const INVOKE = {
   takePendingSelection: 'wally:take-pending-selection',
   openNotificationSettings: 'wally:open-notification-settings',
   openInBrowser: 'wally:open-in-browser',
+  openTerminal: 'wally:open-terminal',
   getLinky: 'wally:get-linky',
   linkyPagesFor: 'wally:linky-pages-for',
   linkyPublish: 'wally:linky-publish',

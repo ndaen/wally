@@ -81,7 +81,7 @@ test('question à côté : panneau éphémère, rien dans le fil ni dans le JSON
   const input = win.getByRole('combobox', { name: 'Message pour Claude' })
   const panel = win.getByTestId('aside-panel')
 
-  await win.getByRole('button', { name: 'Nouvelle session' }).click()
+  await win.getByRole('button', { name: 'Nouvelle session', exact: true }).click()
   await win.getByRole('option', { name: 'Autre dossier…' }).click()
   await input.fill('Combien font 6 fois 7 ? Réponds seulement par le nombre.')
   await input.press('Enter')
