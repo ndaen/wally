@@ -388,11 +388,17 @@ const SessionItem = memo(function SessionItem({
         >
           <span className="flex items-baseline justify-between gap-2">
             <span
+              data-testid="session-title"
               className={`truncate text-[13px] font-medium ${active ? 'text-ink-strong' : 'text-[#c8c9cd]'}`}
             >
               {session.title}
             </span>
-            <span className="shrink-0 text-[11px] text-[#63666d] group-hover:opacity-0">
+            {/* Même condition que les icônes, qui prennent sa place (largeur minimale : la leur). Elles sont
+                transparentes, pas retirées : en `display: none`, Tab les perdrait en y entrant. */}
+            <span
+              data-testid="session-date"
+              className="shrink-0 text-[11px] text-[#63666d] group-hover:min-w-[50px] group-hover:opacity-0 group-has-focus-visible:min-w-[50px] group-has-focus-visible:opacity-0"
+            >
               {relativeTime(session.lastActivity, now)}
             </span>
           </span>
@@ -423,7 +429,7 @@ const SessionItem = memo(function SessionItem({
           onClick={() => onTogglePin(session.id)}
           title={pinned ? 'Désépingler' : 'Épingler'}
           aria-label={pinned ? `Désépingler « ${session.title} »` : `Épingler « ${session.title} »`}
-          className={`absolute top-2 hidden size-6 place-items-center rounded text-ink-muted group-hover:grid group-focus-within:grid hover:bg-selected hover:text-ink ${
+          className={`absolute top-2 grid size-6 place-items-center rounded text-ink-muted opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 hover:bg-selected hover:text-ink ${
             lockedByTerminal ? 'right-2' : 'right-9'
           }`}
         >
@@ -436,7 +442,7 @@ const SessionItem = memo(function SessionItem({
           onClick={() => void onToggleArchive(session)}
           title={session.archived ? 'Désarchiver' : 'Archiver'}
           aria-label={session.archived ? `Désarchiver « ${session.title} »` : `Archiver « ${session.title} »`}
-          className="absolute top-2 right-2 hidden size-6 place-items-center rounded text-ink-muted group-hover:grid group-focus-within:grid hover:bg-selected hover:text-ink"
+          className="absolute top-2 right-2 grid size-6 place-items-center rounded text-ink-muted opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 hover:bg-selected hover:text-ink"
         >
           {session.archived ? (
             <ArchiveRestore size={13} strokeWidth={1.75} />

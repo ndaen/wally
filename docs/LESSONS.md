@@ -534,3 +534,9 @@ lui-même (`git`, `rg`… : B4).
 **Règle** : avant de chercher dans `notify.ts`, lire `/usr/bin/log show --last 10m --info --predicate 'process == "usernoted" AND eventMessage CONTAINS "com.ndaen.wally"'` (`Presenting … as none` = bloqué). Tester une app depuis `~/Applications`, jamais depuis `/tmp`.
 
 *29 déc. 2026*
+
+## Deux éléments qui échangent leur place : une seule condition
+**Constat** (1.9.3, signalé par Noah) : dans la liste des sessions, les icônes s'affichaient au survol ou au focus (`group-focus-within`), la date ne se cachait qu'au survol. Après un clic, la souris partie, elles se superposaient.
+**Règle** : ce qui apparaît et ce qui disparaît portent la même condition. Pour le clavier, `group-has-focus-visible` plutôt que `group-focus-within`, que déclenche aussi un clic. Tester l'état « cliqué, souris ailleurs ». Masquer par `opacity-0`, pas `hidden` : un bouton en `display: none` ne garde pas le focus quand Tab y entre.
+
+*30 déc. 2026*
